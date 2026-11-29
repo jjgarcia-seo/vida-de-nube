@@ -53,6 +53,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
       const WATERS = [[N.LAKE.x, N.LAKE.y], [1500, 2500], [8050, 1850], [7300, 2150], [6700, 2500], [6000, 2700], [5200, 3080],
         [4480, 3780], [4250, 4500], [4550, 5200], [4200, 5800], [4050, 6520]];
       const d = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+      // el bot mide el ritmo del principio, que pasa en el valle de siempre (W0×H0): no sale de ahí aunque el mundo sea mayor
+      const XM = (N.W0 || 10400) - 40, YM = (N.H0 || 7600) - 40, inV = (x, y) => x > 40 && x < XM && y > 40 && y < YM;
       const up = k => S.ups[k] || 0;
       const cap = () => 100 * P.m * (1 + .25 * up("deposito"));
       const rad = () => 52 + 24 * Math.sqrt(P.m);
@@ -124,7 +126,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
           else if (e.k === "banco") { let bd = 1e9; for (const m of e.ms) { const k = d(m.x, m.y, P.x, P.y); if (k < bd) { bd = k; gx = m.x; gy = m.y; } } }
           else if (e.k === "herida") { gx = e.c.x; gy = e.c.y; }
           else if (e.k === "fuego" && P.w > C * .25) { let bd = 1e9; for (const t of e.grp) { if (t.st !== 1) continue; const k = d(t.x, t.y, P.x, P.y); if (k < bd) { bd = k; gx = t.x; gy = t.y; } } wet = bd < 160; }
-          if (gx !== null) { P.tx = Math.max(40, Math.min(10360, gx)); P.ty = Math.max(40, Math.min(7560, gy)); setRain(wet); return "suceso"; }
+          if (gx !== null) { P.tx = Math.max(40, Math.min(XM, gx)); P.ty = Math.max(40, Math.min(YM, gy)); setRain(wet); return "suceso"; }
         }
         // a4: llover un rato donde sea; con carga de tormenta, llover para desatarla
         if (N.curCap() === 1 && !S.mis.a4 && P.w > C * .5) { setRain(true); }
@@ -132,16 +134,16 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         else { B.storming = 0; setRain(false); }
         // 5c) una corriente de viento muy cerca: subirse y dejarse llevar
         const jn = F && F.jetNear(P.x, P.y);
-        if (jn && jn.d < (B.nov ? 600 : 800) && !jn.j.paid && !jn.j.botDone && jn.s < jn.j.L - 500) { if (jn.s > jn.j.L - 900) jn.j.botDone = 1; const q = F.jetAt(jn.j, Math.min(jn.j.L, jn.s + 700), 0); P.tx = Math.max(40, Math.min(10360, q[0])); P.ty = Math.max(40, Math.min(7560, q[1])); return "corriente"; }
+        if (jn && jn.d < (B.nov ? 600 : 800) && !jn.j.paid && !jn.j.botDone && jn.s < jn.j.L - 500) { if (jn.s > jn.j.L - 900) jn.j.botDone = 1; const q = F.jetAt(jn.j, Math.min(jn.j.L, jn.s + 700), 0); if (!inV(q[0], q[1])) jn.j.botDone = 1; else { P.tx = Math.max(40, Math.min(XM, q[0])); P.ty = Math.max(40, Math.min(YM, q[1])); return "corriente"; } }
         // 6) lo más rentable cerca: nubes, rivales pequeños, vapor
         if (B.nov && B.wander && B.wander.t > B.t) { P.tx = B.wander.x; P.ty = B.wander.y; return "deambular"; }
-        if (B.nov && Math.random() < .12) { const a = Math.random() * 6.28; B.wander = { x: Math.max(100, Math.min(10300, P.x + Math.cos(a) * 900)), y: Math.max(100, Math.min(7500, P.y + Math.sin(a) * 900)), t: B.t + 6 }; return "deambular"; }
-        let tgt = null, ts = 0; const vis = o => d(o.x, o.y, P.x, P.y) < B.see;
+        if (B.nov && Math.random() < .12) { const a = Math.random() * 6.28; B.wander = { x: Math.max(100, Math.min(XM - 60, P.x + Math.cos(a) * 900)), y: Math.max(100, Math.min(YM - 60, P.y + Math.sin(a) * 900)), t: B.t + 6 }; return "deambular"; }
+        let tgt = null, ts = 0; const vis = o => d(o.x, o.y, P.x, P.y) < B.see && inV(o.x, o.y);
         for (const c of N.clouds) { if (c.age < 1.5 || !vis(c)) continue; const k = d(c.x, c.y, P.x, P.y) + 150; const s = (10 + 5 * c.m) / k; if (s > ts) { ts = s; tgt = c; } }
         for (const c of N.rivals) { if (c.m >= P.m || !vis(c)) continue; const k = d(c.x, c.y, P.x, P.y) + 150; const s = (25 + 5 * c.m) / k; if (s > ts) { ts = s; tgt = c; } }
         for (const m of N.motes) { if (!vis(m)) continue; const k = d(m.x, m.y, P.x, P.y) + 150; const s = 4 / k; if (s > ts) { ts = s; tgt = m; } }
-        if (tgt) { P.tx = Math.max(40, Math.min(10360, tgt.x)); P.ty = Math.max(40, Math.min(7560, tgt.y)); return "buscar"; }
-        if (!B.wander || B.wander.t < B.t) { const a = Math.random() * 6.28; B.wander = { x: Math.max(100, Math.min(10300, P.x + Math.cos(a) * 900)), y: Math.max(100, Math.min(7500, P.y + Math.sin(a) * 900)), t: B.t + 6 }; }
+        if (tgt) { P.tx = Math.max(40, Math.min(XM, tgt.x)); P.ty = Math.max(40, Math.min(YM, tgt.y)); return "buscar"; }
+        if (!B.wander || B.wander.t < B.t) { const a = Math.random() * 6.28; B.wander = { x: Math.max(100, Math.min(XM - 60, P.x + Math.cos(a) * 900)), y: Math.max(100, Math.min(YM - 60, P.y + Math.sin(a) * 900)), t: B.t + 6 }; }
         P.tx = B.wander.x; P.ty = B.wander.y; return "nada";
       }
       for (let i = 0; i < 1800; i++) {
