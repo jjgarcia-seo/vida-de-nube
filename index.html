@@ -1358,35 +1358,394 @@ function regMini(mx,my,k){if(save.lvl>=REG.rutaLvl){mc.fillStyle="rgba(159,208,2
   if(k<MK*.9){mc.font="700 11px sans-serif";mc.textAlign="center";mc.fillStyle="rgba(236,230,216,.55)";
     for(const [z,x,y] of [["nieve",15500,2400],["industria",13400,6400],["deshielo",18300,5400],["desierto",16000,11000],["archipielago",4500,11500]])if(!save.seen[z])mc.fillText("?",mx(x),my(y)+4)}}
 
+/* ---------- Región: nieve ---------- */
+// Alta montaña y Valle del Deshielo (funciones regNieve* y regValle*, estado en save.reg.nieve con stNv). Sitios:
+//   · Estación de esquí Pico Blanco (REG.esqui): tres pistas (REG.pistas, cada una en 4 tramos) y un telesilla. Nieva a lo
+//     largo de una pista para abrirla; abierta, bajan esquiadores. El sol y los esquís la gastan poco a poco.
+//   · Cornisas (REG.cornisas): la nieve se acumula sola hasta ~60 % (co). Un rayo la suelta: con poca carga el alud se
+//     queda en la ladera ("alud controlado"); si la cargas nevando encima, llega a las casas (o cae sola al 100 %).
+//   · Pueblo de montaña (REG.casasMonte): chalés, iglesia y abeto en la plaza; carretera a la estación y al lago.
+//   · Lago helado: patinadores; un rayo agrieta el hielo. Glaciar y refugio: una cordada sube a la cumbre (REG.ruta).
+//     Si la ventisca (tu nevada) la pilla, o al caer una bengala, se pierde: guíala al refugio (te sigue si no le nievas
+//     encima; un rayo cerca le enseña el camino).
+//   · Deshielo: la nieve que echas al glaciar (gl) se derrite de día, sobre todo en verano, y baja por el arroyo (ca,
+//     caudal). Con caudal, los castores terminan su presa y los osos pescan en la cascada. Tu lluvia en el arroyo también
+//     suma, pero con demasiada agua llega la crecida y se lleva la presa.
+// Lo fijo va al suelo cacheado (regNievePaint, regVallePaint); lo que se mueve en regNieveDraw/regValleDraw; luces,
+// bengalas y polvo de alud en regNieveCielo.
+REG.pistas=[
+  {n:"verde",col:"#5f9a5a",w:74,v:50,pts:[[12610,2430],[12470,2600],[12330,2830],[12420,3030],[12575,3215]]},
+  {n:"roja",col:"#b5583f",w:58,v:86,pts:[[12690,2430],[12760,2660],[12720,2900],[12790,3080],[12700,3215]]},
+  {n:"azul",col:"#3f6f9a",w:66,v:66,pts:[[12715,2410],[12900,2560],[13020,2810],[12930,3020],[12765,3225]]}];
+REG.telesilla={x:12650,y0:3235,y1:2400};REG.cafe={x:12540,y:3300,w:130,h:58};REG.parking={x:12700,y:3290,w:190,h:64};
+REG.cornisas=[{x:15700,y:2620,pts:[[15700,2640],[15790,2950],[15860,3260],[15900,3560]],n:"pueblo"},
+  {x:13380,y:2250,pts:[[13380,2270],[13270,2640],[13050,3000],[12800,3300]],n:"estación"}];
+REG.carreteraMonte=[[12900,3335],[13450,3470],[14100,3640],[14650,3560],[15150,3570],[15560,3552]];
+REG.refugio={x:17060,y:2760};REG.ruta=[[17085,2730],[17320,2520],[17700,2260],[18080,1980],[18420,1760]];
+REG.cascada={y:3790};REG.presa={y:4900};REG.osera={x:17690,y:4170};
+const NVQ=mkrng(5150),nq=(a,b)=>a+NVQ()*(b-a); // generador propio: no mueve nada de lo que sale de R() ni de RGN()
+// curvas con su largo acumulado, para recorrerlas a velocidad constante
+function nvPath(pts,st){const c=natCurve(pts,st||24),L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+dist(c[i-1][0],c[i-1][1],c[i][0],c[i][1]));return{c,L,tot:L[L.length-1]}}
+function nvAt(p,s){s=clamp(s,0,p.tot);const L=p.L;let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<=s)lo=m;else hi=m}
+  const a=p.c[lo],b=p.c[hi],l=(L[hi]-L[lo])||1,f=(s-L[lo])/l;return[lerp(a[0],b[0],f),lerp(a[1],b[1],f),(b[0]-a[0])/l,(b[1]-a[1])/l]}
+function nvSY(p,y){for(let i=1;i<p.c.length;i++)if(p.c[i][1]>=y)return p.L[i];return p.tot} // primer punto de la curva por debajo de y
+const nvP2=pts=>{const q=new Path2D();q.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)q.lineTo(pts[i][0],pts[i][1]);return q};
+for(const p of REG.pistas){p.P=nvPath(p.pts);p.tr=[];
+  for(let k=0;k<4;k++){const s0=p.P.tot*k/4,s1=p.P.tot*(k+1)/4,pts=[],rk=[];for(let s=s0;s<=s1+1;s+=20){const a=nvAt(p.P,Math.min(s,s1));pts.push([a[0],a[1]])}
+    for(let i=0;i<7;i++){const a=nvAt(p.P,nq(s0,s1)),o=nq(-.4,.4)*p.w;rk.push([a[0]-a[3]*o,a[1]+a[2]*o,nq(3,7)])}p.tr.push({path:nvP2(pts),rk})}}
+for(const c of REG.cornisas)c.P=nvPath(c.pts,30);
+const NV_RUTA=nvPath(REG.ruta),NV_ARR=nvPath(REG.arroyo,20),NV_ARRP=nvP2(NV_ARR.c);
+{const a=nvAt(NV_ARR,nvSY(NV_ARR,REG.cascada.y));Object.assign(REG.cascada,{x:a[0],y:a[1],tx:a[2],ty:a[3],s:nvSY(NV_ARR,REG.cascada.y)});
+  const b=nvAt(NV_ARR,nvSY(NV_ARR,REG.presa.y));Object.assign(REG.presa,{x:b[0],y:b[1],tx:b[2],ty:b[3],s:nvSY(NV_ARR,REG.presa.y)})}
+// chalés del pueblo a lo largo de dos calles que se cruzan en la plaza (caja centrada; la cumbrera va a lo largo)
+REG.iglesia={x:REG.puebloMonte.x-190,y:REG.puebloMonte.y-160,w:110,h:60};
+REG.casasMonte=(function(){const C=REG.puebloMonte,ch=REG.iglesia,out=[],woods=["#6b4f37","#7a5a40","#5e4636","#8a6446"];
+  const free=(x,y,w,h)=>{if(dist(x,y,C.x,C.y)<100||dist(x,y,C.x,C.y)>C.r-25)return false;
+    if(x+w/2>ch.x-16&&x-w/2<ch.x+ch.w+16&&y+h/2>ch.y-16&&y-h/2<ch.y+ch.h+16)return false;
+    for(const o of out)if(Math.abs(o.x-x)<(o.w+w)/2+12&&Math.abs(o.y-y)<(o.h+h)/2+12)return false;return true};
+  for(let k=0;k<500&&out.length<22;k++){const hor=NVQ()<.55,t=nq(-1,1)*340,side=NVQ()<.5?-1:1,L=nq(54,74),S=nq(40,48),row=NVQ()<.3?1:0;
+    const w=hor?L:S,h=hor?S:L,off=17+(hor?h:w)/2+9+row*((hor?h:w)+22),x=C.x+(hor?t:side*off)+nq(-5,5),y=C.y+(hor?side*off:t)+nq(-5,5);
+    if(!free(x,y,w,h))continue;const rid=w>=h;out.push({x,y,w,h,hg:nq(14,20),wood:woods[(NVQ()*4)|0],cx:x+(rid?nq(-.3,.3)*w:w*.22),cy:y+(rid?-h*.22:nq(-.3,.3)*h),ph:NVQ()*9})}
+  return out})();
+{const rc=natCurve(REG.carreteraMonte,20);let best=1e9,bi=1;rc.forEach((p,i)=>{const d=polyD(p[0],p[1],REG.rio2);if(d<best){best=d;bi=i}});const a=rc[Math.max(0,bi-1)],b=rc[Math.min(rc.length-1,bi+1)];
+  REG.puenteMonte={x:rc[bi][0],y:rc[bi][1],a:Math.atan2(b[1]-a[1],b[0]-a[0]),ok:best<60}} // puente de la carretera sobre el río del deshielo
+REG.farolas=[[-300,22],[-150,-22],[150,22],[300,-22],[22,-260],[-22,-130],[22,130],[-22,260]].map(p=>[REG.puebloMonte.x+p[0],REG.puebloMonte.y+p[1]]);
+// estado guardado: pistas (3×4 tramos), cornisas, glaciar, presa, caudal, lugares vistos, día de temporada, rescates…
+function stNv(){const g=stG();if(!g.nieve)g.nieve={};const n=g.nieve;
+  if(!n.pi)n.pi=[[.2,.12,.25,.15],[.1,.2,.15,.1],[.18,.1,.22,.12]];if(!n.co)n.co=[.45,.4];if(n.gl===undefined)n.gl=.55;if(n.pr===undefined)n.pr=0;
+  if(n.ca===undefined)n.ca=.25;if(!n.vis)n.vis={};if(n.td===undefined)n.td=-1;if(n.res===undefined)n.res=0;if(n.al===undefined)n.al=0;if(n.ev===undefined)n.ev=-1;return n}
+// lo que no se guarda: esquiadores, telesilla, aludes, patinadores, cordada, osos, castores…
+const NV={sk:[],lt:0,stop:0,op:[0,0,0],spT:0,av:[],dep:[],pw:[],bur:{},vec:[],sk8:[],crack:null,cl:null,fl:[],evT:90,hintT:{},rb:0,cre:0,pond:0,
+  bears:[],bev:[],fish:[],cov:[0,0,0,0,0,0,0,0,0,0,0,0],plofT:0,cuT:0,init:0,snowT:0};
+const NV_GL=mkGlow("255,80,60"),NV_GLB=mkGlow("150,200,255"),NV_TREE=["#e2a94b","#d5562f","#9fd0d8","#a9e0a0"];
+const NV_LIFT={L:REG.telesilla.y0-REG.telesilla.y1,N:24};NV_LIFT.SP=2*NV_LIFT.L/NV_LIFT.N;
+function nvInit(){if(NV.init)return;NV.init=1;const C=REG.puebloMonte;
+  for(let i=0;i<9;i++)NV.vec.push({x:C.x+nq(-200,200),y:C.y+nq(-20,20),tx:C.x,ty:C.y,wait:nq(0,3),ph:NVQ()*TAU,ang:0,wet:0,c:ucol[i%ucol.length]});
+  const LH=REG.lagoHelado;for(let i=0;i<7;i++)NV.sk8.push({cx:LH.x+nq(-80,80),cy:LH.y+nq(-60,60),a:nq(110,280),b:nq(60,150),rot:NVQ()*Math.PI,w:nq(.35,.7)*(NVQ()<.5?-1:1),th:NVQ()*TAU,
+    c:ucol[(i*5)%ucol.length],fall:0,out:0,kid:i>4});
+  NV.cl={st:"refugio",s:0,wait:20,m:[0,1,2].map(()=>({x:REG.refugio.x,y:REG.refugio.y})),lost:0,lt:0,gT:0,sT:0,fT:0,cd:0};
+  for(let i=0;i<2;i++)NV.bears.push({x:REG.osera.x+nq(-80,80),y:REG.osera.y+nq(40,120),tx:0,ty:0,wait:nq(1,5),ang:0,ph:NVQ()*TAU,wet:0,st:"pasea"});
+  for(let i=0;i<3;i++)NV.bev.push({ph:NVQ()*TAU,sp:nq(.18,.3)})}
+// ¿cae nieve o lluvia de la nube? centro de la lluvia (desplazado por el viento, como en update)
+function nvRain(){if(!started)return null;const sn=MEC.snowT>0;if(!P.rain&&!sn)return null;const [wx,wy]=windAt(P.x,P.y);return[P.x+wx*.3,P.y+wy*.3]}
+function nvPlace(id,x,y,r,name,txt){const st=stNv();if(st.vis[id]||dist(P.x,P.y,x,y)>r||!started)return;st.vis[id]=1;gain(15,P.x,P.y);toast("Lugar nuevo",name,txt,chime);persist()}
+const nvF=(x,y,txt,bad,t)=>floats.push({x,y,t:t||2.2,txt,bad:bad?1:0});
+function nvRumble(x,y,big){const d=dist(x,y,P.x,P.y),v=clamp(1-d/3000,.15,1);noiseShot(big?3.2:2.2,"lowpass",big?240:300,45,(big?.6:.4)*v,AU.sfx,.7);noiseShot(.5,"highpass",1800,600,.12*v,AU.sfx);
+  if(d<1800)FEEL.trauma=Math.min(1,FEEL.trauma+(big?.55:.3)*v)}
+// ----- aludes -----
+function nvAlud(i,ray){const c=REG.cornisas[i],st=stNv(),k=st.co[i];if(NV.av.some(a=>a.i===i))return;
+  const reach=c.P.tot*clamp(.12+.9*k*k,.15,1);NV.av.push({i,s:0,v:360,reach,w:60+100*k,ray,hit:0,k,t:0});st.co[i]=.04;
+  NV.dep=NV.dep.filter(d=>d.i!==i);nvRumble(c.x,c.y,k>.75);if(ray)nvF(c.x,c.y-50,"¡alud!",0,2)}
+function nvAludFin(a){const st=stNv(),c=REG.cornisas[a.i];NV.dep.push({i:a.i,reach:a.reach,w:a.w,t:200,lumps:null});
+  const e=nvAt(c.P,a.reach);
+  if(!a.hit){if(a.ray&&a.k>=.3){cnt("nvAlud");gain(25,e[0],e[1]);if(st.al!==save.day){st.al=save.day;karma(3)}unlock("nv_alud");
+      nvF(e[0],e[1]-40,a.i===0?"alud controlado: ¡el pueblo, a salvo!":"alud controlado: ¡las pistas, a salvo!",0,2.6);sOk()}}
+  else{karma(-6);gain(15,e[0],e[1]);nvF(e[0],e[1]-40,a.i===0?"¡el alud ha llegado a las casas!":"¡el alud ha llegado a la estación!",1,2.8);sBad();
+    setTimeout(()=>nvF(e[0],e[1]-10,"los vecinos sacan las palas",0,2.4),2200)}
+  persist()}
+function nvAludUpd(dt){for(const a of NV.av){a.t+=dt;const c=REG.cornisas[a.i],r=a.reach-a.s;a.v=Math.max(70,Math.min(420,90+r*1.1));a.s=Math.min(a.reach,a.s+a.v*dt);
+    const f=nvAt(c.P,a.s),hw=a.w*(.45+.55*a.s/c.P.tot)*.5;
+    if(NV.pw.length<70&&Math.random()<dt*24)NV.pw.push({x:f[0]+nq(-hw,hw),y:f[1]+nq(-20,20),r:nq(20,45),t:0,life:nq(2.5,4.5)});
+    const hit=(x,y,m)=>dist(x,y,f[0],f[1])<hw+m;
+    if(a.i===0)REG.casasMonte.forEach((o,j)=>{if(!NV.bur[j]&&hit(o.x,o.y,Math.max(o.w,o.h)*.4)){NV.bur[j]=1;a.hit++}});
+    else{const K=REG.cafe;if(hit(K.x,K.y,50)&&!NV.bur.cafe){NV.bur.cafe=1;a.hit++}const Q=REG.parking;if(hit(Q.x+Q.w/2,Q.y+Q.h/2,60)&&!NV.bur.park){NV.bur.park=1;a.hit++}
+      for(const s of NV.sk)if(s.st===0&&hit(s.x,s.y,20)){s.st=3;s.fade=1}}
+    for(const v of NV.vec)if(hit(v.x,v.y,160))v.wet=4}
+  for(let i=NV.av.length-1;i>=0;i--)if(NV.av[i].s>=NV.av[i].reach){nvAludFin(NV.av[i]);NV.av.splice(i,1)}
+  for(const d of NV.dep)d.t-=dt;NV.dep=NV.dep.filter(d=>d.t>0);
+  for(const k in NV.bur){NV.bur[k]-=dt/110;if(NV.bur[k]<=0)delete NV.bur[k]}
+  for(const p of NV.pw){p.t+=dt;p.x+=WGX*.3*dt;p.y+=(WGY*.3-10)*dt;p.r+=dt*14}NV.pw=NV.pw.filter(p=>p.t<p.life)}
+// forma de la lengua del alud (de 0 a s por la curva): borde izquierdo y vuelta por el derecho
+function nvLengua(c,s,w){const pts=[],back=[];for(let u=0;u<=s;u+=24){const a=nvAt(c.P,Math.min(u,s)),hw=w*(.45+.55*u/c.P.tot)*.5*(1+.12*Math.sin(u*.05+c.x));
+    pts.push([a[0]-a[3]*hw,a[1]+a[2]*hw]);back.push([a[0]+a[3]*hw,a[1]-a[2]*hw])}
+  const e=nvAt(c.P,s),hw=w*(.45+.55*s/c.P.tot)*.5;pts.push([e[0]+e[2]*hw*.7,e[1]+e[3]*hw*.7]);return pts.concat(back.reverse())}
+// ----- esquiadores y telesilla -----
+function nvSilla(i){const q=((NV.lt+i*NV_LIFT.SP)%(2*NV_LIFT.L)+2*NV_LIFT.L)%(2*NV_LIFT.L),T=REG.telesilla;return q<NV_LIFT.L?[T.x+7,T.y0-q,q]:[T.x-7,T.y1+(q-NV_LIFT.L),q]}
+function nvEsqui(dt,rc,Rd){const st=stNv(),T=REG.telesilla;
+  // tramos que cubre tu nevada
+  for(let p=0;p<3;p++){const pi=REG.pistas[p],lv=st.pi[p];
+    if(rc&&Math.abs(rc[0]-12650)<700+Rd&&Math.abs(rc[1]-2820)<600+Rd){const cov=[0,0,0,0];for(let i=0;i<pi.P.c.length;i+=2){const q=pi.P.c[i];if(dist(q[0],q[1],rc[0],rc[1])<Rd*.85+pi.w*.3)cov[Math.min(3,Math.floor(pi.P.L[i]/pi.P.tot*4))]=1}
+      for(let k=0;k<4;k++)if(cov[k]){const o=lv[k];lv[k]=Math.min(1,o+dt*.3);if(o<1&&lv[k]>=1&&NV.op[p])nvF(rc[0],rc[1]-60,"¡nieve polvo!",0,1.4)}}
+    const dec=(dark>.5?.0004:.0011)*(NV.op[p]?1.4:1);for(let k=0;k<4;k++)lv[k]=Math.max(0,lv[k]-dt*dec);
+    const mn=Math.min(...lv),top=nvAt(pi.P,10);
+    if(!NV.op[p]&&mn>=.5){NV.op[p]=1;if(started&&dist(P.x,P.y,top[0],top[1])<2600){nvF(top[0],top[1]-40,"pista "+pi.n+" abierta",0,2.4);gain(12,top[0],top[1]);karma(2);blip(4);blip(9)}}
+    else if(NV.op[p]&&mn<.3){NV.op[p]=0;if(dist(P.x,P.y,top[0],top[1])<2600)nvF(top[0],top[1]-40,"pista "+pi.n+" cerrada: falta nieve",1,2.2)}}
+  if(NV.op[0]&&NV.op[1]&&NV.op[2]&&st.td!==save.day&&started){st.td=save.day;gain(40,12650,2700);karma(5);unlock("nv_pistas");sOk();
+    nvF(12650,2700,"¡temporada abierta en Pico Blanco!",0,3);persist()}
+  // telesilla (se para un rato si le cae un rayo)
+  if(NV.stop>0)NV.stop-=dt;else NV.lt+=dt*42;
+  const nOp=NV.op[0]+NV.op[1]+NV.op[2],want=dark>.5?0:nOp*4;
+  NV.spT-=dt;if(NV.spT<=0){NV.spT=2.2;if(NV.sk.filter(s=>s.st!==3).length<want)NV.sk.push({st:1,x:REG.cafe.x+20,y:REG.cafe.y,ch:-1,p:0,s:0,v:0,ph:NVQ()*TAU,ang:0,c:ucol[(NVQ()*6)|0],h:ucol[(NVQ()*6)|0],fade:1,wait:0})}
+  const busy=new Set(NV.sk.map(s=>s.ch));
+  for(const s of NV.sk){
+    if(s.st===0){const pi=REG.pistas[s.p];s.s+=s.v*dt;const a=nvAt(pi.P,s.s),u=s.s/42+s.ph,o=Math.sin(u)*pi.w*.32,dd=Math.cos(u)*pi.w*.32/42;
+      s.x=a[0]-a[3]*o;s.y=a[1]+a[2]*o;s.ang=Math.atan2(a[3]+a[2]*dd,a[2]-a[3]*dd);
+      if(s.s>=pi.P.tot){if(NV.sk.filter(q=>q.st!==3).length>want){s.st=3}else s.st=1}}
+    else if(s.st===1){if(s.ch<0){const bx=T.x+7,by=T.y0+12;if(!goTo(s,bx,by,34,dt))continue;s.wait=0;
+        if(NV.stop<=0)for(let i=0;i<NV_LIFT.N;i++){if(busy.has(i))continue;const c=nvSilla(i);if(c[2]<40*dt*1.5+1){s.ch=i;busy.add(i);s.st=2;break}}}}
+    else if(s.st===2){const c=nvSilla(s.ch),was=s.q||0;s.x=c[0];s.y=c[1]-3;s.q=c[2];s.ang=c[2]<NV_LIFT.L?-Math.PI/2:Math.PI/2;
+      if(was<NV_LIFT.L&&c[2]>=NV_LIFT.L){const op=[0,1,2].filter(i=>NV.op[i]);if(op.length){s.st=0;s.p=op[(Math.random()*op.length)|0];s.s=0;s.v=REG.pistas[s.p].v*nq(.8,1.2);s.ch=-1;s.q=0}}
+      else if(was>c[2]+1){s.st=3;s.ch=-1}} // ha dado la vuelta entera: baja y se va
+    else{s.fade-=dt/1.5;goTo(s,REG.cafe.x,REG.cafe.y,30,dt)}}
+  NV.sk=NV.sk.filter(s=>s.fade>0)}
+// ----- cordada del glaciar -----
+function nvCordada(dt,rc,Rd){const K=NV.cl,R=REG.refugio,st=stNv(),L=K.m[0];
+  const toward=(x,y,v)=>{goTo(L,x,y,v,dt)};
+  if(K.st==="refugio"){K.wait-=dt;if(K.wait<=0&&dark<.55){K.st="sube";K.s=0}for(const m of K.m){m.x=R.x;m.y=R.y}return}
+  if(K.st==="sube"||K.st==="baja"||K.st==="cima"){
+    if(K.st==="sube"){K.s+=dt*16;if(K.s>=NV_RUTA.tot){K.st="cima";K.wait=14}}
+    else if(K.st==="cima"){K.wait-=dt;if(K.wait<=0)K.st="baja"}
+    else{K.s-=dt*21;if(K.s<=0){K.st="refugio";K.wait=nq(40,80);return}}
+    const a=nvAt(NV_RUTA,K.s);L.x=a[0];L.y=a[1];L.ang=Math.atan2(a[3],a[2])+(K.st==="baja"?Math.PI:0);
+    // ventisca: tu nevada encima un rato y se pierden
+    if(rc&&dist(rc[0],rc[1],L.x,L.y)<Rd+40&&K.s>250){K.sT+=dt;if(K.sT>1.6){nvPerder("ventisca")}}else K.sT=Math.max(0,K.sT-dt)}
+  else{// perdida, guiada o volviendo sola
+    K.lt+=dt;K.fT-=dt;if(K.fT<=0&&K.st==="perdida"){K.fT=6;NV.fl.push({x:L.x,y:L.y,t:0})}
+    const dP=dist(P.x,P.y,L.x,L.y),wet=rc&&dist(rc[0],rc[1],L.x,L.y)<Rd+30;
+    if(wet){K.cd-=dt;if(K.cd<=0){K.cd=6;nvF(L.x,L.y-40,"¡así no vemos nada!",1,1.8)}}
+    if(K.light>0){K.light-=dt;toward(R.x,R.y,32)}
+    else if(K.st==="vuelve")toward(R.x,R.y,14);
+    else if(!wet&&dP<Rd+110&&started){if(K.st!=="guia"){K.st="guia";nvF(L.x,L.y-40,"¡te seguimos, nube!",0,1.8)}if(dP>Rd*.5+30)toward(P.x,P.y,28)}
+    else if(K.st==="guia"&&dP>Rd+200)K.st="perdida";
+    if(K.st==="perdida"&&K.lt>220){K.st="vuelve"}
+    for(const b of bolts)if(!b._nv){b._nv=1;if(dist(b.x,b.y,L.x,L.y)<280&&K.st!=="vuelve"){K.light=6;nvF(L.x,L.y-40,"¡el relámpago nos enseña el camino!",0,2)}}
+    if(dist(L.x,L.y,R.x,R.y)<110){const ok=K.st!=="vuelve";K.st="refugio";K.wait=nq(50,80);
+      if(ok&&started){st.res++;cnt("nvRes");gain(45,R.x,R.y);karma(6);nvF(R.x,R.y-50,"¡a salvo en el refugio!",0,2.6);sOk();persist()}
+      else nvF(R.x,R.y-50,"han vuelto solos al refugio",0,2);return}}
+  for(let i=1;i<3;i++){const a=K.m[i-1],m=K.m[i],d=dist(a.x,a.y,m.x,m.y);if(d>20){m.x+=(a.x-m.x)*(1-20/d);m.y+=(a.y-m.y)*(1-20/d)}m.ang=Math.atan2(a.y-m.y,a.x-m.x)}
+  if(L.ang===undefined)L.ang=0}
+function nvPerder(why){const K=NV.cl,st=stNv();if(K.st==="perdida"||K.st==="guia"||K.st==="vuelve")return;
+  if(K.st==="refugio"){K.s=nq(.45,.95)*NV_RUTA.tot;const a=nvAt(NV_RUTA,K.s),o=nq(80,160)*(NVQ()<.5?-1:1);for(const m of K.m){m.x=a[0]-a[3]*o;m.y=a[1]+a[2]*o}}
+  K.st="perdida";K.lt=0;K.fT=0;K.light=0;K.sT=0;st.ev=save.day;
+  if(why==="ventisca")nvF(K.m[0].x,K.m[0].y-50,"¡ventisca! la cordada ha perdido el camino",1,2.6);
+  if(!st.vis.cordada&&started){st.vis.cordada=1;toast("Aviso","Cordada perdida","Una bengala roja en el glaciar: unos montañeros no encuentran el camino. Ponte encima y guíales hasta el refugio: te siguen si no les nievas encima.",alarm)}
+  else if(why!=="ventisca"){const dir=["este","sureste","sur","suroeste","oeste","noroeste","norte","noreste"][Math.round(Math.atan2(K.m[0].y-P.y,K.m[0].x-P.x)/(Math.PI/4))&7];
+    nvF(P.x,P.y-alt()-60,"una bengala roja al "+dir+": una cordada perdida",0,3.2)}
+  persist()}
+// ----- casas con tejado de dos aguas nevado (vista cenital, luz del noroeste, sombra al sureste) -----
+function nvCasa(g,o,snow){const x=o.x-o.w/2,y=o.y-o.h/2,w=o.w,h=o.h,dx=o.hg*.5,dy=o.hg*.66;
+  g.fillStyle="rgba(40,60,85,.26)";g.beginPath();g.moveTo(x+w,y);g.lineTo(x+w+dx,y+dy);g.lineTo(x+w+dx,y+h+dy);g.lineTo(x+dx,y+h+dy);g.lineTo(x,y+h);g.lineTo(x+w,y+h);g.closePath();g.fill();
+  g.fillStyle=o.wood;g.fillRect(x+3,y+h-1,w-6,6);g.fillStyle="rgba(0,0,0,.25)";for(let k=x+6;k<x+w-4;k+=5)g.fillRect(k,y+h+1,1.2,4);
+  g.fillStyle=mix(o.wood,"#1b2226",.45);g.fillRect(x-3,y-3,w+6,h+6);
+  const lit=snow?"#f6f8f9":mix(o.wood,"#f3e6cf",.18),drk=snow?"#b2c1cd":mix(o.wood,"#1b2226",.3);
+  if(w>=h){g.fillStyle=lit;g.fillRect(x,y,w,h/2);g.fillStyle=drk;g.fillRect(x,y+h/2,w,h/2)}else{g.fillStyle=lit;g.fillRect(x,y,w/2,h);g.fillStyle=drk;g.fillRect(x+w/2,y,w/2,h)}
+  g.strokeStyle="rgba(110,125,140,.55)";g.lineWidth=1.2;g.beginPath();if(w>=h){g.moveTo(x,y+h/2);g.lineTo(x+w,y+h/2)}else{g.moveTo(x+w/2,y);g.lineTo(x+w/2,y+h)}g.stroke();
+  if(o.cx!==undefined){g.fillStyle="rgba(40,60,85,.3)";g.fillRect(o.cx-1,o.cy+1,9,8);g.fillStyle="#6c5a4c";g.fillRect(o.cx-4,o.cy-4,8,8);g.fillStyle="#eef2f4";g.fillRect(o.cx-4,o.cy-4,8,3)}}
+function nvPino(g,x,y,r){g.fillStyle="rgba(40,60,85,.28)";g.beginPath();g.ellipse(x+r*.5,y+r*.6,r*.95,r*.75,.6,0,TAU);g.fill();
+  for(const [k,c] of [[1,"#2b4638"],[.68,"#355540"],[.36,"#41634b"]]){g.fillStyle=c;g.beginPath();for(let i=0;i<14;i++){const a=i/14*TAU,q=(i%2?.55:1)*r*k;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath();g.fill()}
+  g.fillStyle="rgba(240,245,247,.85)";for(let i=0;i<5;i++){const a=i*1.3+.4;g.beginPath();g.arc(x+Math.cos(a)*r*.55-2,y+Math.sin(a)*r*.5-2,r*.13,0,TAU);g.fill()}}
+// un rayo en la cornisa, en el lago o en el telesilla
+function nvRayoLago(){const LH=REG.lagoHelado;if(NV.crack)return;const sg=[];let x=LH.x+nq(-60,60),y=LH.y+nq(-40,40);
+  for(let b=0;b<6;b++){let cx=x,cy=y,a=b/6*TAU+nq(-.3,.3);const p=[[cx,cy]];for(let i=0;i<5;i++){a+=nq(-.5,.5);cx+=Math.cos(a)*nq(30,60);cy+=Math.sin(a)*nq(30,60);p.push([cx,cy])}sg.push(p)}
+  NV.crack={x,y,t:70,sg};karma(-3);nvF(x,y-50,"¡crac! el hielo se agrieta",1,2.4);tone("square",180,60,.5,.06,AU.sfx);noiseShot(.6,"bandpass",900,300,.3,AU.sfx);
+  for(const k of NV.sk8)k.out=Math.max(k.out,.01)}
+function nvRayoTelesilla(){if(NV.stop>0)return;NV.stop=40;karma(-2);nvF(REG.telesilla.x,REG.telesilla.y1-50,"¡el telesilla se queda sin luz!",1,2.4);
+  if(NV.sk.some(s=>s.st===2))setTimeout(()=>nvF(REG.telesilla.x,(REG.telesilla.y0+REG.telesilla.y1)/2,"¡bajadnos de aquí!",1,2),1500)}
+queueMicrotask(()=>{
+  for(const a of [["nv_pistas","Temporada de esquí","Nieva a lo largo de las tres pistas de Pico Blanco hasta abrirlas todas."],
+    ["nv_alud","Alud controlado","Suelta con un rayo una cornisa de nieve antes de que el alud pueda llegar a las casas."],
+    ["nv_castores","Ingenieros del río","Lleva agua por el arroyo del deshielo hasta que los castores terminen su presa."]])if(!ACH.some(b=>b[0]===a[0]))ACH.push(a);
+  RL_LIST.lluvia.push("nv_pistas");RL_LIST.tormenta.push("?nv_alud");RL_LIST.viajes.push("nv_castores");
+  RL_HINT.nv_alud="En la alta montaña hay nieve que cuelga sobre los tejados. Un trueno a tiempo evita sustos.";
+  REG.cornisas.forEach((c,i)=>SPECIAL.push({x:c.x,y:c.y,hit(){const k=stNv().co[i];if(k<.2){nvF(c.x,c.y-40,"aquí aún no hay nieve para un alud",0,1.8);return}nvAlud(i,true)}}));
+  SPECIAL.push({x:REG.lagoHelado.x,y:REG.lagoHelado.y,hit:nvRayoLago},{x:REG.telesilla.x,y:REG.telesilla.y1-20,hit:nvRayoTelesilla});
+  const N=window.__nube;if(N)N.nieve={NV,stNv,nvAlud,nvPerder,nvInit}});
+
 // ----- Alta montaña (nieve) -----
-function regNievePaint(g,b){
+// sitios donde no van ventisqueros ni rocas sueltas (pistas, pueblo y carretera)
+function nvLibre(x,y){const E=REG.esqui,C=REG.puebloMonte;return !(x>E.x-90&&x<E.x+E.w+90&&y>E.y-90&&y<E.y+E.h+160)&&dist(x,y,C.x,C.y)>C.r+40&&
+  !(x>12800&&x<15650&&y>3250&&y<3800&&polyD(x,y,REG.carreteraMonte)<50)}
+function regNievePaint(g,b){const s=season,gk=[1,.88,.94,1.03][s];
   if(b===ALL){g.globalAlpha=.9;regLine(g,REG.cordillera,1300,"#b9c2c6");regLine(g,REG.cordillera,700,"#e9eef0");regLine(g,REG.sierra,420,"#a9b3b6");g.globalAlpha=1;
-    regBlob(g,REG.glaciar.x,REG.glaciar.y,REG.glaciar.rx,REG.glaciar.ry,1,"#bcd6e0");regBlob(g,REG.lagoHelado.x,REG.lagoHelado.y,REG.lagoHelado.r,REG.lagoHelado.r,2,"#a9c4cc");return}
+    regBlob(g,REG.glaciar.x,REG.glaciar.y,REG.glaciar.rx*gk,REG.glaciar.ry*gk,1,"#bcd6e0");regBlob(g,REG.lagoHelado.x,REG.lagoHelado.y,REG.lagoHelado.r,REG.lagoHelado.r,2,"#a9c4cc");
+    regLine(g,REG.carreteraMonte,60,"#a49c8e");for(const p of REG.pistas)regLine(g,p.pts,70,"#8fa4b4");regBlob(g,REG.puebloMonte.x,REG.puebloMonte.y,300,260,3,"#8c7a66");return}
   if(!natOv(b,W0,-60,W,5600))return;
   // ventisqueros: rayas de nieve barrida por el viento, con su sombra azulada
   const p1=new Path2D(),p2=new Path2D(),GS=70;let any=0;
   for(let gy=Math.floor(b[1]/GS);gy*GS<b[3];gy++)for(let gx=Math.floor(b[0]/GS);gx*GS<b[2];gx++){if(natHash(gx+13,gy+29)>.42)continue;const x=(gx+natHash(gx,gy+3))*GS,y=(gy+natHash(gx+5,gy))*GS;
-    if(regWS(x,y)<.6)continue;const l=16+26*natHash(gx+1,gy+1),c=(natHash(gy,gx)-.5)*8;any=1;p1.moveTo(x-l,y);p1.quadraticCurveTo(x,y-5+c,x+l,y+2);p2.moveTo(x-l,y+3);p2.quadraticCurveTo(x,y-2+c,x+l,y+5)}
+    if(regWS(x,y)<.6||!nvLibre(x,y))continue;const l=16+26*natHash(gx+1,gy+1),c=(natHash(gy,gx)-.5)*8;any=1;p1.moveTo(x-l,y);p1.quadraticCurveTo(x,y-5+c,x+l,y+2);p2.moveTo(x-l,y+3);p2.quadraticCurveTo(x,y-2+c,x+l,y+5)}
   if(any){g.lineCap="round";g.lineWidth=3;g.strokeStyle="rgba(140,164,186,.32)";g.stroke(p2);g.lineWidth=2.4;g.strokeStyle="rgba(255,255,255,.55)";g.stroke(p1)}
   // rocas que asoman entre la nieve
   const rk=[],RG2=190;for(let gy=Math.floor(b[1]/RG2);gy*RG2<b[3];gy++)for(let gx=Math.floor(b[0]/RG2);gx*RG2<b[2];gx++){const x=(gx+natHash(gx+41,gy))*RG2,y=(gy+natHash(gx,gy+43))*RG2;
-    if(natHash(gx+7,gy+51)>.45||regWS(x,y)<.5||natNoise(x/520,y/520)<.45)continue;const m=natHash(gx,gy+9)<.4?3:1;for(let i=0;i<m;i++)rk.push(x+i*16*natHash(i,gx),y+i*12*natHash(gy,i),8+11*natHash(gx+i,gy+60),natHash(gx+i,gy+i))}
+    if(natHash(gx+7,gy+51)>.45||regWS(x,y)<.5||natNoise(x/520,y/520)<.45||!nvLibre(x,y))continue;const m=natHash(gx,gy+9)<.4?3:1;for(let i=0;i<m;i++)rk.push(x+i*16*natHash(i,gx),y+i*12*natHash(gy,i),8+11*natHash(gx+i,gy+60),natHash(gx+i,gy+i))}
+  // canales de aludes bajo cada cornisa, con su cresta de roca arriba
+  for(const c of REG.cornisas){if(!natOv(b,c.x-400,c.y-200,c.x+400,c.y+c.P.tot+100))continue;g.lineCap="round";g.lineJoin="round";
+    g.strokeStyle="rgba(150,172,192,.14)";g.lineWidth=170;g.stroke(nvP2(c.P.c));g.strokeStyle="rgba(150,172,192,.13)";g.lineWidth=100;g.stroke(nvP2(c.P.c.slice(0,Math.ceil(c.P.c.length*.75))));
+    for(let i=0;i<14;i++){const a=i/13*Math.PI+Math.PI;rk.push(c.x+Math.cos(a)*(110+40*natHash(i,3)),c.y+Math.sin(a)*45-20,10+12*natHash(i,c.x|0),natHash(c.y|0,i))}
+    for(let i=0;i<10;i++){const a=nvAt(c.P,c.P.tot*(.15+.06*i)),o=(i%2?1:-1)*(95+20*natHash(i,7));rk.push(a[0]-a[3]*o,a[1]+a[2]*o,7+7*natHash(i,9),natHash(9,i))}}
   natRocks(g,rk,b,3);
+  // carretera de montaña (quitanieves): estación de esquí → lago → pueblo
+  const CM=REG.carreteraMonte;if(natOv(b,12800,3250,15700,3800)){g.save();g.translate(4,6);regLine(g,CM,46,"rgba(80,100,125,.22)");g.restore();regLine(g,CM,42,"#eef2f4");regLine(g,CM,30,"#c6bfb2");
+    for(const o of [-6,6]){g.save();g.translate(0,o);regLine(g,CM,2.2,"rgba(110,98,84,.35)");g.restore()}}
+  // estación de esquí: pistas pisadas (con pana) y balizas, telesilla, estaciones, cafetería y aparcamiento
+  const E=REG.esqui;if(natOv(b,E.x-200,E.y-150,E.x+E.w+200,E.y+E.h+200)){g.lineCap="round";g.lineJoin="round";
+    for(const p of REG.pistas){const P2=nvP2(p.P.c);g.save();g.translate(5,7);g.strokeStyle="rgba(90,115,140,.2)";g.lineWidth=p.w+6;g.stroke(P2);g.restore();
+      g.strokeStyle="#f8fafb";g.lineWidth=p.w;g.stroke(P2);g.setLineDash([2,7]);g.strokeStyle="rgba(150,172,192,.32)";g.lineWidth=p.w*.78;g.stroke(P2);g.setLineDash([]);
+      for(let s=40;s<p.P.tot-20;s+=80){const a=nvAt(p.P,s);for(const sd of [-1,1]){const x=a[0]-a[3]*sd*(p.w/2+6),y=a[1]+a[2]*sd*(p.w/2+6);
+        g.fillStyle="rgba(40,60,85,.3)";g.fillRect(x,y,5,2);g.fillStyle=p.col;g.beginPath();g.arc(x,y,2.6,0,TAU);g.fill()}}}
+    const T=REG.telesilla;g.strokeStyle="rgba(40,60,85,.18)";g.lineWidth=1.4;g.beginPath();for(const o of [-7,7]){g.moveTo(T.x+o+6,T.y1+8);g.lineTo(T.x+o+6,T.y0+8)}g.stroke();
+    g.strokeStyle="#3d3a36";g.lineWidth=1.3;g.beginPath();for(const o of [-7,7]){g.moveTo(T.x+o,T.y1);g.lineTo(T.x+o,T.y0)}g.stroke();
+    for(let y=T.y1+70;y<T.y0-30;y+=118){g.strokeStyle="rgba(40,60,85,.28)";g.lineWidth=4;g.beginPath();g.moveTo(T.x,y);g.lineTo(T.x+18,y+24);g.stroke();g.fillStyle="#57534d";g.fillRect(T.x-10,y-2.5,20,5);g.fillStyle="#3d3a36";g.fillRect(T.x-3,y-3,6,6)}
+    nvCasa(g,{x:T.x,y:T.y1-24,w:62,h:40,hg:22,wood:"#5e6266"},1);nvCasa(g,{x:T.x,y:T.y0+22,w:48,h:30,hg:16,wood:"#5e6266"},1);
+    const K=REG.cafe;g.fillStyle="#8a6a4a";g.fillRect(K.x-K.w/2-6,K.y+K.h/2-2,K.w+12,30);g.strokeStyle="rgba(0,0,0,.18)";g.lineWidth=1;g.beginPath();for(let x=K.x-K.w/2;x<K.x+K.w/2+6;x+=7){g.moveTo(x,K.y+K.h/2);g.lineTo(x,K.y+K.h/2+26)}g.stroke();
+    const sc=["#b5583f","#d9a441","#3f6f9a","#b5583f"];for(let i=0;i<4;i++){const x=K.x-48+i*32,y=K.y+K.h/2+14;g.fillStyle="rgba(40,30,20,.3)";g.beginPath();g.arc(x+3,y+4,10,0,TAU);g.fill();g.fillStyle=sc[i];g.beginPath();g.arc(x,y,10,0,TAU);g.fill();g.fillStyle="rgba(255,255,255,.35)";g.beginPath();g.moveTo(x,y);g.arc(x,y,10,-2,-.6);g.fill()}
+    nvCasa(g,{x:K.x,y:K.y,w:K.w,h:K.h,hg:24,wood:"#7a5a40",cx:K.x+38,cy:K.y-14},1);
+    const Q=REG.parking;g.fillStyle="#bdb7ac";g.fillRect(Q.x,Q.y,Q.w,Q.h);g.strokeStyle="rgba(240,240,236,.7)";g.lineWidth=1.2;g.beginPath();for(let x=Q.x+8;x<Q.x+Q.w;x+=22){g.moveTo(x,Q.y+4);g.lineTo(x,Q.y+24);g.moveTo(x,Q.y+Q.h-24);g.lineTo(x,Q.y+Q.h-4)}g.stroke();
+    const cc=["#b5583f","#3f5f78","#d8d2c2","#7d8f5a","#a06a8c","#5fb0c0"];for(let i=0;i<7;i++){const x=Q.x+11+((i*3)%8)*22,y=i%2?Q.y+Q.h-22:Q.y+6;g.fillStyle="rgba(40,60,85,.3)";g.fillRect(x+2,y+3,12,18);g.fillStyle=cc[i%6];g.fillRect(x,y,12,18);g.fillStyle="#f3f6f7";g.fillRect(x+1.5,y+5,9,7)}}
+  // pueblo de montaña: calles abiertas con la quitanieves, plaza con abeto, iglesia y chalés
+  const C=REG.puebloMonte;if(natOv(b,C.x-C.r-120,C.y-C.r-120,C.x+C.r+120,C.y+C.r+120)){
+    const st=[[[C.x-440,C.y+12],[C.x-150,C.y-6],[C.x+150,C.y+6],[C.x+700,C.y+30]],[[C.x-10,C.y-380],[C.x+6,C.y-120],[C.x-6,C.y+120],[C.x+12,C.y+360]]];
+    for(const L of st){regLine(g,L,40,"#eef2f4");regLine(g,L,30,"#cbc4b7");for(const o of [-6,6]){g.save();g.translate(o*.2,o);regLine(g,L,2,"rgba(110,98,84,.3)");g.restore()}}
+    g.fillStyle="#d4cec3";g.beginPath();g.arc(C.x,C.y,74,0,TAU);g.fill();g.strokeStyle="rgba(140,130,115,.4)";g.lineWidth=2;g.beginPath();g.arc(C.x,C.y,66,0,TAU);g.stroke();
+    nvPino(g,C.x,C.y,28);
+    const ch=REG.iglesia;nvCasa(g,{x:ch.x+ch.w/2+10,y:ch.y+ch.h/2,w:ch.w-20,h:ch.h,hg:30,wood:"#8d8a84"},1);
+    {const tx=ch.x+18,ty=ch.y+ch.h/2,r=22;g.fillStyle="rgba(40,60,85,.3)";g.beginPath();g.moveTo(tx+r,ty-r);g.lineTo(tx+r+34,ty-r+46);g.lineTo(tx+r+34,ty+r+46);g.lineTo(tx-r+34,ty+r+46);g.lineTo(tx-r,ty+r);g.closePath();g.fill();
+      g.fillStyle="#7a756c";g.fillRect(tx-r-2,ty-r-2,2*r+4,2*r+4);const sh=[["#f3f6f7",[[tx-r,ty-r],[tx+r,ty-r],[tx,ty]]],["#dfe6ea",[[tx-r,ty-r],[tx,ty],[tx-r,ty+r]]],["#b9c6d0",[[tx+r,ty-r],[tx+r,ty+r],[tx,ty]]],["#c9d3db",[[tx-r,ty+r],[tx,ty],[tx+r,ty+r]]]];
+      for(const [c,p] of sh){g.fillStyle=c;g.beginPath();for(const q of p)g.lineTo(q[0],q[1]);g.closePath();g.fill()}g.strokeStyle="#3d3a36";g.lineWidth=2;g.beginPath();g.moveTo(tx-5,ty);g.lineTo(tx+5,ty);g.moveTo(tx,ty-7);g.lineTo(tx,ty+5);g.stroke()}
+    for(const o of REG.casasMonte){if(!natOv(b,o.x-60,o.y-60,o.x+80,o.y+80))continue;nvCasa(g,o,1);
+      if(o.ph>6){g.fillStyle="#6b4f37";g.fillRect(o.x+o.w/2+4,o.y-8,7,16);g.fillStyle="#f3f6f7";g.fillRect(o.x+o.w/2+4,o.y-8,7,3)}}
+    for(const [x,y] of REG.farolas){g.fillStyle="rgba(40,60,85,.3)";g.fillRect(x+1,y+2,9,3);g.fillStyle="#3d3a36";g.beginPath();g.arc(x,y,3,0,TAU);g.fill()}}
   // lago helado
   const LH=REG.lagoHelado;if(natOv(b,LH.x-LH.r*1.3,LH.y-LH.r*1.3,LH.x+LH.r*1.3,LH.y+LH.r*1.3)){regBlob(g,LH.x,LH.y,LH.r*1.12,LH.r*1.1,3,"#8e999c");regBlob(g,LH.x,LH.y,LH.r*1.05,LH.r*1.04,3,"#dfe6e8");
     regBlob(g,LH.x,LH.y,LH.r,LH.r,3,"#b6cbd1");regBlob(g,LH.x+20,LH.y+16,LH.r*.72,LH.r*.7,5,"#a8c0c8");
-    g.strokeStyle="rgba(240,246,248,.6)";g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const a=natHash(i,31)*TAU,q=natHash(31,i)*.8,x=LH.x+Math.cos(a)*LH.r*q,y=LH.y+Math.sin(a)*LH.r*q;g.moveTo(x,y);g.lineTo(x+Math.cos(a+1)*40,y+Math.sin(a+1)*40);g.lineTo(x+Math.cos(a+.4)*70,y+Math.sin(a+.4)*70)}g.stroke()}
-  // glaciar
-  const GL=REG.glaciar;if(natOv(b,GL.x-GL.rx*1.2,GL.y-GL.ry*1.2,GL.x+GL.rx*1.2,GL.y+GL.ry*1.2)){regBlob(g,GL.x,GL.y,GL.rx*1.06,GL.ry*1.08,4,"#eef3f5");regBlob(g,GL.x,GL.y,GL.rx,GL.ry,4,"#cfe0e7");
-    regBlob(g,GL.x+40,GL.y+30,GL.rx*.7,GL.ry*.6,6,"#bcd4de");g.strokeStyle="rgba(110,150,170,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();
-    for(let i=0;i<40;i++){const x=GL.x+(natHash(i,7)-.5)*GL.rx*1.5,y=GL.y+(natHash(7,i)-.5)*GL.ry*1.4;if(!inEll(x,y,GL))continue;g.moveTo(x-30,y-6);g.quadraticCurveTo(x,y+4,x+30,y-4)}g.stroke()}}
-function regNieveUpdate(dt,z,Rd,A,C){}
-function regNieveDraw(vis){}
-// nevada: copos que caen alrededor de la vista cuando la cámara está en la nieve
-function regNieveCielo(vis){const ws=regWS(cam.x,cam.y);if(ws<.05||cfg.calm&&ws<.5)return;const n=Math.round(140*ws),x0=cam.x-VW/2,y0=cam.y-VH/2;
+    g.strokeStyle="rgba(240,246,248,.6)";g.lineWidth=2;g.beginPath();for(let i=0;i<26;i++){const a=natHash(i,31)*TAU,q=natHash(31,i)*.8,x=LH.x+Math.cos(a)*LH.r*q,y=LH.y+Math.sin(a)*LH.r*q;g.moveTo(x,y);g.lineTo(x+Math.cos(a+1)*40,y+Math.sin(a+1)*40);g.lineTo(x+Math.cos(a+.4)*70,y+Math.sin(a+.4)*70)}g.stroke();
+    // pista de patinaje barrida, caseta de pesca en el hielo con sus agujeros y un muñeco de nieve en la orilla
+    g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1.2;g.beginPath();for(let i=0;i<9;i++){g.ellipse(LH.x-30+i*6,LH.y-10,180+i*9,100+i*5,.3,0,TAU)}g.stroke();
+    for(const [x,y] of [[LH.x+215,LH.y+150],[LH.x-180,LH.y-120]]){g.fillStyle="#2a4a5a";g.beginPath();g.arc(x,y,7,0,TAU);g.fill();g.strokeStyle="#e8eef0";g.lineWidth=2;g.beginPath();g.arc(x,y,8,0,TAU);g.stroke()}
+    {const x=LH.x+240,y=LH.y+118;g.fillStyle="rgba(40,60,85,.3)";g.fillRect(x-10,y-8,30,26);g.fillStyle="#b5583f";g.fillRect(x-13,y-11,26,22);g.fillStyle="#8a3f33";g.beginPath();g.moveTo(x-13,y-11);g.lineTo(x+13,y+11);g.lineTo(x-13,y+11);g.closePath();g.fill()}
+    {const x=LH.x+400,y=LH.y-190;g.fillStyle="rgba(40,60,85,.28)";g.beginPath();g.ellipse(x+9,y+12,16,12,.6,0,TAU);g.fill();g.fillStyle="#f4f7f8";g.beginPath();g.arc(x,y,13,0,TAU);g.fill();g.fillStyle="#e6ecef";g.beginPath();g.arc(x+1,y+1,8,0,TAU);g.fill();g.fillStyle="#d9792f";g.beginPath();g.arc(x+4,y+2,2,0,TAU);g.fill()}}
+  // glaciar (encoge en verano: asoma la morrena) con el refugio y la senda de la cumbre
+  const GL=REG.glaciar;if(natOv(b,GL.x-GL.rx*1.2,GL.y-GL.ry*1.2,GL.x+GL.rx*1.2,GL.y+GL.ry*1.2)){if(s===1){regBlob(g,GL.x,GL.y,GL.rx*1.05,GL.ry*1.07,4,"#c9c5bc");const mr=[];for(let i=0;i<40;i++){const a=i/40*TAU+natHash(i,5),q=.93+.08*natHash(5,i);mr.push(GL.x+Math.cos(a)*GL.rx*q,GL.y+Math.sin(a)*GL.ry*q,5+6*natHash(i,8),natHash(8,i))}natRocks(g,mr,b,1)}
+    regBlob(g,GL.x,GL.y,GL.rx*1.06*gk,GL.ry*1.08*gk,4,"#eef3f5");regBlob(g,GL.x,GL.y,GL.rx*gk,GL.ry*gk,4,"#cfe0e7");
+    regBlob(g,GL.x+40,GL.y+30,GL.rx*.7*gk,GL.ry*.6*gk,6,"#bcd4de");g.strokeStyle="rgba(110,150,170,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();
+    for(let i=0;i<40;i++){const x=GL.x+(natHash(i,7)-.5)*GL.rx*1.5*gk,y=GL.y+(natHash(7,i)-.5)*GL.ry*1.4*gk;if(!inEll(x,y,{x:GL.x,y:GL.y,rx:GL.rx*gk,ry:GL.ry*gk}))continue;g.moveTo(x-30,y-6);g.quadraticCurveTo(x,y+4,x+30,y-4)}g.stroke()}
+  const R=REG.refugio;if(natOv(b,R.x-200,1500,18700,R.y+200)){g.setLineDash([4,10]);g.lineCap="round";g.strokeStyle="rgba(110,100,90,.45)";g.lineWidth=3;g.stroke(nvP2(NV_RUTA.c));g.setLineDash([]);
+    const e=REG.ruta[REG.ruta.length-1];natRocks(g,[e[0],e[1]+6,13,.3,e[0]+14,e[1]+14,9,.7],b,3);g.strokeStyle="#3d3a36";g.lineWidth=2.5;g.beginPath();g.moveTo(e[0],e[1]-14);g.lineTo(e[0],e[1]+6);g.moveTo(e[0]-6,e[1]-7);g.lineTo(e[0]+6,e[1]-7);g.stroke();
+    natRocks(g,[R.x-50,R.y+30,12,.2,R.x+46,R.y-26,10,.5,R.x+58,R.y+34,8,.8],b,3);nvCasa(g,{x:R.x,y:R.y,w:62,h:44,hg:20,wood:"#7d776e",cx:R.x+16,cy:R.y-10},1);
+    g.fillStyle="#3d3a36";g.fillRect(R.x+38,R.y+10,3,3)}}
+function regNieveUpdate(dt,z,Rd,A,C){
+  const far=P.x<W0-2000||P.y>7000;if(far&&!NV.av.length&&!NV.init)return;nvInit();const st=stNv(),rc=nvRain();
+  if(started){nvPlace("esqui",12650,2800,800,"Estación de esquí Pico Blanco","Las pistas están cerradas porque les falta nieve. Nieva a lo largo de cada pista, de arriba abajo, para abrirla.");
+    nvPlace("pueblo",15900,3500,650,"Pueblo de montaña","Sobre los tejados cuelga una cornisa de nieve. Si se carga demasiado, mejor soltarla a tiempo con un rayo.");
+    nvPlace("refugio",17250,2550,750,"Refugio del glaciar","De aquí salen las cordadas hacia la cumbre. La nieve que eches sobre el glaciar baja al valle cuando se derrite.")}
+  nvEsqui(dt,far?null:rc,Rd);
+  // cornisas: la nieve se acumula sola hasta el 60 %; tu nevada la sigue cargando
+  const near=!far&&dist(P.x,P.y,14500,2900)<6500;
+  REG.cornisas.forEach((c,i)=>{if(NV.av.some(a=>a.i===i))return;let k=st.co[i];if(near&&k<.6)k=Math.min(.6,k+dt*.0035);
+    if(rc&&dist(rc[0],rc[1],c.x,c.y)<Rd+70){const o=k;k=Math.min(1,k+dt*.07);if(o<.72&&k>=.72)nvF(c.x,c.y-50,"¡la cornisa cruje!",1,2.2)}
+    st.co[i]=k;if(k>=1){nvAlud(i,false);return}
+    if(started&&k>=.45&&dist(P.x,P.y,c.x,c.y)<750&&(NV.hintT[i]||0)<time){NV.hintT[i]=time+150;nvF(c.x,c.y-70,up("rayo")?"cornisa cargada: un rayo la soltaría sin peligro":"cornisa cargada de nieve: mejor no echarle más",0,3.2)}});
+  nvAludUpd(dt);
+  // glaciar: tu nieve lo engorda (el deshielo lo hace regValleUpdate)
+  const GL=REG.glaciar;if(rc&&inEll(rc[0],rc[1],{x:GL.x,y:GL.y,rx:GL.rx*.95,ry:GL.ry*.95})&&st.gl<1){const o=st.gl;st.gl=Math.min(1,o+dt*.03);
+    if(Math.floor(o*10)!==Math.floor(st.gl*10))nvF(rc[0],rc[1]-60,"el glaciar crece: "+Math.floor(st.gl*100)+" %",0,1.8)}
+  if(far)return;
+  // cordada: una bengala al día, como mucho (si estás por la montaña)
+  if(started&&st.ev!==save.day&&save.lvl>=4&&REGSNOW[z]&&dist(P.x,P.y,GL.x,GL.y)<6500&&dark<.75){NV.evT-=dt;if(NV.evT<=0){NV.evT=nq(80,160);nvPerder("bengala")}}
+  nvCordada(dt,rc,Rd);for(const m of NV.cl.m){m.wait=NV.cl.st==="cima"||NV.cl.st==="perdida"?1:0;if(m.ph===undefined)m.ph=NVQ()*9}
+  for(const f of NV.fl)f.t+=dt;NV.fl=NV.fl.filter(f=>f.t<4);
+  // vecinos del pueblo
+  const PC=REG.puebloMonte;if(dist(P.x,P.y,PC.x,PC.y)<3500)for(const v of NV.vec){if(v.wet>0)v.wet-=dt;if(v.wait>0){v.wait-=dt;continue}
+    if(goTo(v,v.tx,v.ty,v.wet>0?62:24,dt)){v.wait=nq(1,5);if(NVQ()<.55){v.tx=PC.x+nq(-330,330);v.ty=PC.y+nq(-9,9)}else{v.tx=PC.x+nq(-9,9);v.ty=PC.y+nq(-300,300)}}}
+  // patinadores: el rayo agrieta el hielo y salen a la orilla; tu nieve los tira
+  const LH=REG.lagoHelado;if(dist(P.x,P.y,LH.x,LH.y)<3200){if(NV.crack){NV.crack.t-=dt;if(NV.crack.t<=0)NV.crack=null}NV.plofT-=dt;
+    for(const k of NV.sk8){if(NV.crack)k.out=Math.min(1,k.out+dt*.45);else k.out=Math.max(0,k.out-dt*.2);
+      if(k.fall>0)k.fall-=dt;else if(k.out<.05)k.th+=k.w*dt*(k.kid?.8:1);
+      const c=Math.cos(k.rot),s=Math.sin(k.rot),ex=Math.cos(k.th)*k.a,ey=Math.sin(k.th)*k.b,bx=k.cx+ex*c-ey*s,by=k.cy+ex*s+ey*c,an=Math.atan2(by-LH.y,bx-LH.x);
+      const sx=LH.x+Math.cos(an)*LH.r*1.07,sy=LH.y+Math.sin(an)*LH.r*1.07;k.x=lerp(bx,sx,k.out);k.y=lerp(by,sy,k.out);
+      const tx=-Math.sin(k.th)*k.a*Math.sign(k.w),ty=Math.cos(k.th)*k.b*Math.sign(k.w);k.ang=Math.atan2(tx*s+ty*c,tx*c-ty*s);
+      if(rc&&k.fall<=0&&k.out<.1&&dist(rc[0],rc[1],k.x,k.y)<Rd*.9){k.fall=1.6;if(NV.plofT<=0){NV.plofT=5;nvF(k.x,k.y-30,"¡plof!",0,1.4);gain(2)}}}}}
+function regNieveDraw(vis){if(!NV.init)return;const st=stNv(),T=REG.telesilla;ctx.lineCap="round";ctx.lineJoin="round";
+  const PB=REG.puenteMonte;if(PB.ok&&vis(PB.x,PB.y,80)){ctx.save();ctx.translate(PB.x,PB.y);ctx.rotate(PB.a);ctx.fillStyle="rgba(30,45,60,.3)";ctx.fillRect(-40,-11,92,38);ctx.fillStyle="#7a5a40";ctx.fillRect(-46,-19,92,38);
+    ctx.strokeStyle="rgba(0,0,0,.22)";ctx.lineWidth=1;ctx.beginPath();for(let x=-42;x<46;x+=8){ctx.moveTo(x,-19);ctx.lineTo(x,19)}ctx.stroke();ctx.fillStyle="#4e3a2a";ctx.fillRect(-46,-21,92,4);ctx.fillRect(-46,17,92,4);
+    ctx.fillStyle="rgba(240,245,247,.85)";ctx.fillRect(-46,-21,92,1.6);ctx.fillRect(-46,17,92,1.6);ctx.restore()}
+  // pistas: tramos sin nieve (hielo gris y piedras) y barrera o bandera arriba
+  if(vis(12660,2820,700)){REG.pistas.forEach((pi,p)=>{for(let k=0;k<4;k++){const l=st.pi[p][k];if(l>=.97)continue;const tr=pi.tr[k],a=1-l;
+        ctx.globalAlpha=a*.8;ctx.strokeStyle="#a3b2bd";ctx.lineWidth=pi.w;ctx.lineCap="butt";ctx.stroke(tr.path);ctx.globalAlpha=a;ctx.fillStyle="#77736b";ctx.beginPath();
+        for(const r of tr.rk){ctx.moveTo(r[0]+r[2],r[1]);ctx.ellipse(r[0],r[1],r[2],r[2]*.72,0,0,TAU)}ctx.fill()}
+      ctx.globalAlpha=1;const t=nvAt(pi.P,18),nx=-t[3],ny=t[2],hw=pi.w*.5;
+      if(!NV.op[p]){ctx.lineWidth=3;ctx.strokeStyle="#ece6d8";ctx.beginPath();ctx.moveTo(t[0]-nx*hw,t[1]-ny*hw);ctx.lineTo(t[0]+nx*hw,t[1]+ny*hw);ctx.stroke();
+        ctx.strokeStyle="#c0392f";ctx.setLineDash([6,6]);ctx.stroke();ctx.setLineDash([])}
+      else{const fx=t[0]+nx*(hw+8),fy=t[1]+ny*(hw+8),w=Math.sin(time*6+p)*3;ctx.strokeStyle="#3d3a36";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx,fy-16);ctx.stroke();
+        ctx.fillStyle=pi.col;ctx.beginPath();ctx.moveTo(fx,fy-16);ctx.lineTo(fx+13,fy-12+w*.3);ctx.lineTo(fx,fy-8);ctx.closePath();ctx.fill()}});
+    // sillas del telesilla
+    for(let i=0;i<NV_LIFT.N;i++){const c=nvSilla(i);if(!vis(c[0],c[1],20))continue;ctx.fillStyle="rgba(40,60,85,.25)";ctx.fillRect(c[0]-3,c[1]+6,9,6);ctx.fillStyle="#3d3a36";ctx.fillRect(c[0]-5,c[1]-3,10,6);ctx.fillStyle="#b5583f";ctx.fillRect(c[0]-4,c[1]-2,8,2)}
+    nvHumo(REG.cafe.x+38,REG.cafe.y-14,1)}
+  // esquiadores
+  for(const s of NV.sk)if(vis(s.x,s.y,20)){ctx.globalAlpha=clamp(s.fade,0,1);const c=Math.cos(s.ang),sn=Math.sin(s.ang);
+    if(s.st===0){ctx.fillStyle="rgba(255,255,255,.7)";ctx.beginPath();ctx.arc(s.x-c*10,s.y-sn*10,3+2*Math.abs(Math.sin(s.s/42+s.ph)),0,TAU);ctx.fill()}
+    if(s.st!==1&&s.st!==3){ctx.strokeStyle="#2a2623";ctx.lineWidth=1.8;ctx.beginPath();for(const o of [-2.6,2.6]){ctx.moveTo(s.x-c*8-sn*o,s.y-sn*8+c*o);ctx.lineTo(s.x+c*9-sn*o,s.y+sn*9+c*o)}ctx.stroke()}
+    ctx.fillStyle=s.c;ctx.beginPath();ctx.ellipse(s.x,s.y,4.5,6,s.ang+Math.PI/2,0,TAU);ctx.fill();ctx.fillStyle=s.h;ctx.beginPath();ctx.arc(s.x+c*1.2,s.y+sn*1.2,3,0,TAU);ctx.fill()}
+  ctx.globalAlpha=1;
+  // cornisas, aludes en marcha, lenguas de nieve y casas enterradas
+  REG.cornisas.forEach((c,i)=>{if(!vis(c.x,c.y,300))return;const k=st.co[i],run=NV.av.some(a=>a.i===i),wb=k>.85?Math.sin(time*28)*1.4:0,rx=40+80*k,ry=12+22*k;if(run&&k<.1)return;
+    ctx.save();ctx.translate(c.x+wb,c.y);ctx.fillStyle="rgba(60,85,110,.3)";ctx.beginPath();ctx.ellipse(6,ry*.9,rx*1.02,ry*.9,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#c9d6e0";ctx.beginPath();ctx.ellipse(0,ry*.25,rx,ry,0,0,TAU);ctx.fill();ctx.fillStyle="#fafcfd";ctx.beginPath();ctx.ellipse(-rx*.05,-ry*.1,rx*.94,ry*.78,0,0,TAU);ctx.fill();
+    if(k>.45){ctx.strokeStyle="rgba(70,95,120,"+clamp((k-.45)*1.6,0,.75)+")";ctx.lineWidth=1.6;ctx.beginPath();const n=Math.round(k*8);for(let j=0;j<n;j++){const x=(natHash(j,i)-.5)*rx*1.5;ctx.moveTo(x,ry*.2);ctx.lineTo(x+6,ry*.55);ctx.lineTo(x+1,ry*.85)}ctx.stroke()}
+    if(k>=.72){ctx.globalAlpha=.4+.3*Math.sin(time*5);ctx.strokeStyle="#e2a94b";ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,ry*.25,rx+8,ry+8,0,0,TAU);ctx.stroke();ctx.globalAlpha=1}
+    ctx.restore()});
+  for(const d of NV.dep){const c=REG.cornisas[d.i];if(!vis(c.x,c.y+c.P.tot/2,c.P.tot))continue;ctx.globalAlpha=clamp(d.t/30,0,1);if(!d.poly){d.poly=nvP2(nvLengua(c,d.reach,d.w));d.lumps=[];
+      for(let j=0;j<34;j++){const a=nvAt(c.P,nq(.2,1)*d.reach),o=nq(-.4,.4)*d.w*(.45+.55*nq(.2,1));d.lumps.push([a[0]-a[3]*o,a[1]+a[2]*o,nq(5,13)])}}
+    ctx.save();ctx.translate(6,8);ctx.fillStyle="rgba(60,85,110,.22)";ctx.fill(d.poly);ctx.restore();ctx.fillStyle="#eaf0f3";ctx.fill(d.poly);
+    ctx.fillStyle="rgba(120,145,170,.35)";ctx.beginPath();for(const l of d.lumps){ctx.moveTo(l[0]+l[2]+3,l[1]+3);ctx.arc(l[0]+3,l[1]+3,l[2],0,TAU)}ctx.fill();
+    ctx.fillStyle="#fbfdfe";ctx.beginPath();for(const l of d.lumps){ctx.moveTo(l[0]+l[2],l[1]);ctx.arc(l[0],l[1],l[2],0,TAU)}ctx.fill()}
+  ctx.globalAlpha=1;
+  for(const a of NV.av){const c=REG.cornisas[a.i];if(!vis(c.x,c.y+a.s,600))continue;const pts=nvLengua(c,a.s,a.w);ctx.fillStyle="#eef3f6";ctx.beginPath();for(const q of pts)ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.fill();
+    const f=nvAt(c.P,a.s),hw=a.w*(.45+.55*a.s/c.P.tot)*.5;for(let j=0;j<9;j++){const o=(j/8-.5)*2*hw,x=f[0]-f[3]*o+f[2]*Math.sin(time*9+j)*6,y=f[1]+f[2]*o+f[3]*Math.sin(time*9+j)*6,r=14+8*Math.sin(time*7+j*2);
+      ctx.fillStyle="rgba(90,120,150,.3)";ctx.beginPath();ctx.arc(x+5,y+7,r,0,TAU);ctx.fill();ctx.fillStyle="#fbfdfe";ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}}
+  for(const j in NV.bur){const a=clamp(NV.bur[j]*2,0,1),o=j==="cafe"?{x:REG.cafe.x,y:REG.cafe.y,w:REG.cafe.w,h:REG.cafe.h}:j==="park"?{x:REG.parking.x+95,y:REG.parking.y+32,w:190,h:64}:REG.casasMonte[j];if(!o||!vis(o.x,o.y,100))continue;
+    ctx.globalAlpha=a;ctx.fillStyle="rgba(60,85,110,.25)";ctx.beginPath();ctx.ellipse(o.x+6,o.y+8,o.w*.72,o.h*.8,0,0,TAU);ctx.fill();ctx.fillStyle="#f2f6f8";ctx.beginPath();ctx.ellipse(o.x,o.y,o.w*.7,o.h*.78,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#fdfefe";ctx.beginPath();ctx.ellipse(o.x-o.w*.15,o.y-o.h*.2,o.w*.35,o.h*.35,0,0,TAU);ctx.fill()}
+  ctx.globalAlpha=1;
+  // pueblo: humo de las chimeneas y vecinos (de noche, en casa)
+  const PC=REG.puebloMonte;if(vis(PC.x,PC.y,PC.r+100)){for(const o of REG.casasMonte)if(o.ph<5.5&&vis(o.cx,o.cy,90)&&!NV.bur[REG.casasMonte.indexOf(o)])nvHumo(o.cx,o.cy,o.ph);
+    const pa=1-clamp((dark-.4)/.3,0,1);if(pa>0){ctx.globalAlpha=pa;for(const v of NV.vec)if(vis(v.x,v.y,20))person(v,pa,v.c,"#d9b48c");ctx.globalAlpha=1}}
+  // patinadores (y la grieta)
+  const LH=REG.lagoHelado;if(vis(LH.x,LH.y,LH.r+60)){if(NV.crack){ctx.globalAlpha=clamp(NV.crack.t/10,0,1);ctx.strokeStyle="rgba(40,62,80,.75)";ctx.lineWidth=2.2;ctx.beginPath();
+      for(const p of NV.crack.sg){ctx.moveTo(p[0][0],p[0][1]);for(const q of p)ctx.lineTo(q[0],q[1])}ctx.stroke();ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=1;ctx.save();ctx.translate(-1.5,-1.5);ctx.stroke();ctx.restore();ctx.globalAlpha=1}
+    const pa=1-clamp((dark-.45)/.25,0,1);if(pa>0)for(const k of NV.sk8){if(k.x===undefined||!vis(k.x,k.y,30))continue;const al=pa*(1-clamp((k.out-.8)*5,0,1));if(al<=0)continue;ctx.globalAlpha=al;
+      if(k.out<.05&&k.fall<=0){ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.5;ctx.beginPath();const d=Math.sign(k.w);ctx.ellipse(k.cx,k.cy,k.a,k.b,k.rot,d>0?k.th-.4:k.th,d>0?k.th:k.th+.4);ctx.stroke()}
+      const sc=k.kid?1:1.35,an=k.fall>0?time*12:k.ang,c=Math.cos(an),s=Math.sin(an);ctx.strokeStyle=k.c;ctx.lineWidth=2*sc;ctx.beginPath();ctx.moveTo(k.x-s*9*sc,k.y+c*9*sc);ctx.lineTo(k.x+s*9*sc,k.y-c*9*sc);ctx.stroke();
+      ctx.fillStyle=k.c;ctx.beginPath();ctx.ellipse(k.x,k.y,6*sc,4.2*sc,an+Math.PI/2,0,TAU);ctx.fill();ctx.fillStyle="#d9b48c";ctx.beginPath();ctx.arc(k.x+c*1.5,k.y+s*1.5,3.1*sc,0,TAU);ctx.fill()}
+    ctx.globalAlpha=1}
+  // glaciar: la nieve nueva que le has echado; cordada y bandera del refugio
+  const GL=REG.glaciar;if(vis(GL.x,GL.y,GL.rx+200)&&st.gl>.35){ctx.globalAlpha=clamp((st.gl-.35)*.9,0,.6);regBlob(ctx,GL.x-30,GL.y-30,GL.rx*.8*[1,.88,.94,1.03][season],GL.ry*.75*[1,.88,.94,1.03][season],8,"#f7fafb");ctx.globalAlpha=1}
+  const R=REG.refugio;if(vis(R.x,R.y,120)){const w=Math.sin(time*5)*3;ctx.strokeStyle="#3d3a36";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(R.x+42,R.y+6);ctx.lineTo(R.x+42,R.y-26);ctx.stroke();
+    ctx.fillStyle="#c0392f";ctx.beginPath();ctx.moveTo(R.x+42,R.y-26);ctx.quadraticCurveTo(R.x+52,R.y-28+w,R.x+62+WGX*.05,R.y-22+w);ctx.lineTo(R.x+42,R.y-16);ctx.closePath();ctx.fill();nvHumo(R.x+16,R.y-10,2)}
+  const K=NV.cl;if(K.st!=="refugio"&&vis(K.m[0].x,K.m[0].y,80)){ctx.strokeStyle="#d9a441";ctx.lineWidth=1.2;ctx.beginPath();for(const m of K.m)ctx.lineTo(m.x,m.y);ctx.stroke();
+    const cols=["#d5562f","#3f6f9a","#7d8f5a"];K.m.forEach((m,i)=>{const a=m.ang||0,c=Math.cos(a),s=Math.sin(a),sw=m.wait?0:Math.sin(time*7+i*2)*3;
+      ctx.fillStyle="rgba(40,60,85,.3)";ctx.beginPath();ctx.ellipse(m.x+4,m.y+5,8,6,a,0,TAU);ctx.fill();ctx.fillStyle="#2a2623";ctx.beginPath();ctx.arc(m.x+c*sw-s*3,m.y+s*sw+c*3,2,0,TAU);ctx.arc(m.x-c*sw+s*3,m.y-s*sw-c*3,2,0,TAU);ctx.fill();
+      ctx.fillStyle="#5a4434";ctx.beginPath();ctx.ellipse(m.x-c*4,m.y-s*4,4,5,a,0,TAU);ctx.fill();ctx.fillStyle=cols[i];ctx.beginPath();ctx.ellipse(m.x,m.y,5,7.5,a,0,TAU);ctx.fill();
+      ctx.fillStyle="#ece6d8";ctx.beginPath();ctx.arc(m.x+c*2,m.y+s*2,3.8,0,TAU);ctx.fill();ctx.strokeStyle="#3d3a36";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(m.x+c*4+s*6,m.y+s*4-c*6);ctx.lineTo(m.x+c*12+s*7,m.y+s*12-c*7);ctx.stroke()})}}
+// humo de chimenea sin estado: bolitas que suben y se las lleva el viento
+function nvHumo(x,y,sd){const dk=dark*.6;ctx.fillStyle=dk>.2?"#6d7378":"#a9aaa6";for(let i=0;i<4;i++){const t=(time*.22+i/4+sd*.37)%1;ctx.globalAlpha=.32*(1-t);ctx.beginPath();ctx.arc(x+WGX*t*1.6+Math.sin(t*6+sd)*4,y-t*46+WGY*t,4+t*13,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+// nevada: copos que caen alrededor de la vista cuando la cámara está en la nieve; polvo de aludes, bengalas y luces de noche
+function regNieveCielo(vis){const ws=regWS(cam.x,cam.y);if(ws>=.05&&!(cfg.calm&&ws<.5)){const n=Math.round(140*ws),x0=cam.x-VW/2,y0=cam.y-VH/2;
   ctx.fillStyle="#f4f7f8";ctx.globalAlpha=.75;ctx.beginPath();
   for(let i=0;i<n;i++){const sp=40+30*natHash(i,3),x=x0+((natHash(i,1)*VW+WGX*.4*time+Math.sin(time*.7+i)*14)%VW+VW)%VW,y=y0+((natHash(1,i)*VH+time*sp)%VH),r=(1.4+1.6*natHash(i,9))/Math.max(.5,zoom);
     ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill();ctx.globalAlpha=1}
+  if(!NV.init)return;
+  if(NV.pw.length){ctx.fillStyle="#eef3f6";for(const p of NV.pw)if(vis(p.x,p.y,p.r)){ctx.globalAlpha=.5*(1-p.t/p.life)*(1-dark*.55);ctx.beginPath();ctx.arc(p.x,p.y-30,p.r,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+  // cordada perdida: anillo rojo que late a su alrededor y bengalas con su humo (se ven también sobre la nieve, de día)
+  const K=NV.cl,lost=K&&(K.st==="perdida"||K.st==="guia");
+  if(lost&&vis(K.m[0].x,K.m[0].y,90)){const u=(time*.7)%1;ctx.globalAlpha=.7*(1-u);ctx.strokeStyle="#d5562f";ctx.lineWidth=3;ctx.beginPath();ctx.arc(K.m[0].x,K.m[0].y,14+70*u,0,TAU);ctx.stroke()}
+  for(const f of NV.fl){const up=Math.min(1,f.t/1.2),y=f.y-130*up+Math.max(0,f.t-1.2)*18,a=f.t<1.2?.9:Math.max(0,1-(f.t-1.2)/2.8);if(!vis(f.x,y,300))continue;
+    ctx.fillStyle="#c96a5a";for(let i=0;i<6;i++){const q=i/6,yy=lerp(f.y,y,q);ctx.globalAlpha=.25*a*q;ctx.beginPath();ctx.arc(f.x+WGX*.02*(1-q)*20,yy,5+9*(1-q),0,TAU);ctx.fill()}
+    ctx.globalAlpha=a;ctx.fillStyle="#ff6a4a";ctx.beginPath();ctx.arc(f.x,y,4.5,0,TAU);ctx.fill()}
+  ctx.globalCompositeOperation="lighter";
+  if(lost&&vis(K.m[0].x,K.m[0].y,60)&&Math.sin(time*6)>0){ctx.globalAlpha=.5+.4*dark;glow(NV_GL,K.m[0].x,K.m[0].y,16+10*dark)}
+  for(const f of NV.fl){const up=Math.min(1,f.t/1.2),y=f.y-130*up+Math.max(0,f.t-1.2)*18,a=f.t<1.2?.9:Math.max(0,1-(f.t-1.2)/2.8);if(!vis(f.x,y,300))continue;
+    ctx.globalAlpha=a*(.25+.65*dark);glow(NV_GL,f.x,y,60+40*dark);ctx.globalAlpha=a;glow(NV_GL,f.x,y,12)}
+  if(dark>.05){const PC=REG.puebloMonte,d=dark;
+    if(vis(PC.x,PC.y,PC.r+60)){for(const o of REG.casasMonte)if(vis(o.x,o.y,40)){ctx.globalAlpha=d*(.45+.15*Math.sin(time*2+o.ph));const rid=o.w>=o.h;
+        if(rid){glow(GA,o.x-o.w*.25,o.y+o.h/2+5,10);glow(GA,o.x+o.w*.22,o.y+o.h/2+5,10)}else{glow(GA,o.x,o.y+o.h/2+5,11)}}
+      ctx.globalAlpha=d*.45;for(const [x,y] of REG.farolas)if(vis(x,y,40))glow(GA,x,y,38);
+      for(let i=0;i<12;i++){const a=i/12*TAU,r=12+10*(i%3)/2;ctx.globalAlpha=d*(.5+.5*Math.sin(time*3+i*1.7));glow(i%2?NV_GLB:GA,PC.x+Math.cos(a)*r,PC.y+Math.sin(a)*r,7)}
+      const ch=REG.iglesia;ctx.globalAlpha=d*.5;glow(GA,ch.x+ch.w/2+10,ch.y+ch.h+4,16)}
+    ctx.globalAlpha=d*.55;const K=REG.cafe,R=REG.refugio,T=REG.telesilla;
+    if(vis(K.x,K.y,100)){glow(GA,K.x-35,K.y+K.h/2+4,14);glow(GA,K.x+20,K.y+K.h/2+4,14);glow(GA,K.x,K.y+K.h/2+20,50)}
+    if(vis(T.x,T.y1,60))glow(GA,T.x,T.y1-4,22);if(vis(R.x,R.y,60)){glow(GA,R.x,R.y+26,14);glow(GA,R.x,R.y+30,40)}}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
 
 // ----- Valle del Deshielo -----
 function regVallePaint(g,b){const s=season,L=REG.vlago,VB=REG.vbosque;
@@ -1395,11 +1754,81 @@ function regVallePaint(g,b){const s=season,L=REG.vlago,VB=REG.vbosque;
   if(natOv(b,VB.x-VB.rx*1.15,VB.y-VB.ry*1.15,VB.x+VB.rx*1.15,VB.y+VB.ry*1.15)){regBlob(g,VB.x,VB.y,VB.rx*1.08,VB.ry*1.08,7,F.edge);regBlob(g,VB.x,VB.y,VB.rx*1.02,VB.ry*1.02,7,mix(F.edge,F.floor,.5));regBlob(g,VB.x,VB.y,VB.rx*.97,VB.ry*.97,7,F.floor)}
   // arroyo del glaciar
   if(natOv(b,17500,2300,18800,6100)){regLine(g,REG.arroyo,58,s===3?"#aeb6b5":"#7f8660");regLine(g,REG.arroyo,40,"#3a6b70");regLine(g,REG.arroyo,22,"#24505e")}
+  // cascada: escalón de roca que cruza el arroyo y poza al pie
+  const K=REG.cascada;if(natOv(b,K.x-200,K.y-160,K.x+200,K.y+220)){const nx=-K.ty,ny=K.tx,px=K.x+K.tx*48,py=K.y+K.ty*48;
+    regBlob(g,px,py,62,52,4,s===3?"#c9cfcf":"#7f8660");regBlob(g,px,py,52,44,4,"#2f6470");regBlob(g,px+6,py+6,32,26,4,"#1f4855");
+    const rk=[];for(let i=-5;i<=5;i++){if(Math.abs(i)<2)continue;rk.push(K.x+nx*i*15,K.y+ny*i*15,11+5*natHash(i,4),natHash(4,i))}for(let i=0;i<8;i++){const a=i/8*TAU;rk.push(px+Math.cos(a)*64,py+Math.sin(a)*54,7+6*natHash(i,2),natHash(2,i))}
+    natRocks(g,rk,b,s);g.fillStyle="#5b5c58";g.fillRect(K.x-nx*22-3,K.y-ny*22-3,6,6)}
+  // presa de los castores: orillas de barro (los troncos y la balsa van en regValleDraw, cambian)
+  const D=REG.presa;if(natOv(b,D.x-260,D.y-320,D.x+260,D.y+120)){const ux=D.x-D.tx*80,uy=D.y-D.ty*80;
+    natRocks(g,[D.x+80,D.y+30,9,.2,D.x-90,D.y-20,8,.6,ux+120,uy-60,10,.4],b,s)}
+  // osera: rocas con la boca de la cueva
+  const O=REG.osera;if(natOv(b,O.x-150,O.y-150,O.x+150,O.y+150)){natRocks(g,[O.x-40,O.y-20,30,.1,O.x+38,O.y-14,26,.4,O.x,O.y-46,28,.7,O.x-62,O.y+18,16,.3,O.x+64,O.y+20,14,.9],b,s);
+    g.fillStyle="#1d1a17";g.beginPath();g.ellipse(O.x,O.y+6,20,12,0,0,TAU);g.fill()}
   // lago
   if(natOv(b,L.x-L.r*1.3,L.y-L.r*1.3,L.x+L.r*1.3,L.y+L.r*1.3)){regBlob(g,L.x,L.y,L.r*1.1,L.r*1.08,2,s===3?"#b9bebb":"#a39a72");regBlob(g,L.x,L.y,L.r*1.03,L.r*1.02,2,"#3d6e71");
     regBlob(g,L.x,L.y,L.r*.9,L.r*.88,2,"#2e5e6a");regBlob(g,L.x+12,L.y+10,L.r*.62,L.r*.6,2,"#234c5d");regBlob(g,L.x+18,L.y+14,L.r*.36,L.r*.34,2,"#1c3f4e")}}
-function regValleUpdate(dt,z,Rd,A,C){}
-function regValleDraw(vis){}
+function regValleUpdate(dt,z,Rd,A,C){const st=stNv();
+  // deshielo: de día el glaciar suelta agua (más en verano) y baja por el arroyo; tu lluvia en el arroyo también suma
+  const melt=st.gl*[.42,.85,.3,.05][season]*(.3+.7*(1-dark));st.gl=Math.max(.12,st.gl-dt*melt*.0009);
+  const rc=nvRain();if(rc&&rc[0]>17500&&rc[0]<18700&&rc[1]>2600&&rc[1]<6000){let near=false;for(let i=0;i<NV_ARR.c.length;i+=3){const q=NV_ARR.c[i];if(Math.abs(q[1]-rc[1])<Rd+60&&dist(q[0],q[1],rc[0],rc[1])<Rd+50){near=true;break}}
+    if(near)NV.rb=Math.min(1.2,NV.rb+dt*.09)}
+  NV.rb=Math.max(0,NV.rb-dt*.006);const tg=clamp(melt+NV.rb,0,1.6);st.ca+=(tg-st.ca)*Math.min(1,dt*.12);NV.flow=(NV.flow||0)+dt*(20+90*st.ca);
+  const D=REG.presa;if(dist(P.x,P.y,D.x,D.y)>5000)return;nvInit();
+  if(started)nvPlace("presa",D.x,D.y,700,"Presa de los castores","Los castores necesitan que el arroyo baje con agua para terminar su presa. El agua viene del glaciar cuando se derrite… o de ti.");
+  // presa: crece con caudal; la crecida se la lleva
+  if(st.pr<1&&st.ca>=.38&&started){const o=st.pr;st.pr=Math.min(1,o+dt*.011);if(Math.floor(o*4)!==Math.floor(st.pr*4)&&st.pr<1)nvF(D.x,D.y-50,"los castores añaden ramas ("+Math.floor(st.pr*100)+" %)",0,1.8);
+    if(st.pr>=1){gain(50,D.x,D.y);karma(6);unlock("nv_castores");sOk();nvF(D.x,D.y-60,"¡presa terminada! se forma un remanso",0,2.8);persist()}}
+  if(st.pr<1&&st.ca<.25&&started&&dist(P.x,P.y,D.x,D.y)<700&&(NV.hintT.pr||0)<time){NV.hintT.pr=time+120;nvF(D.x,D.y-60,"el arroyo baja flojo: nieva en el glaciar o llueve en el arroyo",0,3)}
+  if(st.ca>1.2)NV.cre+=dt;else NV.cre=0;
+  if(NV.cre>3&&st.pr>.3){NV.cre=0;st.pr=.3;nvF(D.x,D.y-60,"¡la crecida se lleva la presa!",1,2.6);if(NV.rb>.3)karma(-3);sBad();persist()}
+  if(NV.cre>0&&NV.cre<dt*1.5&&(NV.hintT.cr||0)<time){NV.hintT.cr=time+60;nvF(D.x,D.y-80,"¡crecida! el arroyo baja desbordado",1,2.2)}
+  const pt=st.pr>=1?clamp(.55+st.ca*.45,.55,1):st.pr*.45;NV.pond+=(pt-NV.pond)*Math.min(1,dt*.3);
+  // osos: pescan en la cascada si baja agua; con lluvia encima corren a la osera; de noche duermen
+  const K=REG.cascada,O=REG.osera;NV.bears.forEach((B,i)=>{if(!B.tx){B.tx=B.x;B.ty=B.y}if(B.wet>0)B.wet-=dt;
+    if(rc&&B.wet<=0&&dist(rc[0],rc[1],B.x,B.y)<Rd){B.wet=7;nvF(B.x,B.y-30,"¡grrr!",0,1.4)}
+    if(dark>.7){B.st="duerme";goTo(B,O.x+(i?28:-28),O.y+34,18,dt);return}
+    if(B.wet>0){B.st="corre";goTo(B,O.x,O.y+40,75,dt);return}
+    if(st.ca>=.45){const sd=i?1:-1,fx=K.x+K.tx*48-K.ty*sd*60,fy=K.y+K.ty*48+K.tx*sd*60;if(goTo(B,fx,fy,26,dt)){B.st="pesca";B.ang=Math.atan2(K.y+K.ty*48-fy,K.x+K.tx*48-fx);
+        if(Math.random()<dt*.3&&NV.fish.length<4)NV.fish.push({x:K.x+K.tx*48+nq(-20,20),y:K.y+K.ty*48+nq(-10,20),t:0,d:NVQ()<.5?-1:1})}else B.st="va";return}
+    B.st="pasea";if(B.wait>0){B.wait-=dt;return}if(goTo(B,B.tx,B.ty,20,dt)){B.wait=nq(2,7);B.tx=O.x+nq(-260,260);B.ty=O.y+nq(30,300)}});
+  for(const f of NV.fish)f.t+=dt;NV.fish=NV.fish.filter(f=>f.t<1.1)}
+function regValleDraw(vis){const st=stNv(),ca=st.ca;
+  // arroyo: corriente (más rápida con más caudal), cauce seco o crecida
+  if(vis(18100,4300,1900)){ctx.lineCap="round";ctx.lineJoin="round";
+    if(ca<.25){ctx.strokeStyle="rgba(150,140,118,"+(.6*(1-ca/.25)).toFixed(3)+")";ctx.lineWidth=26;ctx.stroke(NV_ARRP)}
+    if(ca>1){ctx.strokeStyle="rgba(122,104,76,"+Math.min(.55,(ca-1)*.9).toFixed(3)+")";ctx.lineWidth=44+60*(ca-1);ctx.stroke(NV_ARRP)}
+    ctx.setLineDash([5,30]);ctx.lineWidth=2.2;ctx.strokeStyle="rgba(225,238,242,"+(.12+.33*Math.min(1,ca)).toFixed(3)+")";ctx.lineDashOffset=-(NV.flow||0);ctx.stroke(NV_ARRP);
+    ctx.save();ctx.translate(7,2);ctx.lineDashOffset=-(NV.flow||0)*1.15+13;ctx.stroke(NV_ARRP);ctx.restore();ctx.setLineDash([]);ctx.lineDashOffset=0}
+  // cascada
+  const K=REG.cascada;if(vis(K.x,K.y,160)){const f=clamp(ca,.1,1.4),nx=-K.ty,ny=K.tx;ctx.fillStyle="rgba(240,246,248,"+(.35+.4*Math.min(1,f)).toFixed(3)+")";
+    ctx.beginPath();ctx.moveTo(K.x-nx*20,K.y-ny*20);ctx.lineTo(K.x+nx*20,K.y+ny*20);ctx.lineTo(K.x+nx*22+K.tx*10,K.y+ny*22+K.ty*10);ctx.lineTo(K.x-nx*22+K.tx*10,K.y-ny*22+K.ty*10);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(245,250,252,.8)";ctx.lineWidth=2;ctx.beginPath();const n=Math.round(4+6*Math.min(1,f));for(let i=0;i<n;i++){const o=(i/(n-1)-.5)*36,t=(time*(1.2+f)+i*.37)%1,l=8+30*t;
+      ctx.moveTo(K.x+nx*o+K.tx*(6+l*.4),K.y+ny*o+K.ty*(6+l*.4));ctx.lineTo(K.x+nx*o+K.tx*(14+l),K.y+ny*o+K.ty*(14+l))}ctx.stroke();
+    ctx.fillStyle="#eef4f6";for(let i=0;i<6;i++){const t=(time*.5+i/6)%1;ctx.globalAlpha=.3*(1-t)*Math.min(1,f);ctx.beginPath();ctx.arc(K.x+K.tx*48+Math.sin(i*2.3)*22,K.y+K.ty*48+Math.cos(i*1.7)*16-t*14,8+t*14,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+    for(const s of NV.fish){const u=s.t/1.1,x=s.x+s.d*u*30,y=s.y-Math.sin(u*Math.PI)*34;ctx.fillStyle="#c98a7a";ctx.beginPath();ctx.ellipse(x,y,6,2.6,s.d*(u-.5)*2,0,TAU);ctx.fill()}}
+  // presa de los castores: balsa, troncos y madriguera; castores nadando
+  const D=REG.presa;if(vis(D.x,D.y,260)){const nx=-D.ty,ny=D.tx,rp=26+86*NV.pond,ux=D.x-D.tx*(rp*.8+8),uy=D.y-D.ty*(rp*.8+8);
+    if(NV.pond>.04){regBlob(ctx,ux,uy,rp+8,rp*.85+8,3,"#6f6c50");regBlob(ctx,ux,uy,rp,rp*.85,3,"#2f616c");regBlob(ctx,ux+5,uy+5,rp*.6,rp*.5,3,"#244f5c")}
+    const nL=Math.round(4+18*Math.min(1,st.pr)),hw=26+22*Math.min(1,st.pr);ctx.lineCap="round";
+    ctx.strokeStyle="rgba(30,24,18,.3)";ctx.lineWidth=8+8*Math.min(1,st.pr);ctx.beginPath();ctx.moveTo(D.x-nx*hw+3,D.y-ny*hw+4);ctx.lineTo(D.x+nx*hw+3,D.y+ny*hw+4);ctx.stroke();
+    ctx.strokeStyle="#5e4636";ctx.beginPath();ctx.moveTo(D.x-nx*hw,D.y-ny*hw);ctx.lineTo(D.x+nx*hw,D.y+ny*hw);ctx.stroke();
+    for(let i=0;i<nL;i++){const o=((i*7)%nL/(nL-1||1)-.5)*2*hw,ln=12+6*natHash(i,5),a=Math.atan2(ny,nx)+(natHash(5,i)-.5)*.7,x=D.x+nx*o+D.tx*((i%3)-1)*4,y=D.y+ny*o+D.ty*((i%3)-1)*4;
+      ctx.strokeStyle="rgba(30,24,18,.35)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-Math.cos(a)*ln+3,y-Math.sin(a)*ln+4);ctx.lineTo(x+Math.cos(a)*ln+3,y+Math.sin(a)*ln+4);ctx.stroke();
+      ctx.strokeStyle=i%2?"#6b4f37":"#7d5e40";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-Math.cos(a)*ln,y-Math.sin(a)*ln);ctx.lineTo(x+Math.cos(a)*ln,y+Math.sin(a)*ln);ctx.stroke()}
+    if(st.pr>=.5&&NV.pond>.2){const lx=ux+nx*rp*.35,ly=uy+ny*rp*.35;ctx.fillStyle="rgba(20,16,12,.3)";ctx.beginPath();ctx.arc(lx+4,ly+5,17,0,TAU);ctx.fill();ctx.fillStyle="#6b4f37";ctx.beginPath();ctx.arc(lx,ly,17,0,TAU);ctx.fill();
+      ctx.strokeStyle="#4e3a2a";ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<7;i++){const a=i*.9;ctx.moveTo(lx+Math.cos(a)*4,ly+Math.sin(a)*4);ctx.lineTo(lx+Math.cos(a+.4)*16,ly+Math.sin(a+.4)*16)}ctx.stroke()}
+    if(dark<.75)NV.bev.forEach((v,i)=>{const u=(Math.sin(time*v.sp+v.ph)+1)/2,cx=lerp(ux+nx*(i-1)*rp*.4,D.x+nx*(i-1)*16-D.tx*10,u),cy=lerp(uy+ny*(i-1)*rp*.4,D.y+ny*(i-1)*16-D.ty*10,u),dir=Math.cos(time*v.sp+v.ph)>0?1:-1,
+      an=Math.atan2((D.y-uy)*dir,(D.x-ux)*dir),c=Math.cos(an),s=Math.sin(an);
+      ctx.strokeStyle="rgba(200,225,230,.35)";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(cx-c*8-s*6,cy-s*8+c*6);ctx.lineTo(cx+c*4,cy+s*4);ctx.lineTo(cx-c*8+s*6,cy-s*8-c*6);ctx.stroke();
+      ctx.fillStyle="#3a2c22";ctx.beginPath();ctx.ellipse(cx-c*8,cy-s*8,4,2.4,an,0,TAU);ctx.fill();ctx.fillStyle="#6b4a32";ctx.beginPath();ctx.ellipse(cx,cy,6.5,4.2,an,0,TAU);ctx.fill();
+      ctx.beginPath();ctx.arc(cx+c*6,cy+s*6,3,0,TAU);ctx.fill();if(st.pr<1&&dir>0){ctx.strokeStyle="#8a6a46";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx+c*8-s*7,cy+s*8+c*7);ctx.lineTo(cx+c*8+s*7,cy+s*8-c*7);ctx.stroke()}})}
+  // osos
+  for(const B of NV.bears)if(vis(B.x,B.y,40)){ctx.save();ctx.translate(B.x,B.y);ctx.fillStyle="rgba(20,16,12,.3)";ctx.beginPath();ctx.ellipse(4,5,16,11,B.ang,0,TAU);ctx.fill();
+    if(B.st==="duerme"&&B.wait!==-1&&dist(B.x,B.y,REG.osera.x,REG.osera.y+34)<40){ctx.fillStyle="#4e3a2a";ctx.beginPath();ctx.arc(0,0,12,0,TAU);ctx.fill();ctx.fillStyle="#3a2c22";ctx.beginPath();ctx.arc(5,-3,6,0,TAU);ctx.fill();ctx.restore();continue}
+    ctx.rotate(B.ang+(B.wet>0?Math.sin(time*30)*.15:0));const st2=B.st==="pesca"?Math.sin(time*2+B.ph)*2:0;ctx.fillStyle="#5a4030";ctx.beginPath();ctx.ellipse(0,0,15,10,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#4e3a2a";ctx.beginPath();ctx.ellipse(-2,0,8,7,0,0,TAU);ctx.fill();ctx.fillStyle="#5a4030";ctx.beginPath();ctx.arc(14+st2,0,6.5,0,TAU);ctx.fill();ctx.beginPath();ctx.arc(11+st2,-5,2.4,0,TAU);ctx.arc(11+st2,5,2.4,0,TAU);ctx.fill();
+    ctx.fillStyle="#a08060";ctx.beginPath();ctx.arc(19+st2,0,2.6,0,TAU);ctx.fill();ctx.restore()}}
 function regValleCielo(vis){}
 
 // ----- Zona industrial -----
