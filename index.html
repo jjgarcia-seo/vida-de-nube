@@ -1500,8 +1500,435 @@ function regBaseUpdate(dt,z,Rd,A,C){const st=stG();
 function regBaseDraw(vis){}
 function regBaseCielo(vis){}
 
+/* ---------- Región: mar ---------- */
+// Mar abierto y archipiélago (zonas mar, archipielago y volcan; x 0–11500, y 6350–15200). Un ciclo propio de 5–10 min:
+// · Isla Grande (REG.islas[0]): pueblo pesquero (MV) con muelle y un aljibe que se vacía en ~4 min y solo se llena con
+//   lluvia; tres pesqueros van del muelle a los bancos de peces (llover encima mientras pescan = buena pesca).
+//   Regata de la bahía (RG, de día, cada ~6 min si estás cerca): tu velero es el de vela ámbar y solo corre con tu viento
+//   (ponte encima; con ráfaga, más).
+// · Isla del Volcán [1]: calma (2,5–3,5 min) → ruge (20 s) → erupción (50 s). En la columna te llenas de vapor al momento,
+//   pero la ceniza te ahoga (la lluvia la lava). Bajan tres coladas: la lluvia las enfría; una va hacia el refugio de los
+//   vulcanólogos. Un rayo desde dentro de la ceniza es un rayo volcánico (logro secreto).
+// · Islote del Faro [6]: algunas noches se apaga y un mercante espera fuera; un rayo lo vuelve a encender (SPECIAL).
+// · Isla Privada [5] (MM): mansión con piscina; fiesta al anochecer que se acaba si llueve encima.
+// · Isla del Pecio [2], de las Gaviotas [3] y de las Tortugas [4]: paisaje y animales.
+// · Alta mar: ballenas (si estás encima cuando soplan, te dan vapor), delfines, bancos de peces, ferri y crucero.
+// · Ciclogénesis explosiva: con tamaño 12 en alta mar aparece agua caliente; tres vueltas a su alrededor abren el ojo:
+//   35 s de borrasca enorme que te sigue (rayos solos, barcos a puerto) y una gran recompensa al final.
+// Estado guardado en save.reg.mar (stMar). Lo fijo se pinta en regMarPaint; lo que se mueve, en regMarDraw y regMarCielo.
+const MRN=mkrng(7730151),mr=(a,b)=>a+MRN()*(b-a),MI=REG.islas;
+const marPt=(I,a,k)=>{const r=I.R(a)*k;return[I.x+Math.cos(a)*r,I.y+Math.sin(a)*r]};
+const MNOM=["Isla Grande","Isla del Volcán","Isla del Pecio","Isla de las Gaviotas","Isla de las Tortugas","Isla Privada","Islote del Faro"];
+const MNOT=["Su aljibe vive de la lluvia","Duerme, ruge… y despierta","Un barco que no llegó a puerto","Mil gaviotas y ni un árbol","Aquí nacen las tortugas","Fiesta cada anochecer","Algunas noches se apaga"];
+function stMar(){const g=stG();if(!g.mar)g.mar={alj:.3,isl:0,ciclo:0};return g.mar}
+// camino libre por mar entre dos puntos (lejos de islas, de la orilla y de la isla del náufrago)
+function marLibre(x0,y0,x1,y1,m){const n=Math.ceil(dist(x0,y0,x1,y1)/100);for(let i=0;i<=n;i++){const x=lerp(x0,x1,i/n),y=lerp(y0,y1,i/n);
+  if(seaD(x,y)<m||dist(x,y,ISL.x,ISL.y)<ISL.r+250)return false;for(const I of MI){const dx=x-I.x,dy=y-I.y;if(Math.hypot(dx,dy)<I.R(Math.atan2(dy,dx))*1.12+m*.3)return false}}return true}
+function marPunto(m,x0,y0){for(let k=0;k<20;k++){const x=rnd(600,10800),y=rnd(7600,14800);
+  if(seaD(x,y)>700&&MI.every(I=>dist(x,y,I.x,I.y)>I.r+500)&&(x0===undefined||marLibre(x0,y0,x,y,m)))return[x,y]}return null}
+// ----- pueblo pesquero de la Isla Grande -----
+const MV={a:.25};{const I=MI[0];MV.c=marPt(I,MV.a,.56);MV.p0=marPt(I,MV.a,.86);MV.p1=marPt(I,MV.a,1.34);MV.app=marPt(I,MV.a,1.62);
+  MV.alj=[MV.c[0]-18,MV.c[1]+6];const nx=-Math.sin(MV.a),ny=Math.cos(MV.a);MV.n=[nx,ny];
+  MV.dock=[0,1,2].map(i=>{const p=marPt(I,MV.a,1.1+.1*i),s=i%2?1:-1;return[p[0]+nx*s*40,p[1]+ny*s*40]});
+  MV.casas=[];let k=0;while(MV.casas.length<12&&k++<3000){const a=MRN()*TAU,d=mr(95,280),x=MV.c[0]+Math.cos(a)*d,y=MV.c[1]+Math.sin(a)*d,ia=Math.atan2(y-I.y,x-I.x);
+    if(dist(x,y,I.x,I.y)>I.R(ia)*.8||segD(x,y,MV.c[0],MV.c[1],MV.p0[0],MV.p0[1])<52||dist(x,y,MV.alj[0],MV.alj[1])<92||MV.casas.some(h=>dist(h.x,h.y,x,y)<84))continue;
+    MV.casas.push({x,y,w:mr(44,58),h:mr(34,42),rot:Math.atan2(MV.c[1]-y,MV.c[0]-x)+Math.PI/2+mr(-.2,.2),c:["#c7c2b4","#8fa3a8","#b0664a","#d8d2c2","#a8553f"][(MRN()*5)|0]})}}
+// ----- isla privada: mansión, piscina, helipuerto y muelle -----
+const MM={};{const I=MI[5];MM.c=[I.x+10,I.y-50];MM.pool=[I.x+10,I.y+60];MM.door=[I.x+10,I.y-8];MM.heli=marPt(I,-.25,.56);
+  MM.p0=marPt(I,Math.PI,.86);MM.p1=marPt(I,Math.PI,1.36);MM.yate=[MM.p1[0]+30,MM.p1[1]-40]}
+// ----- faro, refugio del volcán y pecio -----
+const MF={x:MI[6].x,y:MI[6].y};
+const MCH=[.4,1.5,2.6,3.7,4.8,5.9]; // canales de lava pintados en el volcán (ángulos)
+const marFlow=(a,s)=>marPt(MI[1],a+.3*s,.27+.73*s);
+const MHUT=(()=>{const p=marFlow(MCH[1],.86);return[p[0]+16,p[1]-10]})();
+const MPEC=marPt(MI[2],2.4,1.12);
+// ----- regata: salida y dos boyas -----
+const RG={S:[4600,9200],wp:[[5800,8350],[5900,9800],[4600,9200]]};
+// quitar árboles donde van el pueblo y la mansión (y de las listas de vecinos del fuego)
+{const rm=new Set();for(const t of trees){const near=(p,r)=>dist(t.x,t.y,p[0],p[1])<r;
+    if(near(MV.c,320)||segD(t.x,t.y,MV.c[0],MV.c[1],MV.p0[0],MV.p0[1])<70||near(MM.c,250)||near(MM.pool,190)||near(MM.heli,90)||segD(t.x,t.y,MM.p0[0],MM.p0[1],MM.c[0],MM.c[1])<50)rm.add(t)}
+  for(let i=trees.length-1;i>=0;i--)if(rm.has(trees[i]))trees.splice(i,1);for(const t of trees)if(t.nb.some(o=>rm.has(o)))t.nb=t.nb.filter(o=>!rm.has(o))}
+// vecinos del pueblo isleño (el código de siempre los mueve, los moja y les abre el paraguas)
+for(let i=0;i<9;i++){const o={home:{c:1,x:MV.c[0],y:MV.c[1],r:190},sp:16,x:0,y:0,tx:0,ty:0,wait:MRN()*4,wet:0,ever:0,ph:MRN()*TAU,ang:0,uc:ucol[(MRN()*ucol.length)|0]};pick(o);o.x=o.tx;o.y=o.ty;pick(o);people.push(o)}
+// todo lo que se mueve en el mar
+const MAR={vol:{st:"calma",t:150,fl:[],bo:[],em:[],hut:1,rumb:0,seen:0,cl:[]},ash:0,ray0:-1,inCol:0,colMsg:0,vap:[],
+  cy:null,cyCd:20,deep:0,hintC:0,huye:0,aljLow:0,gsc:0,
+  faro:{on:1,ship:null,wasN:0,hint:0},reg:{st:"off",t:0,cd:30,n:0,boats:[]},fi:{day:-1,on:0,run:0,wet:0,g:[]},
+  wh:[],dol:[],sh:[],pes:[],fer:null,cru:null,col:[]};
+(function marGen(){
+  // bancos de peces (se mueven despacio alrededor de su sitio) y los que alcanzan los pesqueros
+  for(const [x,y] of [[5300,8900],[5600,12700],[8000,10500],[2350,12250],[1500,8300],[7600,13700]])
+    MAR.sh.push({hx:x,hy:y,x,y,ph:MRN()*TAU,ok:marLibre(MV.app[0],MV.app[1],x,y,250)});
+  for(let i=0;i<3;i++){const d=MV.dock[i];MAR.pes.push({x:d[0],y:d[1],a:MV.a+Math.PI,v:0,st:"puerto",t:4+i*9,wp:[],c:["#8a3f33","#2f5a72","#6a7d4a"][i],ox:mr(-60,60),oy:mr(-50,50),ok:0,i})}
+  const fp=[[2300,6560,1],[2700,7700],[3900,8600],[4150,9500],[MV.p1[0]+60,MV.p1[1]+30,1],[5000,10450],[6000,10650],[7500,10850],[8400,12100],[MM.p1[0]-50,MM.p1[1],1]];
+  MAR.fer={x:fp[0][0],y:fp[0][1],a:1.2,v:0,path:fp,i:1,dir:1,t:3};
+  const cp=[[1200,7600],[5600,7500],[7600,8000],[10000,8600],[10300,11000],[10200,14300],[6800,14500],[3000,14700],[600,13800],[500,10200]];
+  MAR.cru={x:cp[0][0],y:cp[0][1],a:0,v:0,path:cp,i:1};
+  for(let i=0;i<2;i++){const p=marPunto(300)||[3000,12000];MAR.wh.push({x:p[0],y:p[1],a:0,tx:p[0],ty:p[1],st:"bajo",t:mr(4,14),blow:0,ph:MRN()*TAU})}
+  for(let i=0;i<2;i++){const p=marPunto(300)||[5000,8000];MAR.dol.push({x:p[0],y:p[1],a:0,tx:p[0],ty:p[1],ph:MRN()*TAU,t:0,play:0})}
+  const I3=MI[3];for(let i=0;i<22;i++)MAR.col.push({r:mr(40,I3.r*.9),a:MRN()*TAU,w:mr(.3,.7)*(MRN()<.5?-1:1),ph:MRN()*TAU});
+  // regata: tres veleros amarrados en la salida (el tuyo, ámbar, en medio)
+  const dx=RG.wp[0][0]-RG.S[0],dy=RG.wp[0][1]-RG.S[1],l=Math.hypot(dx,dy);RG.n=[-dy/l,dx/l];RG.a=Math.atan2(dy,dx);
+  [["#e2a94b",1,0],["#b5583f",0,-70],["#5fb0c0",0,70]].forEach(([c,mine,o],i)=>MAR.reg.boats.push({c,mine,o,x:RG.S[0]+RG.n[0]*o,y:RG.S[1]+RG.n[1]*o,a:RG.a,v:0,wp:0,fin:0,help:0,v0:[0,96,104][i],ph:MRN()*TAU}));
+  // invitados de la fiesta
+  for(let i=0;i<10;i++)MAR.fi.g.push({home:{x:MM.pool[0]-90,y:MM.pool[1]-45,w:180,h:95},sp:10,x:MM.pool[0],y:MM.pool[1],tx:MM.pool[0],ty:MM.pool[1],wait:MRN()*3,wet:0,ever:1,ph:MRN()*TAU,ang:0,ub:0,ina:0,
+    uc:ucol[(MRN()*ucol.length)|0],body:["#2d3a40","#e7dcc2","#b5583f","#3f5f78","#d9a441"][i%5]});
+})();
+// ----- pintar lo fijo (suelo cacheado) -----
+function marPalma(g,x,y,s,rot){g.fillStyle="rgba(8,14,18,.25)";g.beginPath();g.ellipse(x+s*.5,y+s*.6,s*.9,s*.55,0,0,TAU);g.fill();
+  for(let i=0;i<7;i++){const a=rot+i*TAU/7;g.fillStyle=i%2?"#4f7a4a":"#3f6a40";g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a-.2)*s*.5,y+Math.sin(a-.2)*s*.5);
+    g.lineTo(x+Math.cos(a)*s,y+Math.sin(a)*s);g.lineTo(x+Math.cos(a+.2)*s*.5,y+Math.sin(a+.2)*s*.5);g.closePath();g.fill()}
+  g.fillStyle="#6b4f37";g.beginPath();g.arc(x,y,s*.12,0,TAU);g.fill()}
+function marLinea(g,a,b,w,col){g.strokeStyle=col;g.lineWidth=w;g.lineCap="round";g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.lineCap="butt"}
+function marPaintFijo(g,b){
+  const ov=(x,y,r)=>natOv(b,x-r,y-r,x+r,y+r);
+  // pueblo pesquero: plaza, calle, muelle, redes y base del aljibe (las casas las pinta el módulo Ciudad)
+  if(ov(MV.c[0],MV.c[1],700)){marLinea(g,MV.c,MV.p0,30,"#8d8268");marLinea(g,MV.c,MV.p0,22,"#a59a7d");
+    g.fillStyle="#8d8268";g.beginPath();g.arc(MV.alj[0],MV.alj[1],86,0,TAU);g.fill();g.fillStyle="#b2a687";g.beginPath();g.arc(MV.alj[0],MV.alj[1],78,0,TAU);g.fill();
+    marLinea(g,MV.p0,MV.p1,34,"#3d3028");marLinea(g,MV.p0,MV.p1,26,"#6b5440");
+    g.strokeStyle="rgba(40,30,22,.45)";g.lineWidth=1.5;g.beginPath();const L=dist(MV.p0[0],MV.p0[1],MV.p1[0],MV.p1[1]);
+    for(let s=0;s<L;s+=9){const x=lerp(MV.p0[0],MV.p1[0],s/L),y=lerp(MV.p0[1],MV.p1[1],s/L);g.moveTo(x-MV.n[0]*12,y-MV.n[1]*12);g.lineTo(x+MV.n[0]*12,y+MV.n[1]*12)}g.stroke();
+    g.fillStyle="#3d3028";for(let s=30;s<L;s+=60)for(const k of [-1,1]){const x=lerp(MV.p0[0],MV.p1[0],s/L)+MV.n[0]*15*k,y=lerp(MV.p0[1],MV.p1[1],s/L)+MV.n[1]*15*k;g.beginPath();g.arc(x,y,4,0,TAU);g.fill()}
+    for(let i=0;i<3;i++){const p=[lerp(MV.c[0],MV.p0[0],.55+i*.15)+MV.n[0]*(i%2?-46:46),lerp(MV.c[1],MV.p0[1],.55+i*.15)+MV.n[1]*(i%2?-46:46)];
+      g.save();g.translate(p[0],p[1]);g.rotate(MV.a);g.fillStyle="rgba(122,100,68,.55)";g.fillRect(-16,-9,32,18);g.strokeStyle="rgba(60,45,30,.5)";g.lineWidth=1;g.beginPath();
+      for(let q=-14;q<16;q+=5){g.moveTo(q,-9);g.lineTo(q,9)}for(let q=-7;q<9;q+=5){g.moveTo(-16,q);g.lineTo(16,q)}g.stroke();g.restore()}
+    g.fillStyle="rgba(8,14,18,.3)";g.beginPath();g.arc(MV.alj[0]+6,MV.alj[1]+8,32,0,TAU);g.fill();g.fillStyle="#8f877a";g.beginPath();g.arc(MV.alj[0],MV.alj[1],32,0,TAU);g.fill();
+    g.fillStyle="#6f685c";g.beginPath();g.arc(MV.alj[0],MV.alj[1],25,0,TAU);g.fill()}
+  // islote del faro: torre con su sombra larga
+  if(ov(MF.x,MF.y,200)){marLinea(g,[MF.x,MF.y],[MF.x+62,MF.y+82],26,"rgba(8,14,18,.28)");g.fillStyle="#a59a7d";g.beginPath();g.arc(MF.x,MF.y,40,0,TAU);g.fill();
+    for(const [r,c] of [[24,"#ece6d8"],[20,"#b5583f"],[15,"#ece6d8"],[10,"#3d3532"]]){g.fillStyle=c;g.beginPath();g.arc(MF.x,MF.y,r,0,TAU);g.fill()}
+    marLinea(g,[MF.x,MF.y],[MF.x+80,MF.y-40],8,"#a59a7d")}
+  // refugio de los vulcanólogos: losa (la caseta se dibuja aparte porque la lava se la puede llevar)
+  if(ov(MHUT[0],MHUT[1],60)){g.fillStyle="#8a8274";g.fillRect(MHUT[0]-26,MHUT[1]-20,52,40)}
+  // pecio en el bajío de la Isla del Pecio
+  if(ov(MPEC[0],MPEC[1],140)){g.save();g.translate(MPEC[0],MPEC[1]);g.rotate(.7);g.globalAlpha=.7;g.fillStyle="#3a2e24";
+    g.beginPath();g.moveTo(80,0);g.lineTo(52,-22);g.lineTo(-70,-20);g.lineTo(-78,0);g.lineTo(-66,20);g.lineTo(52,22);g.closePath();g.fill();
+    g.strokeStyle="#6b5440";g.lineWidth=4;g.beginPath();for(let x=-60;x<60;x+=16){g.moveTo(x,-18);g.lineTo(x,18)}g.stroke();
+    g.strokeStyle="#4a3a2c";g.lineWidth=6;g.beginPath();g.moveTo(10,0);g.lineTo(-40,62);g.stroke();g.globalAlpha=1;g.fillStyle="rgba(60,120,130,.28)";g.beginPath();g.ellipse(0,0,96,40,0,0,TAU);g.fill();g.restore()}
+  // isla de las gaviotas: guano y nidos
+  {const I=MI[3];if(ov(I.x,I.y,I.r)){g.fillStyle="rgba(236,232,220,.55)";g.beginPath();
+    for(let i=0;i<160;i++){const a=natHash(i,31)*TAU,d=Math.sqrt(natHash(i,57))*.82,x=I.x+Math.cos(a)*I.R(a)*d,y=I.y+Math.sin(a)*I.R(a)*d,r=1.5+3*natHash(i,9);g.moveTo(x+r,y);g.arc(x,y,r,0,TAU)}g.fill();
+    g.strokeStyle="rgba(110,86,60,.7)";g.lineWidth=2.5;g.beginPath();for(let i=0;i<18;i++){const a=natHash(i,77)*TAU,d=.25+.5*natHash(i,78),x=I.x+Math.cos(a)*I.R(a)*d,y=I.y+Math.sin(a)*I.R(a)*d;g.moveTo(x+5,y);g.arc(x,y,5,0,TAU)}g.stroke()}}
+  // isla de las tortugas: palmeras y nidos en la arena
+  {const I=MI[4];if(ov(I.x,I.y,I.r*1.1)){for(let i=0;i<9;i++){const a=i/9*TAU+.3,p=marPt(I,a,.84);g.fillStyle="#c9b78a";g.beginPath();g.ellipse(p[0],p[1],11,7,a,0,TAU);g.fill()}
+    for(let i=0;i<16;i++){const a=natHash(i,5)*TAU,p=marPt(I,a,.15+.6*natHash(i,6));marPalma(g,p[0],p[1],26+10*natHash(i,7),a)}}}
+  // isla privada: césped, mansión, piscina, helipuerto y muelle
+  {const I=MI[5];if(ov(I.x,I.y,I.r*1.4)){
+    g.fillStyle=natTinte("#5f8456",b);g.beginPath();g.ellipse(I.x+10,I.y+5,I.r*.56,I.r*.48,0,0,TAU);g.fill();
+    g.save();g.beginPath();g.ellipse(I.x+10,I.y+5,I.r*.56,I.r*.48,0,0,TAU);g.clip();g.fillStyle="rgba(232,240,210,.07)";for(let x=I.x-I.r;x<I.x+I.r;x+=56)g.fillRect(x,I.y-I.r,28,I.r*2);g.restore();
+    marLinea(g,MM.p0,MM.door,16,"#c9bfa6");marLinea(g,MM.p0,MM.p1,24,"#3d3028");marLinea(g,MM.p0,MM.p1,18,"#8a6a4a");
+    const [px,py]=MM.pool;g.fillStyle="#d8d0bc";g.fillRect(px-88,py-40,176,82);g.fillStyle="#bfb59c";g.fillRect(px-60,py-26,120,52);g.fillStyle="#3aa6b0";g.fillRect(px-54,py-20,108,40);
+    g.fillStyle="rgba(255,255,255,.18)";g.fillRect(px-54,py-20,108,8);for(const s of [-1,1])for(let i=0;i<3;i++){g.fillStyle=["#e7dcc2","#b5583f","#5fb0c0"][i];g.fillRect(px+s*72-6,py-30+i*22,12,18)}
+    const [hx,hy]=MM.c;g.fillStyle="rgba(8,14,18,.32)";g.fillRect(hx-80+14,hy-34+18,170,74);g.fillRect(hx+40+14,hy-70+18,56,50);
+    g.fillStyle="#ece6d8";g.fillRect(hx-85,hy-36,170,72);g.fillRect(hx+38,hy-72,56,50);g.fillStyle="#9b9a92";g.fillRect(hx-80,hy-31,160,62);g.fillRect(hx+43,hy-67,46,40);
+    g.fillStyle="#b3b2aa";g.fillRect(hx-80,hy-31,160,10);g.fillStyle="#5fb0c0";g.globalAlpha=.6;for(let i=0;i<6;i++)g.fillRect(hx-72+i*26,hy+31,16,5);g.globalAlpha=1;
+    const [ex,ey]=MM.heli;g.fillStyle="#4b4f52";g.beginPath();g.arc(ex,ey,44,0,TAU);g.fill();g.strokeStyle="#e7dcc2";g.lineWidth=3;g.beginPath();g.arc(ex,ey,36,0,TAU);g.stroke();
+    g.lineWidth=5;g.beginPath();g.moveTo(ex-12,ey-16);g.lineTo(ex-12,ey+16);g.moveTo(ex+12,ey-16);g.lineTo(ex+12,ey+16);g.moveTo(ex-12,ey);g.lineTo(ex+12,ey);g.stroke();
+    for(let i=0;i<8;i++){const a=i/8*TAU,x=px+Math.cos(a)*130,y=py+Math.sin(a)*90;if(y<py-60)continue;marPalma(g,x,y,24,a)}}}}
+// ----- simulación -----
+function marNav(b,tx,ty,v,dt){const dx=tx-b.x,dy=ty-b.y,d=Math.hypot(dx,dy);if(d<Math.max(24,v*.45)){b.v=v*.5;return true}
+  let da=Math.atan2(dy,dx)-b.a;da=Math.atan2(Math.sin(da),Math.cos(da));b.a+=clamp(da,-dt*1.3,dt*1.3);const k=Math.max(.3,Math.cos(da));
+  b.v=v*k;b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt;return false}
+function marHuye(){if(MAR.huye<time&&started)floats.push({x:P.x,y:P.y-alt()-rad()*.9,t:3,txt:"¡Los barcos corren a puerto!"});MAR.huye=time+45;
+  const R=MAR.reg;if(R.st==="espera"||R.st==="carrera"){R.st="vuelta";R.cd=200;floats.push({x:RG.S[0],y:RG.S[1]-60,t:3,txt:"Regata suspendida"})}}
+function marVap(x,y,n,r){for(let i=0;i<n&&MAR.vap.length<140;i++)MAR.vap.push({x:x+rnd(-r,r),y:y+rnd(-r,r)*.6,t:0,life:rnd(1.4,2.6),r:rnd(10,22)})}
+function marFlowD(f,x,y){let m=1e9;for(let i=0;i<=6;i++){const p=marFlow(f.a,f.s*i/6);m=Math.min(m,dist(p[0],p[1],x,y))}return m}
+function marErupcion(near){const V=MAR.vol,I=MI[1];V.st="erupcion";V.t=50;V.fl=[];V.bt=0;
+  const idx=V.hut?[1]:[];while(idx.length<3){const k=(Math.random()*6)|0;if(!idx.includes(k))idx.push(k)}
+  idx.forEach((k,i)=>V.fl.push({a:MCH[k]+rnd(-.05,.05),s:0,delay:i*5,cool:0,done:0,hut:k===1&&V.hut,heat:1}));
+  if(near){thunder(true);noiseShot(3,"lowpass",90,30,.8,AU.sfx);feedback("large",I.x,I.y);flash=Math.max(flash,.3);
+    const st=stMar();if(!st.volH){st.volH=1;toast("Volcán","¡El volcán entra en erupción!","Su vapor te llena al momento, pero la ceniza te ahoga. La lluvia enfría la lava.")}
+    else floats.push({x:I.x,y:I.y-300,t:3,txt:"¡Erupción!"})}}
+function marVolcan(dt,Rd,A,C,rx,ry){const V=MAR.vol,I=MI[1],d=dist(P.x,P.y,I.x,I.y),near=started&&d<3600;V.t-=dt;
+  if(V.st==="calma"){if(!V.seen&&started&&d<2600){V.seen=1;V.t=Math.min(V.t,15)}
+    if(!V.hut&&V.t<70)V.hut=1; // los vulcanólogos rehacen su refugio
+    if(V.t<=0){V.st="ruge";V.t=20;V.rumb=0;if(near)floats.push({x:I.x,y:I.y-260,t:3,txt:"El volcán ruge…"})}}
+  else if(V.st==="ruge"){V.rumb-=dt;if(V.rumb<=0){V.rumb=2.6;if(near&&d<2600){feedback("small");noiseShot(1.8,"lowpass",120,40,.5,AU.sfx)}}if(V.t<=0)marErupcion(near)}
+  else if(V.t<=0){V.st="calma";V.t=rnd(150,210)}
+  // bombas de lava
+  if(V.st==="erupcion"){V.bt-=dt;if(V.bt<=0&&V.bo.length<40){V.bt=.25;const a=Math.random()*TAU,p=marPt(I,a,rnd(.3,1.35));V.bo.push({x0:I.x,y0:I.y,x1:p[0],y1:p[1],t:0,T:rnd(1.2,2.1)})}}
+  for(let i=V.bo.length-1;i>=0;i--){const o=V.bo[i];o.t+=dt;if(o.t>=o.T){V.bo.splice(i,1);
+    if(seaD(o.x1,o.y1)>0&&!regIsla(o.x1,o.y1))marVap(o.x1,o.y1,2,12);else if(V.em.length<50)V.em.push({x:o.x1,y:o.y1,t:rnd(3,5)})}}
+  for(let i=V.em.length-1;i>=0;i--){V.em[i].t-=dt;if(V.em[i].t<=0)V.em.splice(i,1)}
+  // coladas: bajan hacia la orilla; la lluvia las enfría
+  for(const f of V.fl){if(f.delay>0){f.delay-=dt;continue}
+    if(f.done===0){f.s=Math.min(1,f.s+dt/36);
+      if(P.rain&&started&&marFlowD(f,rx,ry)<Rd*.85){f.cool+=dt/2.2;if(Math.random()<dt*10){const p=marFlow(f.a,f.s*Math.random());marVap(p[0],p[1],1,20)}}
+      const fr=marFlow(f.a,f.s);
+      if(f.cool>=1){f.done=1;marVap(fr[0],fr[1],8,40);gain(15,fr[0],fr[1]-30);funAct("lava");if(started)unlock("mar_lava");sip();
+        if(f.hut&&V.hut){gain(25,MHUT[0],MHUT[1]-40);karma(4);floats.push({x:MHUT[0],y:MHUT[1]-70,t:3,txt:"¡Salvas el refugio!"})}else floats.push({x:fr[0],y:fr[1]-50,t:2.4,txt:"lava enfriada"})}
+      else if(f.hut&&V.hut&&f.s>=.8){V.hut=0;marVap(MHUT[0],MHUT[1],6,30);if(near)floats.push({x:MHUT[0],y:MHUT[1]-60,t:3,txt:"La lava se traga el refugio",bad:1})}
+      else if(f.s>=1){f.done=2;marVap(fr[0],fr[1],14,60);for(let k=0;k<6&&motes.length<220;k++)motes.push({x:fr[0]+rnd(-160,160),y:fr[1]+rnd(-120,120),t:rnd(30,40),ph:Math.random()*6});
+        if(near)floats.push({x:fr[0],y:fr[1]-60,t:2.6,txt:"¡La lava llega al mar!"})}}
+    else if(f.done===2&&Math.random()<dt*3){const p=marFlow(f.a,1);marVap(p[0],p[1],1,30)}
+    if(V.st==="calma")f.heat=Math.max(0,f.heat-dt/40)}
+  if(V.st==="calma"&&V.fl.length&&V.fl.every(f=>f.heat<=0))V.fl=[];
+  // columna de vapor y ceniza
+  const inCol=V.st!=="calma"&&d<230+Rd*.5;
+  if(inCol&&started){P.w=Math.min(C,P.w+dt*C*(V.st==="erupcion"?.3:.12));if(Math.random()<dt*6)floats.push({x:P.x+rnd(-Rd,Rd)*.5,y:P.y+rnd(-Rd,Rd)*.3,t:1.2,vap:1});
+    if(!MAR.colMsg){MAR.colMsg=1;floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.6,txt:"vapor caliente: te llenas"})}
+    if(V.st==="erupcion"){MAR.ash+=dt*.11;if(MAR.ash>=1){MAR.ash=.55;hurt(.12,0);feedback("small");floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.4,txt:"¡la ceniza te ahoga!",bad:1})}}}
+  else MAR.ash=Math.max(0,MAR.ash-dt*(P.rain?.3:.07));
+  if(V.st==="calma")MAR.colMsg=0;
+  // rayo volcánico: un rayo tuyo desde dentro de la ceniza
+  const ry0=(save.c&&save.c.ray)||0;if(MAR.ray0>=0&&ry0>MAR.ray0&&inCol&&V.st==="erupcion"&&started&&!save.ach.mar_ceniza){unlock("mar_ceniza");gain(30,P.x,P.y-A);FEEL.glow=1;
+    floats.push({x:P.x,y:P.y-A-Rd,t:3,txt:"¡Rayo volcánico!"})}
+  MAR.ray0=ry0;MAR.inCol=inCol}
+function marCiclo(dt,z,Rd,A,C){const st=stMar();MAR.cyCd-=dt;let c=MAR.cy;
+  const deep=z==="mar"&&P.y>6900&&seaD(P.x,P.y)>1100&&MI.every(I=>dist(P.x,P.y,I.x,I.y)>I.r+900)&&dist(P.x,P.y,ISL.x,ISL.y)>1300;
+  MAR.deep=deep?MAR.deep+dt:0;
+  if(!c){if(!started||!deep)return;
+    if(P.m<12){if(MAR.deep>8&&!MAR.hintC&&save.lvl>=4){MAR.hintC=1;floats.push({x:P.x,y:P.y-A-Rd,t:4,txt:"Con tamaño 12 podrías formar aquí una borrasca"})}return}
+    if(MAR.cyCd>0||MAR.deep<4||MAR.reg.st!=="off")return;
+    const sp=Math.hypot(P.vx,P.vy)>20,h=Math.atan2(P.vy,P.vx),x=P.x+(sp?Math.cos(h)*520:0),y=P.y+(sp?Math.sin(h)*520:360);if(seaD(x,y)<900)return;
+    MAR.cy={x,y,ph:"agua",t:50,sum:0,la:null,prog:0,out:0,mt:0,dir:1,bt:1,xt:2,n0:0,pg:{}};
+    if(!st.cyH){st.cyH=1;toast("Alta mar","Agua caliente","Ve hasta ella y da vueltas alrededor: con tres vueltas se abre el ojo de una borrasca.")}
+    else floats.push({x,y:y-60,t:3,txt:"agua caliente: da vueltas"});return}
+  c.t-=dt;const dx=P.x-c.x,dy=P.y-c.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+  if(c.ph==="agua"){if(d<200+Rd*.4){c.ph="giro";whoosh();floats.push({x:P.x,y:P.y-A-Rd,t:2.6,txt:"¡Da vueltas alrededor!"})}
+    else if(c.t<=0||d>3500){MAR.cy=null;MAR.cyCd=20}return}
+  if(c.ph==="giro"){
+    if(d>120&&d<1100){if(c.la!==null){let da=a-c.la;da=Math.atan2(Math.sin(da),Math.cos(da));c.sum+=da}c.out=0;
+      const k=dt*60*c.prog;P.x+=-Math.sin(a)*c.dir*k;P.y+=Math.cos(a)*c.dir*k}else c.out+=dt;
+    c.la=a;c.prog=Math.min(1,Math.abs(c.sum)/(3*TAU));if(Math.abs(c.sum)>.3)c.dir=Math.sign(c.sum);
+    const n=Math.floor(c.prog*3);if(n>c.n0&&n<3){c.n0=n;floats.push({x:P.x,y:P.y-A-Rd,t:2,txt:"vuelta "+n+" de 3"});tone("triangle",392+n*131,392+n*131,.4,.07,AU.ui);noiseShot(1.2,"lowpass",300,80,.3,AU.sfx)}
+    if(P.w<C)P.w=Math.min(C,P.w+dt*C*.05);
+    c.mt-=dt;if(c.mt<=0&&motes.length<220){c.mt=.45;const r=clamp(d,260,650),aa=a+c.dir*.75;motes.push({x:c.x+Math.cos(aa)*r,y:c.y+Math.sin(aa)*r,t:10,ph:Math.random()*6})}
+    if(c.prog>.35)marHuye();
+    if(c.out>7){MAR.cy=null;MAR.cyCd=60;floats.push({x:c.x,y:c.y-80,t:2.6,txt:"la borrasca se deshace",bad:1});return}
+    if(c.prog>=1){c.ph="ojo";c.t=35;unlock("mar_ciclo");funAct("borrasca");thunder(true);noiseShot(2.5,"lowpass",200,40,.7,AU.sfx);feedback("large",P.x,P.y);
+      flash=Math.max(flash,.6);FEEL.glow=1;floats.push({x:P.x,y:P.y-A-Rd*1.1,t:3.5,txt:"¡Ciclogénesis explosiva!"})}}
+  else{c.x+=(P.x-c.x)*Math.min(1,dt*1.2);c.y+=(P.y-c.y)*Math.min(1,dt*1.2);P.w=C;marHuye();
+    c.xt-=dt;if(c.xt<=0){c.xt=2.5;gain(5,P.x,P.y-A)}
+    c.bt-=dt;if(c.bt<=0){c.bt=rnd(.6,1.5);const ba=Math.random()*TAU,br=rnd(Rd*1.5,950),bx=c.x+Math.cos(ba)*br,by=c.y+Math.sin(ba)*br*.8,pts=[[bx+rnd(-60,60),by-560]];
+      for(let i=1;i<7;i++)pts.push([bx+rnd(-40,40),by-560+i*80]);pts.push([bx,by]);bolts.push({pts,t:.35,x:bx,y:by});marVap(bx,by,2,20);flash=Math.max(flash,.12);
+      FEEL.trauma=Math.min(1,FEEL.trauma+.12);noiseShot(rnd(1,1.6),"lowpass",rnd(240,360),50,.35,AU.sfx,.7,.05)}
+    for(const [k,p,txt] of [["pueblo",MV.c,"¡La borrasca azota el pueblo!"],["mansion",MM.c,"¡La borrasca azota la mansión!"]])
+      if(!c.pg[k]&&dist(c.x,c.y,p[0],p[1])<520){c.pg[k]=1;karma(-4);floats.push({x:p[0],y:p[1]-80,t:3,txt,bad:1})}
+    if(c.t<=0){gain(120,P.x,P.y-A);P.m+=1;st.ciclo=(st.ciclo||0)+1;chime();feedback("medium");
+      floats.push({x:P.x,y:P.y-A-Rd,t:3,txt:"La borrasca se disipa · +1 tamaño"});
+      for(let i=0;i<24&&motes.length<230;i++){const aa=i/24*TAU;motes.push({x:P.x+Math.cos(aa)*700,y:P.y+Math.sin(aa)*560,t:30,ph:Math.random()*6})}
+      MAR.cy=null;MAR.cyCd=240}}}
+function marFaroHit(){const F=MAR.faro;if(F.on){floats.push({x:MF.x,y:MF.y-60,t:1.6,txt:"el faro ya luce"});return}
+  F.on=1;gain(30,MF.x,MF.y-50);karma(4);unlock("mar_faro");chime();floats.push({x:MF.x,y:MF.y-80,t:3,txt:"¡El faro vuelve a lucir!"});if(F.ship)F.ship.st="va"}
+function marFaro(dt){const F=MAR.faro,st=stMar(),night=dark>.6;
+  if(night&&!F.wasN){F.wasN=1;F.hint=0;F.on=st.faroOk?(Math.random()<.5?1:0):0;st.faroOk=1;if(!F.on)F.ship={x:MF.x+900,y:MF.y+520,a:Math.PI,v:0,st:"espera",an:0}}
+  if(!night&&dark<.2&&F.wasN){F.wasN=0;F.on=1;if(F.ship)F.ship.st="va"}
+  const s=F.ship;if(s){if(s.st==="espera"){s.an+=dt*.08;marNav(s,MF.x+650+Math.cos(s.an)*170,MF.y+380+Math.sin(s.an)*120,30,dt)}
+    else if(marNav(s,10300,7400,80,dt))F.ship=null}
+  if(!F.on&&night&&started&&!F.hint&&dist(P.x,P.y,MF.x,MF.y)<1500){F.hint=1;floats.push({x:MF.x,y:MF.y-90,t:4,txt:stormy()?"El faro se ha apagado: un rayo lo encendería":"El faro se ha apagado"})}}
+function marBarcos(dt,Rd,rx,ry){const hu=MAR.huye>time;
+  // pesqueros: muelle → banco de peces → muelle
+  for(const b of MAR.pes){const dk=MV.dock[b.i];
+    if(b.st==="puerto"){b.x=lerp(b.x,dk[0],Math.min(1,dt*2));b.y=lerp(b.y,dk[1],Math.min(1,dt*2));b.v=0;b.t-=dt;
+      if(b.t<=0&&!hu){const ok=MAR.sh.filter(s=>s.ok);if(ok.length){b.sh=ok[(Math.random()*ok.length)|0];b.wp=[MV.app,b.sh];b.st="ida";b.ok=0}else b.t=30}}
+    else if(b.st==="ida"){if(hu){b.st="vuelta";b.wp=[MV.app,dk];continue}const w=b.wp[0],last=b.wp.length===1;
+      if(marNav(b,w===b.sh?w.x+b.ox:w[0],w===b.sh?w.y+b.oy:w[1],70,dt)){b.wp.shift();if(!b.wp.length){b.st="pesca";b.t=rnd(20,32)}}}
+    else if(b.st==="pesca"){b.x=lerp(b.x,b.sh.x+b.ox,dt*.5);b.y=lerp(b.y,b.sh.y+b.oy,dt*.5);b.a+=dt*.05;b.v=0;b.t-=dt;
+      if(P.rain&&started&&!b.ok&&dist(rx,ry,b.x,b.y)<Rd*.9){b.ok=1;gain(8,b.x,b.y-30);karma(1);funAct("pesca");floats.push({x:b.x,y:b.y-50,t:2.4,txt:"¡buena pesca!"})}
+      if(b.t<=0||hu){b.st="vuelta";b.wp=[MV.app,dk]}}
+    else if(b.st==="vuelta"){const w=b.wp[0];if(marNav(b,w[0],w[1],hu?95:70,dt)){b.wp.shift();if(!b.wp.length){b.st="puerto";b.t=rnd(15,35)}}}}
+  // ferri: va y viene por su ruta y para en el puerto, la Isla Grande y la Isla Privada
+  {const f=MAR.fer;if(f.t>0){f.t-=dt;f.v=0}else{const w=f.path[f.i];if(marNav(f,w[0],w[1],hu?130:105,dt)){
+      if(w[2]){f.t=hu?Math.max(8,MAR.huye-time):7}f.i+=f.dir;if(f.i<0||f.i>=f.path.length){f.dir=-f.dir;f.i+=2*f.dir}}}}
+  {const c=MAR.cru,w=c.path[c.i];if(marNav(c,w[0],w[1],hu?95:55,dt))c.i=(c.i+1)%c.path.length}
+  // ballenas: pasan un rato bajo el agua, salen y soplan
+  for(const w of MAR.wh){w.t-=dt;if(w.blow>0)w.blow-=dt;
+    if(w.st==="bajo"){if(marNav(w,w.tx,w.ty,32,dt)||Math.random()<dt*.02){const p=marPunto(300,w.x,w.y);if(p){w.tx=p[0];w.ty=p[1]}}
+      if(w.t<=0&&!(MAR.cy&&MAR.cy.ph==="ojo")){w.st="arriba";w.t=8;w.blow=0;w.bl=0}}
+    else{marNav(w,w.tx,w.ty,16,dt);if(!w.bl&&w.t<6.5){w.bl=1;w.blow=2.2;if(dist(P.x,P.y,w.x,w.y)<2000&&started)noiseShot(1.1,"bandpass",500,1400,.25,AU.sfx,.8);
+        if(started&&dist(P.x,P.y,w.x,w.y)<Rd*.9+70){P.w=Math.min(cap(),P.w+cap()*.25);gain(10,w.x,w.y-60);unlock("mar_ballena");funAct("ballena");sip();
+          floats.push({x:w.x,y:w.y-90,t:2.6,txt:"¡Soplido de ballena!"});for(let k=0;k<6&&motes.length<220;k++)motes.push({x:w.x+rnd(-120,120),y:w.y+rnd(-90,90),t:rnd(14,20),ph:Math.random()*6})}}
+      if(w.t<=0){w.st="bajo";w.t=rnd(14,24)}}}
+  // delfines: acompañan al ferri si lo tienen cerca; si llueve encima, saltan más
+  for(const o of MAR.dol){const f=MAR.fer,fol=dist(o.x,o.y,f.x,f.y)<1600&&f.v>20;o.t-=dt;
+    if(fol){marNav(o,f.x+Math.cos(f.a)*110,f.y+Math.sin(f.a)*110,150,dt)}
+    else if(marNav(o,o.tx,o.ty,80,dt)||o.t<=0){o.t=25;const p=marPunto(300,o.x,o.y);if(p){o.tx=p[0];o.ty=p[1]}}
+    o.play=Math.max(0,o.play-dt);if(P.rain&&started&&dist(rx,ry,o.x,o.y)<Rd+60){if(o.play<=0&&(!o.pay||time>o.pay)){o.pay=time+50;gain(4,o.x,o.y-40);floats.push({x:o.x,y:o.y-60,t:2.2,txt:"¡los delfines juegan con tu lluvia!"})}o.play=3}}
+  for(const s of MAR.sh){s.x=s.hx+Math.cos(time*.04+s.ph)*240;s.y=s.hy+Math.sin(time*.05+s.ph)*170}
+  // regata
+  const R=MAR.reg;R.cd-=dt;
+  if(R.st==="off"){if(R.cd<=0&&started&&dark<.3&&!MAR.cy&&!hu&&dist(P.x,P.y,RG.S[0],RG.S[1])<2400){R.st="espera";R.t=12;R.n=0;
+      for(const b of R.boats){b.x=RG.S[0]+RG.n[0]*b.o;b.y=RG.S[1]+RG.n[1]*b.o;b.a=RG.a;b.wp=0;b.fin=0;b.help=0}
+      const st=stMar();if(!st.regH){st.regH=1;toast("Regata","Regata en la bahía","Tu velero es el de la vela ámbar y solo corre con tu viento: ponte encima. Con ráfaga, más.")}
+      else floats.push({x:RG.S[0],y:RG.S[1]-80,t:3,txt:"¡Regata! Sopla a tu velero (ámbar)"})}}
+  else if(R.st==="espera"){R.t-=dt;if(R.t<=0){R.st="carrera";R.t=0;tone("square",880,880,.25,.06,AU.ui);floats.push({x:RG.S[0],y:RG.S[1]-80,t:2,txt:"¡Salida!"})}}
+  else if(R.st==="carrera"){R.t+=dt;for(const b of R.boats){if(b.fin)continue;let v;
+      if(b.mine){const d=dist(P.x,P.y,b.x,b.y);b.help=clamp(1.3-d/(Rd+70),0,1)*(P.dash>0?1.4:1);v=30+115*b.help}else v=b.v0*(1+.08*Math.sin(time*.7+b.ph));
+      const w=RG.wp[b.wp];if(marNav(b,w[0]+RG.n[0]*b.o*.5,w[1]+RG.n[1]*b.o*.5,v,dt)){b.wp++;if(b.wp>=RG.wp.length){b.fin=++R.n;
+        if(b.mine){if(b.fin===1){gain(70,b.x,b.y-40);karma(3);unlock("mar_regata");chime();feedback("medium");floats.push({x:b.x,y:b.y-70,t:3.5,txt:"¡Tu velero gana la regata!"})}
+          else{gain(12,b.x,b.y-40);floats.push({x:b.x,y:b.y-70,t:3,txt:"Tu velero llega "+b.fin+".º",bad:1})}}}}}
+    const mine=R.boats.find(b=>b.mine);if(mine.fin||R.t>170){R.st="vuelta";R.cd=330}}
+  else if(R.st==="vuelta"){let all=1;for(const b of R.boats){if(!marNav(b,RG.S[0]+RG.n[0]*b.o,RG.S[1]+RG.n[1]*b.o,50,dt))all=0;b.help=0}if(all){R.st="off";for(const b of R.boats){b.a=RG.a;b.v=0}}}
+  else R.st="off"}
+function marFiesta(dt,Rd,rx,ry){const F=MAR.fi,hora=tday>.56&&tday<.86&&F.day!==save.day;
+  if(hora&&!F.on){F.on=1;F.run=0;F.wet=0;for(const g of F.g){g.ina=0;g.wet=0;g.ub=0;pick(g);g.x=g.tx;g.y=g.ty;g.wait=MRN()*3}}
+  if(!F.on)return;if(!hora&&!F.run){F.on=0;return}
+  let gone=1;for(const g of F.g){if(g.wet>0)g.wet-=dt;g.ub=clamp(g.ub+dt*(g.wet>0?2.4:-3.5),0,1);
+    if(F.run){if(goTo(g,MM.door[0],MM.door[1],48,dt))g.ina=Math.min(1,g.ina+dt*2);if(g.ina<1)gone=0}else{walk(g,1,dt);gone=0}}
+  if(F.run&&gone){F.on=0;return}
+  if(!F.run&&P.rain&&started&&dist(rx,ry,MM.pool[0],MM.pool[1])<Rd*.9+50){F.wet+=dt;for(const g of F.g)if(dist(rx,ry,g.x,g.y)<Rd)g.wet=6;
+    if(F.wet>1.2){F.run=1;F.day=save.day;gain(18,MM.pool[0],MM.pool[1]-60);karma(-2);unlock("mar_fiesta");funAct("mojar");
+      floats.push({x:MM.pool[0],y:MM.pool[1]-90,t:3,txt:"¡Se acabó la fiesta!"});for(const g of F.g)g.wet=6}}}
+// ----- dibujo: barcos y animales -----
+function marCasco(L,W){poly([[L/2,0],[L/2-W*.9,-W/2],[-L/2,-W/2],[-L/2,W/2],[L/2-W*.9,W/2]])}
+function marBarco(b,k){const L=k==="cru"?190:k==="fer"?96:k==="mer"?120:k==="yate"?58:k==="vel"?40:44,Wd=k==="cru"?44:k==="fer"?28:k==="mer"?30:k==="vel"?12:16;
+  ctx.save();ctx.translate(b.x,b.y+Math.sin(time*1.4+b.x*.01)*1.5);ctx.rotate(b.a);
+  if(b.v>6){ctx.strokeStyle="rgba(230,240,236,.32)";ctx.lineWidth=2;const e=L*.2+b.v*.5;ctx.beginPath();ctx.moveTo(-L/2,-Wd/3);ctx.lineTo(-L/2-e,-Wd/2-e*.35);ctx.moveTo(-L/2,Wd/3);ctx.lineTo(-L/2-e,Wd/2+e*.35);ctx.stroke()}
+  ctx.save();ctx.translate(6,8);ctx.fillStyle="rgba(6,12,16,.25)";marCasco(L,Wd);ctx.fill();ctx.restore();
+  if(k==="pes"){ctx.fillStyle=b.c;marCasco(L,Wd);ctx.fill();ctx.fillStyle="#d8d2c2";marCasco(L-8,Wd-6);ctx.fill();ctx.fillStyle="#ece6d8";ctx.fillRect(-4,-5,12,10);
+    ctx.fillStyle="#7a6444";ctx.beginPath();ctx.arc(-14,0,5,0,TAU);ctx.fill();ctx.strokeStyle="#3d3532";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(16,0);ctx.stroke()}
+  else if(k==="fer"){ctx.fillStyle="#3f6f8a";marCasco(L,Wd);ctx.fill();ctx.fillStyle="#ece6d8";marCasco(L-6,Wd-6);ctx.fill();ctx.fillStyle="#c7c2b4";ctx.fillRect(-30,-9,52,18);
+    ctx.fillStyle="#2b3338";for(let i=0;i<6;i++){ctx.fillRect(-27+i*8,-8,4,3);ctx.fillRect(-27+i*8,5,4,3)}ctx.fillStyle="#b5583f";ctx.beginPath();ctx.arc(-6,0,6,0,TAU);ctx.fill()}
+  else if(k==="cru"){ctx.fillStyle="#2b3338";marCasco(L,Wd);ctx.fill();ctx.fillStyle="#ece6d8";marCasco(L-6,Wd-6);ctx.fill();ctx.fillStyle="#d8d2c2";ctx.fillRect(-70,-15,120,30);
+    ctx.fillStyle="#f4efe4";ctx.fillRect(-60,-10,96,20);ctx.fillStyle="#3aa6b0";ctx.fillRect(-20,-6,22,12);ctx.fillStyle="#b5583f";ctx.beginPath();ctx.arc(-46,0,7,0,TAU);ctx.arc(20,0,7,0,TAU);ctx.fill();
+    ctx.fillStyle="#d9a441";for(let i=0;i<6;i++){ctx.fillRect(-64+i*22,-20,10,4);ctx.fillRect(-64+i*22,16,10,4)}}
+  else if(k==="mer"){ctx.fillStyle="#3d3532";marCasco(L,Wd);ctx.fill();const cs=["#b5583f","#3f6f8a","#d9a441","#7d8f5a"];for(let i=0;i<5;i++)for(let j=0;j<2;j++){ctx.fillStyle=cs[(i+j*2)%4];ctx.fillRect(-30+i*15,-11+j*11,13,10)}
+    ctx.fillStyle="#ece6d8";ctx.fillRect(-52,-10,16,20)}
+  else if(k==="yate"){ctx.fillStyle="#ece6d8";marCasco(L,Wd);ctx.fill();ctx.fillStyle="#2b3338";ctx.fillRect(-12,-4,22,8);ctx.fillStyle="#c7c2b4";ctx.fillRect(-22,-5,8,10)}
+  else if(k==="vel"){ctx.fillStyle="#ece6d8";marCasco(L,Wd);ctx.fill();const sd=b.v>5?(Math.sin(RG.a+1)>0?1:-1):0,sl=b.v>5||b.help>0?22:6;
+    ctx.fillStyle="rgba(6,12,16,.2)";poly([[8,6],[-16,sd*sl+8],[-16,8]]);ctx.fill();ctx.fillStyle=b.c;poly([[8,0],[-17,sd?sd*sl:-sl],[-17,0]]);ctx.fill();ctx.strokeStyle="#3d3532";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-17,0);ctx.stroke()}
+  ctx.restore()}
+function marBallena(w,vis){if(!vis(w.x,w.y,140))return;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);
+  if(w.st==="bajo"){ctx.fillStyle="rgba(8,22,30,.32)";ctx.beginPath();ctx.ellipse(0,0,64,18,0,0,TAU);ctx.fill();poly([[-58,0],[-80,-16],[-74,0],[-80,16]]);ctx.fill()}
+  else{const k=clamp(Math.min(8-w.t,w.t)/1.2,0,1);ctx.globalAlpha=.4+.6*k;ctx.strokeStyle="rgba(230,240,236,.45)";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,74,26,0,0,TAU);ctx.stroke();
+    ctx.fillStyle="#3c4a52";ctx.beginPath();ctx.ellipse(0,0,62,17,0,0,TAU);ctx.fill();poly([[-56,0],[-82,-18],[-72,0],[-82,18]]);ctx.fill();
+    ctx.fillStyle="#55646b";ctx.beginPath();ctx.ellipse(6,-4,40,7,0,0,TAU);ctx.fill();ctx.fillStyle="#1f2a2e";ctx.beginPath();ctx.arc(30,0,2.5,0,TAU);ctx.fill();ctx.globalAlpha=1}
+  ctx.restore();
+  if(w.blow>0){const k=w.blow/2.2,hx=w.x+Math.cos(w.a)*30,hy=w.y+Math.sin(w.a)*30;ctx.fillStyle="#eef2ee";
+    for(let i=0;i<7;i++){const t=(1-k)*.8+i*.03,h=t*120*(1+i*.12);ctx.globalAlpha=.75*k;ctx.beginPath();ctx.arc(hx+Math.sin(i*2.3)*8*t+WGX*t*.3,hy-h,7+t*22,0,TAU);ctx.fill()}ctx.globalAlpha=1}}
+function marDelfines(o,vis){if(!vis(o.x,o.y,140))return;const c=Math.cos(o.a),s=Math.sin(o.a),sp=o.play>0?1.6:1;
+  for(let i=0;i<5;i++){const ox=o.x+Math.sin(i*2.7+o.ph)*55-c*i*22,oy=o.y+Math.cos(i*1.9+o.ph)*30-s*i*22,j=(time*.55*sp+i*.23+o.ph)%1;
+    if(j<.3){const u=j/.3,x=ox+c*(u-.5)*70,y=oy+s*(u-.5)*70,h=Math.sin(Math.PI*u)*24;ctx.fillStyle="rgba(6,12,16,.2)";ctx.beginPath();ctx.ellipse(x+4,y+6,13,4,o.a,0,TAU);ctx.fill();
+      ctx.fillStyle="#5d6f78";ctx.beginPath();ctx.ellipse(x,y-h,14,4.5,o.a+(u-.5)*.6,0,TAU);ctx.fill();ctx.fillStyle="#8a9aa0";ctx.beginPath();ctx.ellipse(x-c*2,y-h-1,8,1.8,o.a,0,TAU);ctx.fill()}
+    else if(j<.42){const u=(j-.3)/.12,x=ox+c*35,y=oy+s*35;ctx.strokeStyle="rgba(230,240,236,"+(.5*(1-u))+")";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,6+u*16,3+u*8,0,0,TAU);ctx.stroke()}}}
+function marBanco(s,vis){if(!vis(s.x,s.y,200))return;ctx.fillStyle="rgba(10,30,40,.22)";ctx.beginPath();ctx.ellipse(s.x,s.y,110,70,0,0,TAU);ctx.fill();
+  ctx.strokeStyle="rgba(214,226,226,.6)";ctx.lineWidth=2;ctx.beginPath();
+  for(let i=0;i<16;i++){const a=time*(i%2?1.3:-1.1)+i*.9,r=20+((i*37)%70),x=s.x+Math.cos(a)*r,y=s.y+Math.sin(a)*r*.6,d=(i%2?1:-1)*Math.PI/2+a;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(d)*6,y+Math.sin(d)*6)}ctx.stroke();
+  ctx.lineWidth=2;ctx.lineJoin="round";for(let i=0;i<3;i++){const a=time*.6*(i%2?1:-1)+i*2.1,r=90+i*30;bird(s.x+Math.cos(a)*r,s.y+Math.sin(a)*r*.7-30,a+(i%2?1:-1)*Math.PI/2,i+s.ph,"#ece8dc",1.1)}}
+function marTortugas(vis){const I=MI[4];if(!vis(I.x,I.y,I.r*1.2))return;
+  for(let i=0;i<5;i++){const a=i*1.3+.5,k=.86+.12*(.5+.5*Math.sin(time*.05+i*2)),p=marPt(I,a,k),dir=Math.cos(time*.05+i*2)>0?a:a+Math.PI;
+    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(dir);ctx.fillStyle="#7d8a6a";for(const [x,y] of [[6,-7],[6,7],[-6,-6],[-6,6]]){ctx.beginPath();ctx.ellipse(x,y,4,2.4,x>0?.5:-.5,0,TAU);ctx.fill()}
+    ctx.beginPath();ctx.arc(11,0,3,0,TAU);ctx.fill();ctx.fillStyle="#5a5a38";ctx.beginPath();ctx.ellipse(0,0,9,7,0,0,TAU);ctx.fill();ctx.fillStyle="#7a7a4e";ctx.beginPath();ctx.ellipse(0,0,5,4,0,0,TAU);ctx.fill();ctx.restore()}
+  if(dark>.4){ctx.fillStyle="#2f2c22";for(let i=0;i<18;i++){const a=(i%9)/9*TAU+.3+((i*7)%5-2)*.03,u=(time*.05+i*.37)%1,p=marPt(I,a,.84+u*.26);ctx.beginPath();ctx.arc(p[0]+Math.sin(time*6+i)*2,p[1],2,0,TAU);ctx.fill()}}}
+function marColonia(vis){const I=MI[3];if(!vis(I.x,I.y,I.r+200))return;const sc=MAR.gsc>0;ctx.lineWidth=2;ctx.lineJoin="round";
+  for(const g of MAR.col){g.a+=g.w*(sc?2.5:1)*.016;const r=g.r*(sc?1.8:1);bird(I.x+Math.cos(g.a)*r,I.y+Math.sin(g.a)*r*.8,g.a+(g.w>0?1:-1)*Math.PI/2,g.ph,"#ece8dc",1)}}
+// ----- dibujo: volcán -----
+function marLava(vis){const V=MAR.vol,I=MI[1];if(!vis(I.x,I.y,I.r*1.5))return;
+  for(const f of V.fl){if(f.delay>0||f.s<.01)continue;const n=Math.max(2,Math.ceil(f.s*14)),pts=[];for(let i=0;i<=n;i++)pts.push(marFlow(f.a,f.s*i/n));
+    const line=(w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()};ctx.lineCap="round";ctx.lineJoin="round";
+    if(f.done===1||f.heat<.5){line(20,"#2e2826");line(8,"#4a413c")}else{const h=f.heat;line(22,mix("#3a2a24","#a83d22",h));line(12,mix("#4a3a30","#e0662f",h));
+      ctx.setLineDash([10,14]);ctx.lineDashOffset=-time*30;line(4,mix("#5a4a3c","#f6c56a",h));ctx.setLineDash([])}ctx.lineCap="butt"}
+  for(const e of V.em)if(vis(e.x,e.y,20)){ctx.fillStyle=mix("#3a2a24","#f2903a",Math.min(1,e.t/3));ctx.beginPath();ctx.arc(e.x,e.y,4,0,TAU);ctx.fill()}
+  for(const o of V.bo){const u=o.t/o.T,x=lerp(o.x0,o.x1,u),y=lerp(o.y0,o.y1,u),h=Math.sin(Math.PI*u)*320;
+    ctx.fillStyle="rgba(6,12,16,.2)";ctx.beginPath();ctx.arc(x,y,4,0,TAU);ctx.fill();ctx.fillStyle="#f6a04a";ctx.beginPath();ctx.arc(x,y-h,5,0,TAU);ctx.fill()}
+  // refugio
+  const [hx,hy]=MHUT;if(V.hut){ctx.fillStyle="rgba(8,14,18,.3)";ctx.fillRect(hx-16,hy-8,34,28);ctx.fillStyle="#d8d2c2";ctx.fillRect(hx-20,hy-14,34,26);ctx.fillStyle="#b5583f";poly([[hx-22,hy-14],[hx-3,hy-24],[hx+16,hy-14]]);ctx.fill();
+    ctx.strokeStyle="#3d3532";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx+20,hy+8);ctx.lineTo(hx+20,hy-30);ctx.stroke();ctx.fillStyle="#d9a441";ctx.fillRect(hx+20,hy-30,10,6)}
+  else{ctx.fillStyle="#2a2523";ctx.fillRect(hx-18,hy-10,30,22);ctx.fillStyle="#5a504a";ctx.fillRect(hx-12,hy-4,8,6)}}
+function marHumo(vis){const V=MAR.vol,I=MI[1];if(!vis(I.x,I.y-400,1300))return;const er=V.st==="erupcion",ru=V.st==="ruge",N=er?22:ru?14:9,H=er?950:ru?620:420,R0=er?250:ru?140:90,sp=er?.16:.12;
+  for(let i=0;i<N;i++){const t=((time*sp+i/N)%1),x=I.x+WGX*t*7+Math.sin(i*2.1)*30*t,y=I.y-30-t*H,r=26+t*R0;ctx.globalAlpha=(er?.62:.4)*(1-t)*Math.min(1,t*6);
+    ctx.fillStyle=er?(i%3?"#4a4440":"#5d5752"):"#8a8680";ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+  // relámpagos dentro de la ceniza
+  if(er){const k=Math.floor(time*1.6),ph=time*1.6-k;if(ph<.14){const t=.2+.5*natHash(k,3),x=I.x+WGX*t*7+(natHash(k,4)-.5)*200,y=I.y-30-t*H;ctx.strokeStyle="#fff4c9";ctx.lineWidth=3;ctx.globalAlpha=1-ph/.14;
+      ctx.beginPath();ctx.moveTo(x,y-60);for(let j=1;j<5;j++)ctx.lineTo(x+(natHash(k,j+9)-.5)*60,y-60+j*30);ctx.stroke();ctx.globalAlpha=1}}
+  // de noche, la lava brilla
+  ctx.globalCompositeOperation="lighter";const gl=(.25+.6*dark)*(er?1:ru?.6:.35);ctx.globalAlpha=gl*(.8+.2*Math.sin(time*2));glow(GF,I.x,I.y,I.r*(er?.55:.35));
+  if(dark>.05){for(const f of V.fl){if(f.done===1||f.s<.05||f.heat<.3)continue;ctx.globalAlpha=dark*.55*f.heat;for(let i=1;i<=4;i++){const p=marFlow(f.a,f.s*i/4);glow(GF,p[0],p[1],50)}}
+    ctx.globalAlpha=dark*.8;for(const o of V.bo){const u=o.t/o.T;glow(GA,lerp(o.x0,o.x1,u),lerp(o.y0,o.y1,u)-Math.sin(Math.PI*u)*320,18)}
+    if(V.hut){ctx.globalAlpha=dark*.7;glow(GA,MHUT[0]-3,MHUT[1],16)}}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
+// ----- dibujo: borrasca -----
+// los brazos de la borrasca se pintan una vez en un lienzo pequeño y se dibujan girándolo (mucho más barato que pintarlos cada fotograma)
+const MSP={k:"",cv:null,s:.35,R:0};
+function marEspiral(x,y,r0,r1,arms,rot,dir,al,w){const k=[r0|0,r1|0,arms,dir,w|0].join(),s=MSP.s;
+  if(MSP.k!==k){const R=r1+w*.7+10,n=Math.ceil(2*R*s),cv=MSP.cv||(MSP.cv=document.createElement("canvas"));cv.width=cv.height=n;const g=cv.getContext("2d"),L=[new Path2D(),new Path2D(),new Path2D()];
+    g.setTransform(s,0,0,s,R*s,R*s);
+    for(let a=0;a<arms;a++)for(let i=0;i<24;i++){const u=i/23,r=r0+(r1-r0)*u,th=a*TAU/arms+dir*u*2.6,px=Math.cos(th)*r,py=Math.sin(th)*r,
+      pr=w*(.62-.38*u)*(.85+.3*Math.sin(i*2.7+a*1.3));L[0].moveTo(px+pr,py+pr*.18);L[0].arc(px,py+pr*.18,pr,0,TAU);L[1].moveTo(px+pr*.92,py);L[1].arc(px,py,pr*.92,0,TAU);
+      L[2].moveTo(px-pr*.15+pr*.55,py-pr*.2);L[2].arc(px-pr*.15,py-pr*.2,pr*.55,0,TAU)}
+    g.fillStyle="#4c555c";g.fill(L[0]);g.fillStyle="#8b9396";g.fill(L[1]);g.fillStyle="#bcc2c0";g.fill(L[2]);MSP.k=k;MSP.R=R}
+  ctx.save();ctx.translate(x,y);ctx.scale(1,.82);ctx.rotate(rot);ctx.globalAlpha=al;ctx.drawImage(MSP.cv,-MSP.R,-MSP.R,2*MSP.R,2*MSP.R);ctx.restore();ctx.globalAlpha=1}
+function marCicloSuelo(vis){const c=MAR.cy;if(!c||!vis(c.x,c.y,1400))return;
+  if(c.ph==="agua"){ctx.fillStyle="rgba(226,169,75,.12)";ctx.beginPath();ctx.ellipse(c.x,c.y,260,190,0,0,TAU);ctx.fill();
+    ctx.lineWidth=3;for(let i=0;i<3;i++){const u=(time*.4+i/3)%1;ctx.strokeStyle="rgba(240,200,150,"+(.45*(1-u))+")";ctx.beginPath();ctx.ellipse(c.x,c.y,60+u*240,(60+u*240)*.75,0,0,TAU);ctx.stroke()}
+    ctx.fillStyle="#eef2ee";for(let i=0;i<8;i++){const u=(time*.5+i/8)%1,a=i*2.4;ctx.globalAlpha=.5*(1-u);ctx.beginPath();ctx.arc(c.x+Math.cos(a)*120,c.y+Math.sin(a)*80-u*60,6+u*12,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+  if(c.ph==="giro"){ctx.strokeStyle="rgba(231,220,194,.22)";ctx.lineWidth=3;ctx.setLineDash([18,22]);ctx.lineDashOffset=-time*40*c.dir;ctx.beginPath();ctx.ellipse(c.x,c.y,450,450*.82,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle="rgba(226,169,75,.75)";ctx.lineWidth=9;ctx.lineCap="round";ctx.beginPath();ctx.ellipse(c.x,c.y,450,450*.82,0,-Math.PI/2,-Math.PI/2+c.dir*c.prog*TAU,c.dir<0);ctx.stroke();ctx.lineCap="butt"}
+  if(c.ph==="ojo"){ctx.fillStyle="rgba(6,12,16,.2)";ctx.beginPath();ctx.ellipse(c.x,c.y,1700,1400,0,0,TAU);ctx.ellipse(c.x,c.y,rad()*1.2,rad(),0,0,TAU);ctx.fill("evenodd")}
+  // espuma de las olas grandes
+  const k=c.ph==="ojo"?1:c.ph==="giro"?c.prog:0;if(k>.05){ctx.strokeStyle="rgba(236,240,234,"+(.5*k)+")";ctx.lineWidth=2.5;ctx.beginPath();
+    for(let i=0;i<46;i++){const a=i*2.39+time*.25*c.dir,r=180+((i*97)%1000),x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r*.82,d=a+Math.PI/2;if(!vis(x,y,30))continue;ctx.moveTo(x-Math.cos(d)*14,y-Math.sin(d)*14);ctx.quadraticCurveTo(x,y-5,x+Math.cos(d)*14,y+Math.sin(d)*14)}ctx.stroke()}}
+function marCicloCielo(vis,Rd,A){const c=MAR.cy;if(!c||c.ph==="agua"||!vis(c.x,c.y,1700))return;
+  if(c.ph==="giro"){const p=Math.round(c.prog*20)/20;marEspiral(c.x,c.y-90,140,320+560*p,3,time*.5*c.dir,c.dir,.15+.5*p,60+80*p)}
+  else{const fade=Math.min(1,(35-c.t)/2,c.t/3);marEspiral(c.x,c.y-A,Rd*1.2+150,Rd*1.2+1250,4,time*.9*c.dir,c.dir,.8*fade,240);
+    ctx.globalAlpha=.25*fade;ctx.fillStyle="#2c343c";ctx.beginPath();ctx.ellipse(c.x,c.y-A,Rd*1.25+1350,(Rd*1.25+1350)*.82,0,0,TAU);ctx.ellipse(c.x,c.y-A,Rd*1.25+600,(Rd*1.25+600)*.82,0,0,TAU);ctx.fill("evenodd");ctx.globalAlpha=1}}
+// ----- dibujo: luces de noche y detalles -----
+function marLuces(vis){const F=MAR.faro;ctx.globalCompositeOperation="lighter";
+  if(dark>0&&vis(MF.x,MF.y,700)){if(F.on){const a=time*.6,L=620;ctx.globalAlpha=.25+.6*dark;const gr=ctx.createRadialGradient(MF.x,MF.y,10,MF.x,MF.y,L);gr.addColorStop(0,"rgba(240,200,120,.5)");gr.addColorStop(1,"rgba(240,200,120,0)");
+      ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(MF.x,MF.y);ctx.arc(MF.x,MF.y,L,a,a+.3);ctx.closePath();ctx.moveTo(MF.x,MF.y);ctx.arc(MF.x,MF.y,L,a+Math.PI,a+Math.PI+.3);ctx.closePath();ctx.fill();ctx.globalAlpha=dark;glow(GA,MF.x,MF.y,26)}}
+  if(dark>.05){ctx.globalAlpha=dark*.9;const f=MAR.fer;if(vis(f.x,f.y,80)){glow(GA,f.x,f.y,22);glow(GW,f.x+Math.cos(f.a)*46,f.y+Math.sin(f.a)*46,12)}
+    const c=MAR.cru;if(vis(c.x,c.y,160)){const ca=Math.cos(c.a),sa=Math.sin(c.a);for(let i=-4;i<=4;i++)for(const s of [-1,1])glow(GA,c.x+ca*i*18-sa*s*17,c.y+sa*i*18+ca*s*17,10)}
+    for(const b of MAR.pes)if(b.st!=="puerto"&&vis(b.x,b.y,80))glow(b.st==="pesca"?GW:GA,b.x,b.y,b.st==="pesca"?34:14);
+    const s=F.ship;if(s&&vis(s.x,s.y,100)){glow(GA,s.x,s.y,16);ctx.globalAlpha=dark*(.5+.5*Math.sin(time*4));glow(GF,s.x-Math.cos(s.a)*50,s.y-Math.sin(s.a)*50,12)}
+    ctx.globalAlpha=dark*.8;if(vis(MM.c[0],MM.c[1],300)){for(let i=0;i<6;i++)glow(GA,MM.c[0]-70+i*28,MM.c[1]+36,12);if(MAR.fi.on&&!MAR.fi.run){ctx.globalAlpha=dark;
+      for(let i=0;i<14;i++){const a=i/14*TAU,x=MM.pool[0]+Math.cos(a)*100,y=MM.pool[1]+Math.sin(a)*58;glow(i%3?GA:GF,x,y,10+2*Math.sin(time*3+i))}glow(GW,MM.pool[0],MM.pool[1],60)}}
+    const st=stMar();if(st.alj<.35&&vis(MV.alj[0],MV.alj[1],60)){ctx.globalAlpha=dark*.5;glow(GA,MV.alj[0],MV.alj[1],30)}}
+  ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
+function marAljibeDraw(vis){if(!vis(MV.alj[0],MV.alj[1],80))return;const v=stMar().alj,[x,y]=MV.alj;
+  ctx.fillStyle=mix("#3a342e","#4f9fb0",clamp(v*1.4,0,1));ctx.beginPath();ctx.arc(x,y,6+18*v,0,TAU);ctx.fill();
+  if(v>.05){ctx.strokeStyle="rgba(230,240,236,.35)";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,(6+18*v)*(.5+.4*((time*.6)%1)),0,TAU);ctx.stroke()}
+  if(v<.35){const bx=x+24,by=y-34+Math.sin(time*3)*2;ctx.fillStyle="rgba(231,220,194,.92)";ctx.beginPath();ctx.arc(bx,by,12,0,TAU);ctx.fill();
+    ctx.fillStyle="#3f8fa3";poly([[bx,by-8],[bx+5,by+2],[bx-5,by+2]]);ctx.fill();ctx.beginPath();ctx.arc(bx,by+2,5,0,TAU);ctx.fill()}}
+function marRegataDraw(vis){const R=MAR.reg;if(!vis(RG.S[0]+600,RG.S[1],1500))return;
+  for(const p of [RG.wp[0],RG.wp[1],[RG.S[0]+RG.n[0]*120,RG.S[1]+RG.n[1]*120],[RG.S[0]-RG.n[0]*120,RG.S[1]-RG.n[1]*120]])if(vis(p[0],p[1],30)){const y=p[1]+Math.sin(time*2+p[0])*2;
+    ctx.fillStyle="rgba(6,12,16,.25)";ctx.beginPath();ctx.arc(p[0]+4,y+5,8,0,TAU);ctx.fill();ctx.fillStyle="#e07b39";ctx.beginPath();ctx.arc(p[0],y,8,0,TAU);ctx.fill();ctx.fillStyle="#ece6d8";ctx.beginPath();ctx.arc(p[0]-2,y-2,3,0,TAU);ctx.fill()}
+  for(const b of R.boats){if(!vis(b.x,b.y,60))continue;marBarco(b,"vel");
+    if(b.mine&&b.help>.3){ctx.strokeStyle="rgba(235,240,235,.55)";ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<3;i++){const o=(time*2+i/3)%1,bx=b.x-Math.cos(b.a)*(30+o*30)+Math.sin(b.a)*(i-1)*8,by=b.y-Math.sin(b.a)*(30+o*30)-Math.cos(b.a)*(i-1)*8;
+      ctx.moveTo(bx,by);ctx.lineTo(bx-Math.cos(b.a)*14,by-Math.sin(b.a)*14)}ctx.stroke()}}
+  if(R.st==="espera"||R.st==="carrera"){const b=R.boats.find(q=>q.mine);ctx.font="700 "+Math.round(15/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";
+    ctx.fillStyle="#e2a94b";ctx.fillText(R.st==="espera"?"Salida en "+Math.ceil(R.t):"▼ tu velero",b.x,b.y-30)}}
+function marDraw(vis){
+  marCicloSuelo(vis);
+  for(const s of MAR.sh)marBanco(s,vis);
+  for(const w of MAR.wh)marBallena(w,vis);
+  for(const o of MAR.dol)marDelfines(o,vis);
+  marLava(vis);marAljibeDraw(vis);marTortugas(vis);
+  for(const b of MAR.pes)if(vis(b.x,b.y,60))marBarco(b,"pes");
+  if(vis(MAR.fer.x,MAR.fer.y,90))marBarco(MAR.fer,"fer");
+  if(vis(MAR.cru.x,MAR.cru.y,150))marBarco(MAR.cru,"cru");
+  if(MAR.faro.ship&&vis(MAR.faro.ship.x,MAR.faro.ship.y,100)){const s=MAR.faro.ship;marBarco(s,"mer");if(s.st==="espera"&&dark>.3){const bx=s.x,by=s.y-44;ctx.fillStyle="rgba(231,220,194,.92)";ctx.beginPath();ctx.arc(bx,by,12,0,TAU);ctx.fill();
+    ctx.fillStyle="#3d3532";ctx.font="700 16px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.fillText("?",bx,by+6)}}
+  if(vis(MM.yate[0],MM.yate[1],60))marBarco({x:MM.yate[0],y:MM.yate[1],a:Math.PI/2,v:0},"yate");
+  marRegataDraw(vis);
+  if(MAR.fi.on&&vis(MM.pool[0],MM.pool[1],200)){const pa=1;for(const g of MAR.fi.g)person(g,pa,g.body,"#d9b48c")}
+  marColonia(vis);
+  for(const s of MAR.vap)if(vis(s.x,s.y,60)){const u=s.t/s.life;ctx.globalAlpha=.55*(1-u);ctx.fillStyle="#eef2ee";ctx.beginPath();ctx.arc(s.x,s.y-u*70,s.r*(.6+u),0,TAU);ctx.fill()}ctx.globalAlpha=1}
+function marCielo(vis){const Rd=rad(),A=alt();
+  marHumo(vis);
+  if(MAR.ash>.04){ctx.fillStyle="rgba(58,54,50,"+Math.min(.6,MAR.ash*.6)+")";puffPath(P.x,P.y-A,Rd,AN.pf,1);ctx.fill();ctx.fillStyle="#3a3632";
+    for(let i=0;i<10;i++){const a=time*.8+i*.63,r=Rd*(.6+.5*((i*37)%10)/10);ctx.globalAlpha=MAR.ash*.6;ctx.beginPath();ctx.arc(P.x+Math.cos(a)*r,P.y-A+Math.sin(a)*r*.6+((time*30+i*20)%60),2.5,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+  marCicloCielo(vis,Rd,A);
+  marLuces(vis)}
 // ----- Mar abierto y archipiélago -----
 function regIslaForma(g,I,sc,col){g.fillStyle=col;g.beginPath();for(let i=0;i<=56;i++){const a=i/56*TAU,r=I.R(a)*sc;g.lineTo(I.x+Math.cos(a)*r,I.y+Math.sin(a)*r)}g.closePath();g.fill()}
+// logros, casas del pueblo isleño, el faro como blanco de rayos y acceso para las pruebas (cuando todo el script ha cargado)
+queueMicrotask(()=>{
+  ACH.push(["mar_ciclo","Ciclogénesis explosiva","Con tamaño 12, en alta mar, da tres vueltas sobre el agua caliente hasta que se abra el ojo de la borrasca."],
+    ["mar_ceniza","Rayo volcánico","Lanza un rayo desde dentro de la ceniza de un volcán en erupción."]);
+  RL_COMP.mar_islas=["Vida en el archipiélago","Llena el aljibe de la Isla Grande, enfría la lava del volcán, enciende el faro con un rayo, gana la regata, recibe el soplido de una ballena y agua una fiesta en la Isla Privada.",
+    [["mar_aljibe","el aljibe"],["mar_lava","la lava"],["mar_faro","el faro"],["mar_regata","la regata"],["mar_ballena","una ballena"],["mar_fiesta","la fiesta"]]];
+  RL_LIST.tormenta.push("mar_ciclo","?mar_ceniza");RL_LIST.viajes.push("mar_islas");
+  RL_HINT.mar_ceniza="Cuando la montaña humeante del mar despierta, su ceniza también se carga de electricidad.";
+  Object.assign(FUK,{lava:"lava",ballena:"ballena",pesca:"pesca",borrasca:"borrasca",aljibe:"aljibe"});
+  SPECIAL.push({x:MF.x,y:MF.y,hit:marFaroHit});
+  // casas: con los mismos campos que les pone el módulo Ciudad, así se pintan, echan humo y se iluminan como las demás
+  const HR=mkrng(91731),hr=(a,b)=>a+HR()*(b-a);
+  const add=o=>{const h=Object.assign({},o),c=Math.cos(h.rot),s=Math.sin(h.rot),L=(x,y)=>[h.x+c*x-s*y,h.y+s*x+c*y];h.hip=HR()<.45;h.hgt=hr(12,16);h.off=hr(.8,.97);h.fire=HR()<.3;
+    h.cor=[L(-h.w/2,-h.h/2),L(h.w/2,-h.h/2),L(h.w/2,h.h/2),L(-h.w/2,h.h/2)];h.nw=[L(hr(-.3,.3)*h.w,h.h/2+2),L(hr(-.3,.3)*h.w,-h.h/2-2)];
+    h.yd={s:HR()<.5?1:-1,veg:HR()<.62,vx:HR()<.5?-1:1,ex:(HR()*4)|0,gc:"#577150"};h.ch=[h.w*.26,-h.h*.24];h.cw=L(h.w*.26,-h.h*.24);houses.push(h)};
+  for(const h of MV.casas)add(h);add({x:MF.x+72,y:MF.y+44,w:40,h:30,rot:.3,c:"#b0664a"});
+  const N=window.__nube;if(N)N.mar={MAR,MV,MM,MF,RG,MHUT,stMar,marErupcion,marFaroHit}});
 function regMarPaint(g,b){
   if(b===ALL){for(const I of REG.islas){regIslaForma(g,I,1.3,"#2b5a66");regIslaForma(g,I,1,"#c0ab7e");regIslaForma(g,I,.85,I.volcan?"#5a524a":"#4f6c50");if(I.volcan)regIslaForma(g,I,.3,"#2a2523")}return}
   if(b[3]<6300||b[0]>CO.x+CO.r+400)return;
@@ -1517,14 +1944,26 @@ function regMarPaint(g,b){
       g.strokeStyle="rgba(150,60,30,.5)";g.lineWidth=5;g.lineCap="round";g.beginPath();for(let k=0;k<6;k++){const a=k*1.1+.4;g.moveTo(I.x+Math.cos(a)*I.r*.27,I.y+Math.sin(a)*I.r*.27);g.lineTo(I.x+Math.cos(a+.15)*I.r*.6,I.y+Math.sin(a+.15)*I.r*.6)}g.stroke()}
     else{regIslaForma(g,I,.84,natTinte("#8c8a5c",b));regIslaForma(g,I,.76,natTinte("#5d7c53",b));regIslaForma(g,I,.55,natTinte("#527149",b))}
     const rk=[];for(let k=0;k<18;k++){const a=natHash(k,I.x|0)*TAU,q=natHash(I.y|0,k)*.12+.95;rk.push(I.x+Math.cos(a)*I.R(a)*q,I.y+Math.sin(a)*I.R(a)*q,7+9*natHash(k,k+3),natHash(k+1,I.r|0))}
-    natRocks(g,rk,b,season,"rgba(210,228,228,.22)")}}
-function regMarUpdate(dt,z,Rd,A,C){}
+    natRocks(g,rk,b,season,"rgba(210,228,228,.22)")}
+  marPaintFijo(g,b)}
+function regMarUpdate(dt,z,Rd,A,C){const [wx,wy]=windAt(P.x,P.y),rx=P.x+wx*.3,ry=P.y+wy*.3,st=stMar(); // la lluvia cae desplazada por el viento
+  marVolcan(dt,Rd,A,C,rx,ry);marCiclo(dt,z,Rd,A,C);marFaro(dt);marBarcos(dt,Rd,rx,ry);marFiesta(dt,Rd,rx,ry);
+  // aljibe del pueblo: se vacía solo y se llena con tu lluvia
+  st.alj=Math.max(0,st.alj-dt/260);
+  if(P.rain&&started&&dist(rx,ry,MV.alj[0],MV.alj[1])<Rd*.9+30){if(st.alj<.5)MAR.aljLow=1;st.alj=Math.min(1,st.alj+dt*.1);
+    if(st.alj>=1&&MAR.aljLow){MAR.aljLow=0;gain(25,MV.alj[0],MV.alj[1]-40);karma(4);unlock("mar_aljibe");funAct("aljibe");chime();floats.push({x:MV.alj[0],y:MV.alj[1]-70,t:3,txt:"¡Aljibe lleno!"})}}
+  // la colonia de gaviotas sale volando si le llueve encima
+  MAR.gsc-=dt;{const I=MI[3];if(P.rain&&started&&MAR.gsc<=0&&dist(rx,ry,I.x,I.y)<Rd+I.r*.6){MAR.gsc=8;unlock("desbandada");gain(3,I.x,I.y-60);floats.push({x:I.x,y:I.y-90,t:2,txt:"¡desbandada!"})}}
+  // la primera vez en cada isla, su nombre
+  if(started)for(let i=0;i<MI.length;i++){if(st.isl&(1<<i))continue;const I=MI[i];if(dist(P.x,P.y,I.x,I.y)<I.r*.9){st.isl|=1<<i;gain(10,P.x,P.y);
+    floats.push({x:I.x,y:I.y-I.r*.45,t:3.5,txt:MNOM[i]},{x:I.x,y:I.y-I.r*.45+24/zoom,t:3.5,txt:MNOT[i],xp:1})}}
+  for(const s of MAR.vap)s.t+=dt;if(MAR.vap.length)MAR.vap=MAR.vap.filter(s=>s.t<s.life)}
 function regMarDraw(vis){
   for(const I of REG.islas){if(!vis(I.x,I.y,I.r*1.3))continue;ctx.strokeStyle="rgba(228,236,230,.4)";ctx.lineWidth=3;ctx.beginPath();
     for(let i=0;i<=72;i++){const a=i/72*TAU,q=1.03+.03*Math.sin(time*1.2+a*4+I.ph);ctx.lineTo(I.x+Math.cos(a)*I.R(a)*q,I.y+Math.sin(a)*I.R(a)*q)}ctx.stroke();
-    if(I.volcan){const gl=.35+.15*Math.sin(time*1.7);ctx.globalCompositeOperation="lighter";ctx.globalAlpha=gl;glow(GF,I.x,I.y,I.r*.26);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
-function regMarCielo(vis){const I=REG.islas[1];if(!vis(I.x,I.y-200,700))return;ctx.fillStyle="#8a8680";
-  for(let i=0;i<9;i++){const t=((time*.12+i/9)%1),x=I.x+WGX*t*6+Math.sin(i*2.1)*20,y=I.y-t*420;ctx.globalAlpha=.35*(1-t);ctx.beginPath();ctx.arc(x,y,24+t*70,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+    if(I.volcan){const gl=.35+.15*Math.sin(time*1.7);ctx.globalCompositeOperation="lighter";ctx.globalAlpha=gl;glow(GF,I.x,I.y,I.r*.26);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
+  marDraw(vis)}
+function regMarCielo(vis){marCielo(vis)}
 
 // ----- logros, textos y enganches que necesitan cosas que se leen más abajo -----
 queueMicrotask(()=>{
