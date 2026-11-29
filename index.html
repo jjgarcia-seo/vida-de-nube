@@ -357,6 +357,42 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
   #knob{width:46px;height:46px;margin:-23px 0 0 -23px}
   #br{flex-wrap:wrap-reverse;justify-content:flex-end;max-width:calc(100vw - 350px)}
   #mini{width:92px;height:67px}#jugTip{max-width:250px;font-size:13px}}
+/* Pantalla limpia */
+#karmaTxt,#btnForm{display:none!important}
+#tl{gap:6px}
+#stat{min-width:0;width:150px;padding:7px 10px}
+#stat #zone{font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:4px}
+#stat .row{font-size:11px;letter-spacing:.04em}
+#stat #bar{margin:0 0 5px}
+#btnObj{position:relative;width:150px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px;min-height:36px}
+#objBadge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--water);color:var(--ink);font-size:12px;line-height:20px;text-align:center}
+#btnObj.new{border-color:var(--amber);color:var(--amber)}
+#btnObj.new::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--amber)}
+#skyBox{flex-direction:row;align-items:center;gap:12px;padding:6px 10px;font-size:12px}
+#skyBox .row{gap:5px}
+#windLbl{display:none}
+.toast{padding:5px 10px}
+.toast:not(.warn) span{display:none}
+.toast strong{font-size:13px;line-height:1.25}
+.toast small{font-size:9px}
+#objPanel .card{max-width:520px}
+#objBody{overflow-y:auto;padding:4px 18px 18px;display:grid;gap:16px}
+#objBody h3{margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);font-weight:700}
+#objBody #mis,#objBody #petBox{width:auto;background:none;border:0;padding:0;box-shadow:none}
+#objBody #misList li{display:block!important;font-size:14px}
+#objBody #petBox h3{display:none}
+#objBody #petList li{font-size:14px}
+#objNoPet{margin:0;font-size:14px;color:var(--paper-dim)}
+#objBtns{display:flex;flex-wrap:wrap;gap:8px}
+#objBtns .pbtn{flex:1 1 180px;min-height:44px}
+@media (max-width:560px){
+  #stat{width:132px;padding:6px 9px}
+  #btnObj{width:132px;font-size:12px}
+  #skyBox{gap:8px;font-size:11px}
+  #toasts{top:96px;width:min(200px,50vw)}
+  .toast strong{font-size:12px}
+  #jugTip{font-size:12px!important;padding:6px 10px!important;max-width:78vw!important}
+}
 </style>
 </head>
 <body>
@@ -400,7 +436,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 
   <div class="overlay" id="intro">
     <div class="card">
-      <p class="eyebrow">Versión 8 · ciudad nueva, corrientes y logros con medallas</p>
+      <p class="eyebrow">Versión 8.1 · pantalla más limpia</p>
       <h1>Vida de Nube</h1>
       <p>Eres una nube pequeña sobre un valle enorme. <b>Toca el mapa o usa el joystick</b> para flotar (se cambia en Ajustes, también desde la pausa). Arriba a la izquierda tienes siempre tus <b>misiones</b>: ellas te dicen qué hacer.</p>
       <p><b>Bebe</b> sobre el lago, el río o el mar. <b>Crece</b> fundiéndote con otras nubes. <b>Llueve</b> donde quieras y mira qué pasa abajo. La sombra en el suelo marca dónde cae tu lluvia.</p>
@@ -2274,7 +2310,7 @@ function historiaDraw(){
       if(fr>0){g.strokeStyle=HC.water;g.beginPath();g.arc(bx,by,20.5,-Math.PI/2,-Math.PI/2+fr*TAU);g.stroke()}
       if(q.bt>0){g.strokeStyle=HC.rust;g.beginPath();g.arc(bx,by,20.5,-Math.PI/2,-Math.PI/2-Math.min(1,q.bt/3)*TAU,true);g.stroke()}
       hText(g,q.T.who+" · "+Math.ceil(q.t)+" s",clamp(bx,70,vw-70),by-32,late?HC.amber:HC.paper)}
-    else{const e=hEdge(sx,sy),ex=e[0],ey=e[1],a=e[2];
+    else if(cfg.edgeAll){const e=hEdge(sx,sy),ex=e[0],ey=e[1],a=e[2];
       hChev(g,ex+Math.cos(a)*17,ey+Math.sin(a)*17,a,7,late?HC.amber:HC.paper);
       g.globalAlpha=.92;g.fillStyle=HC.ink;g.beginPath();g.arc(ex,ey,14,0,TAU);g.fill();g.globalAlpha=1;g.strokeStyle=late?HC.amber:HC.paper;g.lineWidth=1.5;g.stroke();
       hIcon(g,q.T.ic,ex,ey,8);
@@ -2645,7 +2681,7 @@ function funDraw(){if(FUN.au&&paused&&FUN.auG>0){FUN.auG=0;FUN.au.g.gain.setTarg
   const mark=(wx,wy,ic,label,col,urgent)=>{const [sx,sy]=toS(wx,wy),pu=.5+.5*Math.sin(time*(urgent?7:4));ctx.font="700 12px 'Alegreya Sans',sans-serif";const tw=ctx.measureText(label).width/2+8;
     if(inV(sx,sy,-20)&&!underHud(sx,sy)){ctx.globalAlpha=.55+.35*pu;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.lineDashOffset=-time*16;ctx.beginPath();ctx.arc(sx,sy,24+6*pu,0,TAU);ctx.stroke();ctx.setLineDash([]);
       ctx.globalAlpha=1;funText(ctx,label,clamp(sx,tw,vw-tw),sy-42-4*pu,col,C)}
-    else{const q=hEdge(sx,sy),ex=q[0],ey=q[1],a=q[2];ctx.globalAlpha=.92;ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(ex,ey,15,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+    else if(cfg.edgeAll){const q=hEdge(sx,sy),ex=q[0],ey=q[1],a=q[2];ctx.globalAlpha=.92;ctx.fillStyle=C.ink;ctx.beginPath();ctx.arc(ex,ey,15,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
       funIcon(ctx,ic,ex,ey,8,C);ctx.save();ctx.translate(ex+Math.cos(a)*21,ey+Math.sin(a)*21);ctx.rotate(a);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-4,5);ctx.lineTo(-4,-5);ctx.fill();ctx.restore();
       const lx=clamp(ex-Math.cos(a)*34,tw,vw-tw),ly=clamp(ey-Math.sin(a)*26,14,vh-14);funText(ctx,label,lx,ly,col,C,11)}};
   if(e&&!hCard){const p=funEvPos(e);if(p)mark(p[0],p[1],e.ic,e.n+" · "+Math.ceil(e.t)+" s",e.t<12?C.amber:e.k==="fuego"?C.amber:C.paper,e.t<12)}
@@ -4232,6 +4268,37 @@ function natArboles(vis){const s=season,TP=natGet().tree,fire=[];
     if(t.st===1)fire.push(t)}
   for(const t of fire){for(let i=0;i<3;i++){const a=time*7+i*1.7+t.rot,fr=t.r*(.5+.3*Math.sin(a));ctx.fillStyle=i%2?"#e2a94b":"#d5562f";ctx.globalAlpha=.88;
     poly([[t.x-fr*.6+i*5-5,t.y+4],[t.x+i*5-5+Math.sin(a)*4,t.y-fr*1.5],[t.x+fr*.6+i*5-5,t.y+4]]);ctx.fill()}ctx.globalAlpha=1}}
+
+/* ---------- Pantalla limpia ---------- */
+// Misiones, peticiones y forma de nube salen de la pantalla y se abren con el botón «Objetivos».
+// En el mapa solo queda la flecha de la misión actual; el resto de avisos en los bordes se activa en Ajustes.
+if(cfg.edgeAll===undefined)cfg.edgeAll=false;
+{const ob=document.createElement("button");ob.className="panel";ob.id="btnObj";ob.type="button";
+  ob.innerHTML='<span>Objetivos</span><b id="objBadge" hidden></b>';$("stat").after(ob);
+  const ov=document.createElement("div");ov.className="overlay";ov.id="objPanel";ov.hidden=true;
+  ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="objH"><header><h2 id="objH">Objetivos</h2><button id="btnObjClose" type="button">Volver al cielo</button></header>'+
+    '<div id="objBody"><section id="objMis"><h3>Misiones</h3></section><section id="objPet"><h3>Peticiones de los vecinos</h3><p id="objNoPet">Ahora mismo nadie te pide nada.</p></section>'+
+    '<div id="objBtns"><button class="pbtn" id="objAll" type="button">Todas las misiones</button><button class="pbtn" id="objForm" type="button">Forma de nube: <b id="objFormTxt"></b></button></div></div></div>';
+  $("game").appendChild(ov);
+  const mis=$("mis"),pet=$("petBox");$("objMis").appendChild(mis);$("objPet").appendChild(pet);
+  mis.querySelector("#misHead").removeAttribute("aria-label");
+  let seenMis=Object.keys(save.mis||{}).length,seenPet=0;
+  const reOverlay=()=>{const l=[...document.querySelectorAll("#game .overlay")].filter(o=>!o.hidden&&o.id!=="intro");return l.length>0};
+  const objOpen=()=>{if(!started)return;$("objFormTxt").textContent=(FORMS.find(f=>f[0]===save.form)||FORMS[0])[1];
+    misSig="";refreshMis();ov.hidden=false;paused=true;ob.classList.remove("new");seenMis=Object.keys(save.mis).length;seenPet=petQ.length;setTimeout(()=>$("btnObjClose").focus(),0)};
+  const objClose=()=>{ov.hidden=true;paused=reOverlay()};
+  ob.onclick=objOpen;$("btnObjClose").onclick=objClose;
+  $("misHead").addEventListener("click",()=>{ov.hidden=true});
+  $("objAll").onclick=()=>{ov.hidden=true;buildMisAll();$("misPanel").hidden=false;paused=true};
+  $("objForm").onclick=()=>{ov.hidden=true;refreshForms();$("formPanel").hidden=false;paused=true};
+  $("btnFormClose").addEventListener("click",()=>{paused=reOverlay()});
+  window.addEventListener("keydown",e=>{if(!started||e.repeat||!e.key)return;const k=e.key.toLowerCase();if(k==="o"&&!reOverlay()){e.preventDefault();objOpen()}});
+  setInterval(()=>{const n=petQ.length,b=$("objBadge");b.hidden=!n;b.textContent=n;$("objNoPet").hidden=n>0;
+    if(n>seenPet||Object.keys(save.mis).length>seenMis){if(ov.hidden)ob.classList.add("new")}
+    if(!ov.hidden){seenPet=n;seenMis=Object.keys(save.mis).length}else if(n<seenPet)seenPet=n},500);
+  const row=document.createElement("div");row.className="jugRow";
+  row.innerHTML='<label class="chk" for="cEdge"><input type="checkbox" id="cEdge">Avisos en los bordes de la pantalla (peticiones, sucesos y corrientes)</label>';
+  $("cfgBody").appendChild(row);$("cEdge").checked=cfg.edgeAll;$("cEdge").onchange=e=>{cfg.edgeAll=e.target.checked;saveCfg()}}
 
 /* ---------- Bucle ---------- */
 refreshAch();refreshForms();refreshPts();refreshMis();sky();

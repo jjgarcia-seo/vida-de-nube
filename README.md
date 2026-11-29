@@ -15,7 +15,8 @@ Se juega en el navegador, en ordenador y en móvil, y se puede instalar en el m�
 
 Controles: tocar o hacer clic en el mapa, o joystick en pantalla (se elige en Ajustes).
 Teclado: WASD o flechas para moverte, espacio para llover, E rayo, Q tornado, Mayús ráfaga,
-R granizo, F niebla densa, G nevada, Esc o P pausa.
+R granizo, F niebla densa, G nevada, O objetivos, Esc o P pausa.
+Misiones, peticiones de los vecinos y forma de nube están en el botón **Objetivos**.
 
 ## Qué hay en el juego
 

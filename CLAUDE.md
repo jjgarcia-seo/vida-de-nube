@@ -42,6 +42,8 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 - **Ciudad y pueblo** (`URB`, `urb*`): edificios, calles, tráfico, pueblo y puerto. Lo fijo se pinta
   en el suelo cacheado.
 - **Naturaleza** (`nat*`): terreno por estaciones, agua, bosques, montañas y campos.
+- **Pantalla limpia** (`#btnObj`, `#objPanel`, `cfg.edgeAll`): misiones, peticiones y forma en el
+  panel Objetivos; en el mapa solo la flecha de la misión. No añadas paneles fijos al HUD: usa este panel.
 
 Cada módulo guarda su estado con una función `stX()` que crea su objeto en `save` si falta, así
 no hace falta tocar `fresh()`. Los logros nuevos se añaden con `ACH.push(...)` dentro del módulo.
