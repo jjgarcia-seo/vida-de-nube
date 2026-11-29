@@ -18,9 +18,18 @@ Lee este archivo antes de tocar código.
 
 Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 
-- **Geografía**: tamaño del mundo (`W`, `H`), zonas (`zoneAt`), lago, ríos, costa, ciudad, isla.
+- **Geografía**: tamaño del mundo (`W`×`H` = 20800×15200; el valle de siempre es `W0`×`H0` = 10400×7600, en el
+  noroeste), zonas (`zoneAt`), lago, ríos, ciudad, isla y costa: `coastY` (norte), curva `CO`, `coastX` (este),
+  `seaD(x,y)` (distancia a la orilla, positiva en el mar), `nearSea` y `coastPts` (puntos de la orilla a la vista).
 - **Suelo por trozos**: el suelo se pinta en trozos de 1040 px y se guarda en caché.
 - **Entidades**: árboles, casas, gente, animales, coches, barcos, pájaros.
+- **Mundo grande** (`REG`, `reg*`, estado `save.reg`): las regiones nuevas alrededor del valle viejo (alta montaña,
+  zona industrial, valle del deshielo, desierto, base secreta, mar abierto y archipiélago). El comentario de la sección
+  tiene el mapa con coordenadas. Cada región tiene sus ganchos con nombre fijo, una línea por región en cada sitio:
+  `regXPaint(g,b)` en `paint()`, `regXUpdate(dt,z,Rd,A,C)` en `update()`, `regXDraw(vis)` y `regXCielo(vis)` en `draw()`
+  (X = Nieve, Valle, Industria, Desierto, Base, Mar). Para trabajar en una región, toca solo sus funciones.
+  Nubes, vapor y rivales nacen en una caja del tamaño del valle viejo alrededor de la nube, así la densidad no cambia.
+  El minimapa (248×182) enseña el mundo entero o, tocándolo o con M, la vista cercana a la escala de siempre.
 - **Logros**: lista `ACH` (`[id, título, descripción]`) y `unlock(id)`.
 - **Estado**: objeto `P` (la nube del jugador) y `save` (partida guardada).
 - **Ajustes**, **Sensación** (temblor, pausa de impacto) y **Sonido** (todo sintetizado).
@@ -60,7 +69,8 @@ npm test
 
 `npm test` abre el juego en un Chromium sin ventana, simula un rato de partida y falla si hay
 errores de JavaScript. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
-capítulos, logros por minuto, huecos sin nada que hacer); úsalo al tocar números de equilibrio. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
+capítulos, logros por minuto, huecos sin nada que hacer); úsalo al tocar números de equilibrio. El bot no sale del
+valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
 ## Guías disponibles

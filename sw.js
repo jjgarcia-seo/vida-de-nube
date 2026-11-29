@@ -1,6 +1,6 @@
 // Guarda el juego en el móvil para poder jugar sin conexión.
 // Sube VERSION cada vez que publiques cambios para que los jugadores reciban la versión nueva.
-const VERSION = "vida-de-nube-v8-1";
+const VERSION = "vida-de-nube-v9-mundo";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
