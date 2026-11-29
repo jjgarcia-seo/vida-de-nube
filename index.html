@@ -1481,24 +1481,377 @@ function regDesiertoDraw(vis){}
 function regDesiertoCielo(vis){}
 
 // ----- Base secreta -----
+/* ---------- Región: base secreta ---------- */
+// La «Base Ninguna» (inventada; sus carteles dicen que aquí no hay nada). Lo fijo se pinta en el suelo (regBasePaint);
+// lo que se mueve a ras de suelo va en regBaseDraw y lo que brilla o vuela, en regBaseCielo (encima del velo de la noche).
+// Aventura (save.reg.base: 0 hasta descubrirla; luego {paso,en,drK,pip}):
+//  · antes: de noche, por el desierto, una lucecita (Pip, la sonda del platillo) guía hasta la base; de día pasan aviones negros.
+//  · paso 1, descubierta. Vigilancia: el radar barre (de día y de noche) y, si te ve al aire libre dentro de la valla,
+//    sube la sospecha («?»); de noche, además, 6 focos. No te ven si eres cirro o niebla, si estás en tu niebla densa,
+//    ni (solo el radar) pegada a otra nube o con tamaño 1–2. Alarma: drones secadores que te quitan agua; se fríen con
+//    un rayo cerca o con granizo, y se rinden si te escondes o te alejas de la valla.
+//  · apagón: rayo al radar o al generador, o llover 4 s sobre el generador. 35 s sin focos ni radar; la trampilla del
+//    búnker se suelta: quédate encima → paso 2.
+//  · paso 2: platillo dormido sobre la trampilla. Se carga con tu agua (te la abduce si te quedas debajo), lluvia o rayos.
+//  · paso 3: despierta, salta la alarma y te sigue: sácalo fuera de la valla → final (tarjeta y logro secreto) → paso 5:
+//    Pip se queda contigo y te trae el vapor de alrededor.
+const BNAME="Base Ninguna";
+const BX={gate:{x:17300,y:12950},torre:{x:17590,y:12780},gen:{x:19660,y:12930},bunk:{x:18450,y:13820},pad:{x:19120,y:13860},
+  agua:{x:17960,y:13740},rd:{x:17440,y:12040,w:2320,h:2020},
+  ant:[[19420,13620],[19580,13700],[19480,13880],[19640,13940],[19380,13990]],barr:[[17520,13540],[17520,13690],[17520,13840]],
+  tw:[[17370,11970,.8],[18600,11970,1.57],[19830,11970,2.35],[17370,14130,-.8],[18600,14130,-1.57],[19830,14130,-2.35]],
+  carteles:["PROHIBIDO EL PASO","NI A LAS NUBES","AQUÍ NO HAY NADA","SONRÍA: NO GRABAMOS","PROHIBIDO MIRAR"]};
+const BS={sv:null,ini:0,ra:0,radHit:0,sus:0,al:0,alT:0,lost:0,out:0,alarmed:0,ap:0,flk:0,rainG:0,hT:0,dr:[],wr:[],tw:[],jp:[],
+  pl:{st:"in",t:25,x:17900,y:13250,alt:0,a:-Math.PI/2,v:0,pts:null,i:0},vu:null,vuT:40,luz:null,luzT:12,pip:null,ufo:null,ufoSp:null,esc:0,fin:null,
+  dO:[0,0,0],hgO:[0,0,0],hgT:30,sirT:0,humT:0,said:{},cd:{},beam:0,near:0,seen:0};
+const GBS=mkGlow("255,244,206"),GBL=mkGlow("255,196,110"),GBR=mkGlow("255,70,50"),GBC=mkGlow("150,235,225"),GBV=mkGlow("170,255,170");
+const bsSirena=()=>{tone("sawtooth",520,860,.5,.032,AU.sfx);tone("sawtooth",860,520,.5,.032,AU.sfx,.55)};
+const bsPing=()=>{tone("sine",1480,1480,.1,.05,AU.sfx);tone("sine",1480,1480,.1,.05,AU.sfx,.16)};
+const bsPip=()=>{tone("sine",1900,2500,.07,.035,AU.sfx);tone("sine",2500,1900,.08,.03,AU.sfx,.11)};
+const bsPsst=()=>noiseShot(.45,"highpass",5200,1800,.14,AU.sfx);
+const bsMelodia=()=>{[392,587.3,523.3,440,784].forEach((f,i)=>{tone("triangle",f,f,.55,.09,AU.ui,i*.38);tone("sine",f*2,f*2,.4,.025,AU.ui,i*.38)})};
+function stB(){const g=stG();if(g.base&&typeof g.base!=="object")g.base={paso:1,en:0,drK:0};return g.base||null}
+function bsRectD(x,y){const B=REG.base,dx=Math.max(B.x-x,0,x-B.x-B.w),dy=Math.max(B.y-y,0,y-B.y-B.h);return Math.hypot(dx,dy)}
+const bsTxt=(x,y,t,bad,dur)=>floats.push({x,y,t:dur||2.2,txt:t,bad:bad?1:0});
+function bsOnce(k,f){if(BS.said[k])return;BS.said[k]=1;f()}
+function bsCada(k,s){if((BS.cd[k]||-99)>time)return false;BS.cd[k]=time+s;return true}
+// carretera interior (vuelta de los jeeps): punto y rumbo a la distancia s del perímetro
+function bsRoad(s){const r=BX.rd,L=2*(r.w+r.h);s=((s%L)+L)%L;
+  if(s<r.w)return[r.x+s,r.y,0];s-=r.w;if(s<r.h)return[r.x+r.w,r.y+s,Math.PI/2];s-=r.h;if(s<r.w)return[r.x+r.w-s,r.y+r.h,Math.PI];s-=r.w;return[r.x,r.y+r.h-s,-Math.PI/2]}
+// sigue una ruta [x,y,altura,velocidad]; devuelve true al acabar
+function bsRuta(o,dt){const q=o.pts[o.i];if(!q)return true;o.v=lerp(o.v,q[3],Math.min(1,dt*.9));const dx=q[0]-o.x,dy=q[1]-o.y,d=Math.hypot(dx,dy),st=Math.max(4,o.v)*dt;
+  if(d<=st+1){o.x=q[0];o.y=q[1];o.alt=q[2];o.i++;return o.i>=o.pts.length}
+  o.x+=dx/d*st;o.y+=dy/d*st;o.alt+=(q[2]-o.alt)*Math.min(1,st/d);let da=Math.atan2(dy,dx)-o.a;da=Math.atan2(Math.sin(da),Math.cos(da));o.a+=clamp(da,-2.2*dt,2.2*dt);return false}
+const BS_SALE=[[17900,12920,0,45],[17790,12505,0,45],[18300,12505,0,220],[19000,12505,40,400],[19750,12250,190,430],[22400,11200,420,460]];
+const BS_VUELVE=[[17450,12505,60,330],[17800,12505,0,240],[18900,12505,0,70],[19000,12560,0,45],[19000,12920,0,45],[17900,12920,0,45],[17900,13250,0,30]];
+function bsAlarma(){if(BS.al)return;BS.al=1;BS.alT=0;BS.lost=0;BS.out=0;BS.alarmed=1;BS.sirT=0;BS.said.jeep=0;
+  let act=0;for(const d of BS.dr)if(d.st!=="cae"){act++;d.st="caza"}
+  for(let i=act;i<(BS.esc?4:3);i++)BS.dr.push({gx:BX.pad.x+(i-1)*34,gy:BX.pad.y,z:0,vx:0,vy:0,st:"sube",t:-i*.6,cd:0,ph:Math.random()*6,lx:P.x,ly:P.y});
+  if(!BS.said.al){BS.said.al=1;toast("Aviso","¡Alarma en la "+BNAME+"!","Te han visto. Salen drones secadores: aléjate de la valla, escóndete o fríelos con un rayo.",bsSirena)}else bsSirena();
+  bsTxt(P.x,P.y-alt()-50,"¡ALARMA!",1);feedback("small")}
+function bsFin(txt){if(!BS.al)return;BS.al=0;BS.sus=0;for(const d of BS.dr)if(d.st!=="cae")d.st="vuelve";if(txt)bsTxt(P.x,P.y-alt()-50,txt,0,2.8)}
+function bsApagon(){const st=stB();if(!st)return;if(BS.ap>0){BS.ap=Math.max(BS.ap,25);return}BS.ap=35;BS.rainG=0;
+  tone("sawtooth",240,30,1.4,.09,AU.sfx);noiseShot(.3,"highpass",4000,1200,.3,AU.sfx);
+  if(BS.al&&!BS.esc)bsFin("Sin luz, los drones vuelven a casa");
+  if(!BS.said.ap){BS.said.ap=1;toast("Apagón",BNAME+" a oscuras","Focos y radar apagados un rato. Y en el búnker, algo ha hecho «clic».",chime)}else bsTxt(P.x,P.y-alt()-50,"¡apagón!")}
+function bsFrie(d,ray){const st=stB();d.st="cae";d.vz=0;d.vx*=.3;d.vy*=.3;
+  if(ray){const sx=P.x,sy=P.y-alt(),ex=d.gx,ey=d.gy-d.z,pts=[[sx,sy]];for(let i=1;i<6;i++){const k=i/6;pts.push([lerp(sx,ex,k)+(Math.random()-.5)*30,lerp(sy,ey,k)+(Math.random()-.5)*14])}pts.push([ex,ey]);bolts.push({pts,t:.35,x:ex,y:ey,_bs:1})}
+  if(st){st.drK=(st.drK||0)+1;if(st.drK>=3)unlock("b_drones")}gain(15,d.gx,d.gy-d.z);bsTxt(d.gx,d.gy-d.z-20,"¡frito!");zap()}
+function bsCarga(n,txt){const st=stB();if(!st||st.paso!==2)return;st.en=Math.min(100,(st.en||0)+n);if(txt&&BS.ufo)bsTxt(BS.ufo.x,BS.ufo.y-BS.ufo.alt-50,txt);if(st.en>=100)bsDespierta()}
+function bsAbre(){const st=stB();st.paso=2;st.en=st.en||0;BS.ufo={x:BX.bunk.x,y:BX.bunk.y,alt:0,rot:0};BS.hT=0;
+  toast("¡Sorpresa!","Un platillo volante","Lleva años dormido en el búnker y está sin energía. Quédate encima para darle tu agua, llueve sobre él o lánzale un rayo.",fanfare);
+  if(!BS.alarmed)unlock("b_sigilo");gain(60,P.x,P.y);feedback("medium",BX.bunk.x,BX.bunk.y);persist()}
+function bsDespierta(){const st=stB();st.paso=3;BS.esc=1;BS.said.al=1;flash=Math.max(flash,.35);FEEL.glow=1;feedback("medium",BS.ufo.x,BS.ufo.y-BS.ufo.alt);
+  toast("Aviso","¡El platillo despierta!","Y la base entera con él. Sácalo fuera de la valla: los drones no pueden salir de la base.",bsSirena);BS.al=0;bsAlarma();persist()}
+function bsFinal(){const U=BS.ufo;BS.esc=0;bsFin(null);bsTxt(P.x,P.y-alt()-50,"¡Lo has sacado!");
+  const a=Math.random()*TAU;BS.fin={t:0,cx:U.x+Math.cos(a)*110,cy:U.y+Math.sin(a)*70,cz:0,m:0,p:0,said:0};bsMelodia()}
+function bsPremio(){const st=stB();st.paso=5;st.pip=1;st.en=0;gain(400,P.x,P.y);const ad=grow(4);P.w=cap();let ex="";
+  if(!save.forms.lenticular){learn("lenticular");ex=" · Forma nueva: Lenticular (con pinta de platillo)"}
+  unlock("b_ovni");persist();
+  bsTarjeta("El platillo llevaba sesenta años aparcado en un búnker del desierto, esperando a que alguien le echara una mano… o una nube. "+
+    "Antes de irse se ha llevado un cactus de recuerdo y te ha dejado a Pip, su sonda: recoge vapor por ti y pita cuando le da la gana. "+
+    "En la base dirán que aquí no ha pasado nada.","+400 exp · "+growTxt(ad)+" · Pip te acompaña"+ex)}
+function bsTarjeta(txt,stat){let ov=$("bsPanel");
+  if(!ov){ov=document.createElement("div");ov.className="overlay";ov.id="bsPanel";ov.hidden=true;
+    ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="bsTit" style="max-width:460px;padding:22px 22px 18px;gap:10px">'+
+      '<p class="eyebrow">'+BNAME+' · secreto</p><h2 id="bsTit" style="font-family:var(--display);font-weight:800;font-size:26px;margin:0;line-height:1.1">¡Hasta pronto, platillo!</h2>'+
+      '<p id="bsTxt" style="margin:4px 0 0;padding-left:12px;border-left:3px solid var(--amber);font-size:16px;line-height:1.5;color:var(--paper)"></p>'+
+      '<p id="bsStat" style="margin:0;font-size:14px;line-height:1.4;color:var(--paper-dim)"></p><button class="cta" id="btnBs" type="button">Hasta la vista</button></div>';
+    $("game").appendChild(ov);
+    $("btnBs").onclick=()=>{ov.hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")}}
+  $("bsTxt").textContent=txt;$("bsStat").textContent=stat;ov.hidden=false;paused=true;pointerDown=false;
+  setTimeout(()=>{try{$("btnBs").focus({preventScroll:true})}catch(e){}},60)}
+// guías antes de descubrirla: la lucecita de noche y aviones negros de día que vuelan hacia la base
+function bsGuias(dt,z,A,st){const desierto=z==="desierto"||z==="salar"||z==="canon"||z==="oasis"||z==="base",H=BX.bunk,dH=dist(P.x,P.y,H.x,H.y);
+  const L=BS.luz;
+  if(!L){BS.luzT-=dt;if(BS.luzT<=0){BS.luzT=rnd(35,55);
+      if(dark>.5&&(!st||st.paso<2)&&(desierto||dH<7000)&&dH<11000&&bsRectD(P.x,P.y)>600){const a=Math.random()*TAU;BS.luz={x:P.x+Math.cos(a)*520,y:P.y-A+Math.sin(a)*300,t:0,f:1,dv:0};
+        bsPip();bsOnce("luz",()=>bsTxt(P.x,P.y-A-50,"¿Y esa luz?",0,3))}}}
+  else{L.t+=dt;const tx=H.x,ty=H.y-110,dP=dist(L.x,L.y,P.x,P.y-A),dT=dist(L.x,L.y,tx,ty);
+    if(L.dv){L.f-=dt*.8;L.x=lerp(L.x,tx,dt*2);L.y=lerp(L.y,H.y,dt*2)}
+    else if(L.t<3){L.x+=Math.sin(L.t*7)*60*dt;L.y+=Math.cos(L.t*5)*40*dt}
+    else if(dP>850){const k=Math.min(1,dt*.6);L.x=lerp(L.x,P.x,k*.3);L.y=lerp(L.y,P.y-A,k*.3)}
+    else{const sp=dP<400?250:150;L.x+=(tx-L.x)/dT*sp*dt;L.y+=(ty-L.y)/dT*sp*dt;if(Math.random()<dt*.3)bsPip()}
+    if(dT<110&&!L.dv){L.dv=1;bsOnce("luz2",()=>bsTxt(H.x,H.y-140,"…se ha metido bajo tierra",0,3))}
+    if(L.t>3&&!L.dv&&(dark<.3||L.t>150))L.dv=1;if(L.f<=0)BS.luz=null}
+  const V=BS.vu;
+  if(!V){BS.vuT-=dt;if(BS.vuT<=0){BS.vuT=rnd(70,110);if(!st&&desierto&&dH>2500&&dH<9500){const dx=(H.x-P.x)/dH,dy=(H.y-P.y)/dH;
+      BS.vu={x:P.x-dx*1500,y:P.y-dy*1500,alt:280,a:Math.atan2(dy,dx),v:400,pts:[[H.x,H.y-400,280,400]],i:0,said:0}}}}
+  else{if(!V.said&&dist(V.x,V.y,P.x,P.y)<350){V.said=1;bsOnce("vuelo",()=>bsTxt(P.x,P.y-A-50,"Un avión negro… ¿adónde irá?",0,3))}
+    if(bsRuta(V,dt)||dist(V.x,V.y,P.x,P.y)>7000)BS.vu=null}}
+// Pip, la sonda que te deja el platillo: da vueltas a tu alrededor y te trae el vapor cercano
+function bsPipUpdate(dt,Rd,A,C){let p=BS.pip;if(!p)p=BS.pip={x:P.x,y:P.y-A,a:0,m:null,t:1,bt:rnd(30,60)};
+  p.a+=dt*1.3;p.t-=dt;p.bt-=dt;if(p.bt<=0){p.bt=rnd(40,90);bsPip();bsTxt(p.x,p.y-24,"pip",0,1.4)}
+  if(p.m&&!motes.includes(p.m))p.m=null;
+  if(!p.m&&p.t<=0){p.t=1.2;let best=null,bd=560;for(const m of motes){if(Math.abs(m.x-P.x)>bd)continue;const d=dist(m.x,m.y,P.x,P.y);if(d<bd&&d>Rd){bd=d;best=m}}p.m=best}
+  if(p.m){const m=p.m,d=dist(p.x,p.y,m.x,m.y);if(d<18){motes.splice(motes.indexOf(m),1);P.w=Math.min(C,P.w+3);save.motes++;blip(4);p.m=null}else{const s=Math.min(d,520*dt);p.x+=(m.x-p.x)/d*s;p.y+=(m.y-p.y)/d*s}}
+  else{const tx=P.x+Math.cos(p.a)*(Rd+40),ty=P.y-A+Math.sin(p.a)*(Rd+40)*.5,k=Math.min(1,dt*4);p.x=lerp(p.x,tx,k);p.y=lerp(p.y,ty,k)}}
+
 function regBasePaint(g,b){const B=REG.base,R=REG.pista;
-  if(b===ALL){if(!stG().base)return;g.fillStyle="#b9ae94";g.fillRect(B.x,B.y,B.w,B.h);g.fillStyle="#3d3f42";g.fillRect(R.x,R.y,R.w,R.h*2);return}
-  if(!natOv(b,B.x-60,B.y-60,B.x+B.w+60,B.y+B.h+60))return;
-  // pista, explanada y losas de los hangares
-  g.fillStyle="rgba(20,16,10,.2)";g.fillRect(R.x+10,R.y+14,R.w,R.h);g.fillStyle="#3d3f42";g.fillRect(R.x,R.y,R.w,R.h);
-  g.strokeStyle="#e8e4d8";g.lineWidth=4;g.setLineDash([46,40]);g.beginPath();g.moveTo(R.x+80,R.y+R.h/2);g.lineTo(R.x+R.w-80,R.y+R.h/2);g.stroke();g.setLineDash([]);
+  if(b===ALL){if(!stG().base)return;g.fillStyle="#bdb196";g.fillRect(B.x,B.y,B.w,B.h);g.strokeStyle="#6f6a5c";g.lineWidth=36;g.strokeRect(B.x,B.y,B.w,B.h);
+    g.fillStyle="#3d3f42";g.fillRect(R.x,R.y,R.w,R.h*2);g.fillStyle="#6f7378";for(const h of REG.hangares)g.fillRect(h[0]-160,h[1]-100,320,200);
+    g.fillStyle="#7b776d";g.beginPath();g.arc(BX.bunk.x,BX.bunk.y,170,0,TAU);g.fill();return}
+  if(!natOv(b,B.x-340,B.y-120,B.x+B.w+140,B.y+B.h+120))return;
+  const sh="rgba(20,16,10,.25)",rect=(x,y,w,h,c,s)=>{if(s){g.fillStyle=sh;g.fillRect(x+s,y+s*1.2,w,h)}g.fillStyle=c;g.fillRect(x,y,w,h)},
+    circ=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()},txt=(t,x,y,px,c,al)=>{g.font="800 "+px+"px 'Alegreya Sans',sans-serif";g.textAlign=al||"center";g.textBaseline="middle";g.fillStyle=c;g.fillText(t,x,y)};
+  // carretera interior de tierra (la vuelta de los jeeps) y entrada asfaltada desde la carretera del desierto
+  const r=BX.rd;g.strokeStyle="rgba(120,100,70,.35)";g.lineWidth=42;g.strokeRect(r.x,r.y,r.w,r.h);g.strokeStyle="#b3a483";g.lineWidth=32;g.strokeRect(r.x,r.y,r.w,r.h);
+  rect(B.x-40,BX.gate.y-22,BX.torre.x-B.x+40,44,"#55575a");g.strokeStyle="#d8cf9c";g.lineWidth=2.5;g.setLineDash([22,26]);g.beginPath();g.moveTo(B.x-40,BX.gate.y);g.lineTo(BX.torre.x,BX.gate.y);g.stroke();g.setLineDash([]);
+  // pista: arcén, asfalto, eje, umbrales y su número («00», cómo no)
+  rect(R.x-30,R.y-26,R.w+60,R.h+52,"#a89e86");rect(R.x,R.y,R.w,R.h,"#3d3f42",10);
+  g.strokeStyle="#e8e4d8";g.lineWidth=4;g.setLineDash([46,40]);g.beginPath();g.moveTo(R.x+170,R.y+R.h/2);g.lineTo(R.x+R.w-170,R.y+R.h/2);g.stroke();g.setLineDash([]);
   g.fillStyle="#e8e4d8";for(const ex of [R.x+20,R.x+R.w-60])for(let k=0;k<5;k++)g.fillRect(ex,R.y+12+k*19,40,9);
-  g.fillStyle="#8d877a";g.fillRect(R.x+200,R.y+R.h,1500,560);
-  for(const h of REG.hangares){g.fillStyle="rgba(20,16,10,.3)";g.fillRect(h[0]-150,h[1]-90,320,200);g.fillStyle="#6f7378";g.fillRect(h[0]-160,h[1]-100,320,200)}
-  g.fillStyle="#7b776d";g.beginPath();g.arc(REG.radar.x,REG.radar.y,80,0,TAU);g.fill();
-  // valla con postes
-  g.strokeStyle="rgba(60,58,52,.8)";g.lineWidth=3;g.strokeRect(B.x,B.y,B.w,B.h);g.strokeStyle="rgba(60,58,52,.45)";g.lineWidth=2;g.strokeRect(B.x+14,B.y+14,B.w-28,B.h-28);
-  g.fillStyle="#4a4842";for(let x=B.x;x<=B.x+B.w;x+=60){g.fillRect(x-3,B.y-3,6,6);g.fillRect(x-3,B.y+B.h-3,6,6)}for(let y=B.y;y<=B.y+B.h;y+=60){g.fillRect(B.x-3,y-3,6,6);g.fillRect(B.x+B.w-3,y-3,6,6)}}
-function regBaseUpdate(dt,z,Rd,A,C){const st=stG();
-  if(started&&z==="base"&&!st.base){st.base=1;ZNAME.base="Base secreta";hz="";gain(80,P.x,P.y);toast("Secreto","Base secreta","Hangares, una pista enorme y nadie a la vista. Esto no sale en ningún mapa.",fanfare);unlock("area51");
-    try{const g=miniBg.getContext("2d");g.save();g.setTransform(MK,0,0,MK,0,0);regBasePaint(g,ALL);g.restore()}catch(e){}persist()}}
-function regBaseDraw(vis){}
-function regBaseCielo(vis){}
+  for(const [x,rt] of [[R.x+110,Math.PI/2],[R.x+R.w-110,-Math.PI/2]]){g.save();g.translate(x,R.y+R.h/2);g.rotate(rt);txt("00",0,0,58,"#e8e4d8");g.restore()}
+  // explanada con líneas de rodaje
+  rect(R.x+200,R.y+R.h,1500,560,"#8d877a");g.strokeStyle="#c9a64a";g.lineWidth=4;g.beginPath();g.moveTo(17790,R.y+R.h);g.lineTo(17900,12920);g.lineTo(19000,12920);g.lineTo(19000,R.y+R.h);
+  for(const h of REG.hangares){g.moveTo(h[0],12920);g.lineTo(h[0],h[1]-100)}g.stroke();
+  // hangares: tejado de chapa curvo (las puertas del techo se abren en regBaseDraw) y su número
+  REG.hangares.forEach((h,i)=>{const x=h[0]-160,y=h[1]-100;rect(x,y,320,200,"#6f7378",16);
+    const gr=g.createLinearGradient(x,0,x+320,0);gr.addColorStop(0,"#5c6166");gr.addColorStop(.45,"#8b9095");gr.addColorStop(1,"#62676c");g.fillStyle=gr;g.fillRect(x+6,y+6,308,188);
+    g.strokeStyle="rgba(40,44,48,.35)";g.lineWidth=2;g.beginPath();for(let k=y+20;k<y+200;k+=22){g.moveTo(x+6,k);g.lineTo(x+314,k)}g.stroke();txt(""+(i+1),h[0],h[1]+50,54,"rgba(232,228,216,.55)")});
+  // torre de control
+  circ(BX.torre.x+12,BX.torre.y+16,50,sh);circ(BX.torre.x,BX.torre.y,50,"#9a9384");circ(BX.torre.x,BX.torre.y,34,"#3e4d55");circ(BX.torre.x-6,BX.torre.y-6,20,"#5f7680");
+  // radar: losa y cerca
+  circ(REG.radar.x,REG.radar.y,92,"#9a9384");circ(REG.radar.x,REG.radar.y,80,"#7b776d");g.strokeStyle="rgba(60,58,52,.6)";g.lineWidth=2;g.beginPath();g.arc(REG.radar.x,REG.radar.y,104,0,TAU);g.stroke();
+  // generador: transformadores, cables al radar y su cartel
+  const G=BX.gen;g.strokeStyle="#2f2c28";g.lineWidth=3;g.beginPath();g.moveTo(G.x,G.y-60);g.quadraticCurveTo(G.x+60,12500,REG.radar.x+20,REG.radar.y+80);g.stroke();
+  rect(G.x-85,G.y-62,170,124,"#8a857a",12);for(let i=0;i<3;i++){rect(G.x-70+i*48,G.y-46,38,52,"#5d6168",5);rect(G.x-64+i*48,G.y-40,26,14,"#6f747a")}
+  rect(G.x-70,G.y+16,140,32,"#d9cf9a");txt("NO MOJAR",G.x,G.y+33,24,"#7a2a20");
+  // búnker: montículo de hormigón y anillo de aviso alrededor de la trampilla (la trampilla va en regBaseDraw)
+  const K=BX.bunk;regBlob(g,K.x+18,K.y+24,175,150,3,"rgba(40,30,15,.25)");regBlob(g,K.x,K.y,175,150,3,"#a39c8a");regBlob(g,K.x-10,K.y-10,140,118,3,"#b8b09c");
+  circ(K.x,K.y,84,"#7d786b");g.lineWidth=14;g.strokeStyle="#d9a441";g.beginPath();g.arc(K.x,K.y,76,0,TAU);g.stroke();g.strokeStyle="#2a2623";g.setLineDash([18,18]);g.beginPath();g.arc(K.x,K.y,76,0,TAU);g.stroke();g.setLineDash([]);
+  rect(K.x-40,K.y+86,80,60,"#8e8879");rect(K.x-26,K.y+96,52,40,"#4a4842");
+  // pista de drones
+  const D=BX.pad;rect(D.x-80,D.y-80,160,160,"#7b776d",8);g.strokeStyle="#e8e4d8";g.lineWidth=5;g.beginPath();g.arc(D.x,D.y,58,0,TAU);g.stroke();txt("D",D.x,D.y+3,64,"#e8e4d8");
+  // antenas con vientos
+  for(const [x,y] of BX.ant){g.strokeStyle="rgba(50,46,40,.55)";g.lineWidth=1.5;g.beginPath();for(let k=0;k<3;k++){const a=k*TAU/3+x;g.moveTo(x,y);g.lineTo(x+Math.cos(a)*48,y+Math.sin(a)*48)}g.stroke();
+    g.strokeStyle="rgba(20,16,10,.3)";g.lineWidth=5;g.beginPath();g.moveTo(x,y);g.lineTo(x+46,y+64);g.stroke();circ(x,y,9,"#c9c4b6");circ(x,y,4,"#8a3f33")}
+  // barracones (tejado a dos aguas), aparcamiento y depósito de agua
+  for(const [x,y] of BX.barr){rect(x,y,300,96,"#8c8577",12);rect(x+4,y+4,292,44,"#a3998a");rect(x+4,y+48,292,44,"#7e7568")}
+  rect(17880,13880,240,140,"#9a9384");g.strokeStyle="#e8e4d8";g.lineWidth=2;g.beginPath();for(let k=0;k<6;k++){g.moveTo(17890+k*40,13890);g.lineTo(17890+k*40,13950)}g.stroke();
+  for(let k=0;k<3;k++){g.save();g.translate(17910+k*40,13920);g.fillStyle="#4f4e33";g.fillRect(-11,-16,22,32);g.fillStyle="#6b6a45";g.fillRect(-9,-9,18,18);g.restore()}
+  const Q=BX.agua;circ(Q.x+40,Q.y+50,56,sh);for(const [dx,dy] of [[-40,-40],[40,-40],[-40,40],[40,40]])circ(Q.x+dx,Q.y+dy,6,"#5d5a52");circ(Q.x,Q.y,56,"#8e9aa0");circ(Q.x,Q.y,44,"#a9b6bb");txt("AGUA",Q.x,Q.y+2,24,"#3d5a66");
+  // torres de vigilancia (los focos van en regBaseCielo)
+  for(const [x,y] of BX.tw){rect(x-20,y-20,40,40,"#6b6457",14);rect(x-14,y-14,28,28,"#8a8273");circ(x,y,7,"#2a2623")}
+  // valla doble con postes y la puerta (con su caseta y su barrera)
+  g.strokeStyle="rgba(60,58,52,.8)";g.lineWidth=3;const gy0=BX.gate.y-60,gy1=BX.gate.y+60;
+  g.beginPath();g.moveTo(B.x,gy0);g.lineTo(B.x,B.y);g.lineTo(B.x+B.w,B.y);g.lineTo(B.x+B.w,B.y+B.h);g.lineTo(B.x,B.y+B.h);g.lineTo(B.x,gy1);g.stroke();
+  g.strokeStyle="rgba(60,58,52,.45)";g.lineWidth=2;g.strokeRect(B.x+14,B.y+14,B.w-28,B.h-28);
+  g.fillStyle="#4a4842";for(let x=B.x;x<=B.x+B.w;x+=60){g.fillRect(x-3,B.y-3,6,6);g.fillRect(x-3,B.y+B.h-3,6,6)}for(let y=B.y;y<=B.y+B.h;y+=60){if(y<gy0||y>gy1)g.fillRect(B.x-3,y-3,6,6);g.fillRect(B.x+B.w-3,y-3,6,6)}
+  rect(B.x+20,gy0-70,50,50,"#8a8273",8);rect(B.x+26,gy0-64,38,38,"#5f7680");
+  g.save();g.translate(B.x+6,gy0);g.fillStyle="#2a2623";g.fillRect(-4,0,8,10);for(let k=0;k<6;k++){g.fillStyle=k%2?"#e8e4d8":"#b5583f";g.fillRect(-3,8+k*17,6,17)}g.restore();
+  // carteles: el grande de la entrada y otros por fuera de la valla
+  rect(17020,12760,250,96,"#d8cfb4",8);g.fillStyle="#8a3f33";g.fillRect(17020,12760,250,12);txt(BNAME.toUpperCase(),17145,12800,30,"#2c2420");txt("AQUÍ NO HAY NADA QUE VER",17145,12834,17,"#5a3a2c");
+  let n=0;const cart=(x,y)=>{const t=BX.carteles[n++%BX.carteles.length];g.font="800 20px 'Alegreya Sans',sans-serif";const w=g.measureText(t).width+24;
+    rect(x-w/2,y-17,w,34,"#d8cfb4",5);g.fillStyle="#8a3f33";g.fillRect(x-w/2,y-17,w,6);txt(t,x,y+3,20,"#3a2a24")};
+  for(let x=B.x+330;x<B.x+B.w-150;x+=640){cart(x,B.y-44);cart(x+260,B.y+B.h+44)}for(let y=B.y+330;y<B.y+B.h-150;y+=620){if(Math.abs(y-BX.gate.y)>200)cart(B.x-130,y);if(!REG.mesas.some(m=>dist(B.x+B.w+130,y+200,m[0],m[1])<m[2]*1.5))cart(B.x+B.w+130,y+200)}}
+
+function regBaseUpdate(dt,z,Rd,A,C){const g=stG();
+  if(started&&z==="base"&&!g.base){g.base={paso:1,en:0,drK:0};ZNAME.base=BNAME;hz="";gain(80,P.x,P.y);
+    toast("Secreto",BNAME,"«Aquí no hay nada que ver», dicen los carteles. Hay focos, un radar que barre el cielo y una trampilla que pita. Mejor que no te vean.",fanfare);unlock("area51");
+    try{const gg=miniBg.getContext("2d");gg.save();gg.setTransform(MK,0,0,MK,0,0);regBasePaint(gg,ALL);gg.restore()}catch(e){}persist()}
+  if(BS.sv!==save){BS.sv=save;BS.dr.length=0;BS.wr.length=0;BS.ufo=BS.pip=BS.fin=BS.luz=BS.vu=null;BS.esc=BS.al=BS.sus=BS.ap=0;BS.said={};if(BS.ufoSp)BS.ufoSp.x=-1e6}
+  if(!started)return;
+  const st=stB(),B=REG.base,H=BX.bunk,dB=bsRectD(P.x,P.y);
+  bsGuias(dt,z,A,st);
+  if(st&&st.pip&&!BS.fin)bsPipUpdate(dt,Rd,A,C);
+  if(BS.ap>0){BS.ap-=dt;if(BS.ap<=0){BS.flk=1.2;if(dB<2500){bsTxt(P.x,P.y-A-50,"vuelve la luz",1);noiseShot(.2,"lowpass",500,90,.4,AU.sfx);tone("sine",60,120,.6,.06,AU.sfx)}}}
+  BS.flk=Math.max(0,BS.flk-dt);
+  if(dB>5000&&!BS.dr.length&&!BS.fin&&!BS.esc){if(BS.al)bsFin(null);BS.sus=0;BS.near=0;return}
+  BS.near=1;
+  if(!BS.ini){BS.ini=1;BS.tw=BX.tw.map((t,i)=>({x:t[0],y:t[1],a0:t[2],ph:i*1.7,w:.3+.05*i,w2:.2+.03*i,sx:t[0],sy:t[1]}));
+    const L=2*(BX.rd.w+BX.rd.h);BS.jp=[{s:0,v:70},{s:L/2,v:70}];BS.ufoSp={x:-1e6,y:-1e6,hit(){bsCarga(34,"¡zas! +energía")}};
+    SPECIAL.push({x:REG.radar.x,y:REG.radar.y,hit(){bsApagon()}},{x:BX.gen.x,y:BX.gen.y,hit(){bsApagon()}},BS.ufoSp)}
+  if(st&&st.paso===3&&!BS.esc&&!BS.fin)st.paso=2; // al cargar a medio escape, el platillo vuelve a esperar sobre la trampilla
+  if(st&&st.paso===2&&!BS.ufo)BS.ufo={x:H.x,y:H.y,alt:60,rot:0};
+  const ap=BS.ap>0,hid=!!fm().hidden||MEC.hid,ve=BS.esc||!hid,inB=dB<120;
+  if(!BS.al&&dB>1500)BS.alarmed=0;
+  // radar: gira y, cuando su haz pasa por ti, sube la sospecha si te distingue
+  if(!ap)BS.ra=(BS.ra+dt*TAU/7)%TAU;
+  let spotted=false;
+  if(st&&!ap&&inB&&!BS.al){const b=Math.atan2(P.y-REG.radar.y,P.x-REG.radar.x);let df=b-BS.ra;df=Math.atan2(Math.sin(df),Math.cos(df));
+    if(Math.abs(df)<.1&&!BS.radHit){BS.radHit=1;const nube=clouds.some(c=>Math.abs(c.x-P.x)<Rd+c.r&&dist(c.x,c.y,P.x,P.y-A)<Rd*.75+c.r);
+      if(!hid&&!nube&&P.m>2){BS.sus+=.45;spotted=true;bsPing();bsTxt(P.x,P.y-A-50,BS.sus>.8?"radar: ¡¿¿??!":BS.sus>.4?"radar: ¿¿??":"radar: ¿?",1,1.8);
+        bsOnce("radar",()=>toast(BNAME,"El radar te ha visto","Si te pilla tres veces seguidas, salta la alarma. Escóndete pegada a otra nube, como cirro o niebla, o en tu niebla densa."))}
+      else if(bsCada("radno",20))bsTxt(P.x,P.y-A-50,nube?"el radar te confunde con las otras nubes":hid?"el radar no te ve":"demasiado pequeña para el radar",0,2)}
+    if(Math.abs(df)>.3)BS.radHit=0}
+  // focos de las torres (solo de noche): barren el cielo y, con la alarma, te siguen
+  const noche=dark>.35&&!ap;
+  for(const T of BS.tw){let tx,ty;const dT=dist(T.x,T.y,P.x,P.y-A);
+    if(BS.al&&ve&&dT<1500){if(BS.esc&&BS.ufo){tx=BS.ufo.x;ty=BS.ufo.y-BS.ufo.alt}else{tx=P.x;ty=P.y-A}}
+    else{const a=T.a0+.8*Math.sin(time*T.w+T.ph),d=lerp(260,900,.5+.5*Math.sin(time*T.w2+T.ph*1.3));tx=T.x+Math.cos(a)*d;ty=T.y+Math.sin(a)*d}
+    const dx=tx-T.sx,dy=ty-T.sy,l=Math.hypot(dx,dy)||1,s=Math.min(l,(BS.al?560:300)*dt);T.sx+=dx/l*s;T.sy+=dy/l*s;
+    if(st&&noche&&!hid&&!BS.al&&dist(T.sx,T.sy,P.x,P.y-A)<125+Rd*.3){BS.sus+=dt*2.6;spotted=true;
+      bsOnce("foco",()=>toast(BNAME,"¡Un foco!","Sal del círculo de luz antes de que salte la alarma. Como cirro o niebla, o en tu niebla densa, no te ven."))}}
+  if(!spotted)BS.sus=Math.max(0,BS.sus-dt*(inB?.02:.1));
+  if(st&&BS.sus>=1&&!BS.al)bsAlarma();
+  // alarma: sirena, frases y final (te escondes, te alejas o se va la luz)
+  if(BS.al){BS.alT+=dt;BS.sirT-=dt;if(BS.sirT<=0&&dB<2500){BS.sirT=1.6;bsSirena()}
+    if(BS.alT>2.5&&!BS.said.jeep){BS.said.jeep=1;const j=bsRoad(BS.jp[0].s);bsTxt(j[0],j[1]-30,["¡Una nube!","¡Que no se escape!","¡Traed la fregona!"][(Math.random()*3)|0],1,2.4)}
+    if(!BS.esc){if(!ve)BS.lost+=dt;else BS.lost=0;if(BS.lost>6)bsFin("Nada, sería un globo sonda");
+      if(dB>900)BS.out+=dt;else BS.out=0;if(BS.out>2)bsFin("¡Y que no vuelva!")}}
+  // drones secadores
+  for(let i=BS.dr.length-1;i>=0;i--){const d=BS.dr[i];d.t+=dt;d.cd-=dt;
+    if(d.st==="sube"){if(d.t<0)continue;d.z=Math.min(110,d.z+100*dt);if(d.z>=110)d.st=BS.al?"caza":"vuelve";continue}
+    if(d.st==="cae"){d.vz=(d.vz||0)+320*dt;d.z-=d.vz*dt;d.gx+=d.vx*dt;d.gy+=d.vy*dt;d.ph+=dt*9;if(d.z<=0){BS.wr.push({x:d.gx,y:d.gy,t:30,a:d.ph});BS.dr.splice(i,1);feedback("small",d.gx,d.gy)}continue}
+    let tx,ty,tz=110,sp=215;
+    if(d.st==="caza"){if(ve){d.lx=P.x;d.ly=P.y}tx=d.lx;ty=d.ly;tz=clamp(A,70,170);
+      if(!ve&&dist(d.gx,d.gy,tx,ty)<80){tx+=Math.cos(time*1.4+d.ph)*200;ty+=Math.sin(time*1.4+d.ph)*200;sp=120}}
+    else{tx=BX.pad.x+Math.cos(d.ph)*30;ty=BX.pad.y+Math.sin(d.ph)*30;sp=170;if(dist(d.gx,d.gy,tx,ty)<30){tz=0;if(d.z<6){BS.dr.splice(i,1);continue}}}
+    const dx=tx-d.gx,dy=ty-d.gy,l=Math.hypot(dx,dy)||1;let ax=dx/l*sp,ay=dy/l*sp;
+    for(const o of BS.dr)if(o!==d&&o.st!=="cae"){const ox=d.gx-o.gx,oy=d.gy-o.gy,ol=Math.hypot(ox,oy);if(ol>0&&ol<80){ax+=ox/ol*120;ay+=oy/ol*120}}
+    d.vx+=(ax-d.vx)*Math.min(1,dt*2.4);d.vy+=(ay-d.vy)*Math.min(1,dt*2.4);d.gx+=d.vx*dt;d.gy+=d.vy*dt;d.z+=(tz-d.z)*Math.min(1,dt*1.6);
+    if(d.st==="caza"&&ve&&d.cd<=0&&dist(d.gx,d.gy,P.x,P.y)<Rd*.75){d.cd=1.8;const k=(1-.25*up("coraza"))*(fm().armor||1);P.w=Math.max(0,P.w-C*.07*k);if(P.w<=0)hurt(0,1);
+      bsTxt(P.x,P.y-A-20,BS.said.sec?"−agua":"¡pssst! drones secadores",1,1.6);BS.said.sec=1;feedback("small",P.x,P.y-A);bsPsst();d.vx=-dx/l*260;d.vy=-dy/l*260}}
+  // rayos de la nube: fríen los drones cercanos. El granizo también.
+  for(const b of bolts)if(!b._bs){b._bs=1;if(!BS.dr.length||dist(b.pts[0][0],b.pts[0][1],P.x,P.y-A)>40)continue;for(const d of BS.dr)if(d.st!=="cae"&&d.st!=="sube"&&dist(d.gx,d.gy,P.x,P.y)<Rd*2.4+120)bsFrie(d,true)}
+  if(MEC.hail)for(const d of BS.dr)if(d.st!=="cae"&&d.st!=="sube"&&dist(d.gx,d.gy,P.x,P.y)<Rd*1.4+60)bsFrie(d,false);
+  for(let i=BS.wr.length-1;i>=0;i--){BS.wr[i].t-=dt;if(BS.wr[i].t<=0)BS.wr.splice(i,1)}
+  // generador: llover encima lo cortocircuita
+  if(st&&P.rain&&!ap&&dist(P.x,P.y,BX.gen.x,BX.gen.y)<Rd*.9+60){BS.rainG+=dt;if(BS.rainG>1&&bsCada("gen",1.2))bsTxt(BX.gen.x,BX.gen.y-60,"chisporrotea…",1,1);if(BS.rainG>4)bsApagon()}
+  else BS.rainG=Math.max(0,BS.rainG-dt*.3);
+  if(st&&!ap&&dist(P.x,P.y,BX.gen.x,BX.gen.y)<Rd+120&&bsCada("genh",25))bsTxt(BX.gen.x,BX.gen.y-80,"«NO MOJAR»… qué tentación",0,2.6);
+  // depósito de agua de la base
+  if(dist(P.x,P.y,BX.agua.x,BX.agua.y)<Rd*.7+50&&P.w<C&&!P.rain){P.w=Math.min(C,P.w+dt*16*Math.sqrt(P.m));if(Math.random()<dt*5)floats.push({x:P.x+(Math.random()-.5)*Rd,y:P.y+(Math.random()-.5)*Rd*.6,t:1.2,vap:1});
+    bsOnce("agua",()=>bsTxt(P.x,P.y-A-50,"un depósito de agua: ¡a beber!",0,2.4))}
+  // jeeps, avión raro y hangares
+  for(const j of BS.jp){j.v=lerp(j.v,ap?0:BS.al?150:70,Math.min(1,dt));j.s+=j.v*dt}
+  const pl=BS.pl;
+  if(pl.st==="in"){pl.t-=dt;if(pl.t<=0&&dB<4000){pl.st="abre";pl.t=3}}
+  else if(pl.st==="abre"){pl.t-=dt;if(pl.t<=0){pl.st="sale";pl.pts=BS_SALE;pl.i=0;pl.v=0}}
+  else if(pl.st==="sale"){if(bsRuta(pl,dt)){pl.st="fuera";pl.t=rnd(35,60)}if(pl.i===3&&bsCada("despega",30)&&dist(pl.x,pl.y,P.x,P.y)<1500)noiseShot(3,"lowpass",900,200,.18,AU.sfx)}
+  else if(pl.st==="fuera"){pl.t-=dt;if(pl.t<=0){pl.st="vuelve";pl.x=14800;pl.y=12505;pl.alt=380;pl.a=0;pl.v=420;pl.pts=BS_VUELVE;pl.i=0}}
+  else if(pl.st==="vuelve"){if(bsRuta(pl,dt)){pl.st="in";pl.t=rnd(50,80);pl.a=-Math.PI/2}}
+  BS.hgT-=dt;if(BS.hgT<=0){BS.hgT=rnd(30,50);BS.hgO[1+((Math.random()*2)|0)]=9}
+  for(let i=0;i<3;i++){BS.hgO[i]=Math.max(0,BS.hgO[i]-dt);const op=i===0?(pl.st==="abre"||pl.st==="sale"&&pl.i<2||pl.st==="vuelve"&&pl.i>=5):BS.hgO[i]>0;BS.dO[i]=clamp(BS.dO[i]+(op?1:-1)*dt*.7,0,1)}
+  // frase del guardia de la puerta
+  if(st&&dist(P.x,P.y,BX.gate.x,BX.gate.y)<450&&bsCada("guardia",60))bsTxt(BX.gate.x+45,BX.gate.y-140,dark>.5?"¿Quién anda ahí? …Nada, una nube.":"¡Alto! Aquí no hay nada… ¡circule!",0,3);
+  if(!st)return;
+  // la trampilla: con corriente no se abre; en un apagón, quédate encima
+  const dH=dist(P.x,P.y,H.x,H.y);
+  if(st.paso===1){if(dH<Rd*.6+70){if(ap){BS.hT+=dt;if(BS.hT>1.2)bsAbre()}else{BS.hT=0;
+        bsOnce("tramp",()=>toast(BNAME,"Una trampilla con cierre eléctrico","Desde dentro llega un «pip, pip». Sin corriente, el cierre se soltaría: deja la base a oscuras con un rayo al radar o lloviendo sobre el generador."));
+        if(bsCada("tramp",12))bsTxt(H.x,H.y-90,"cerrada: hace falta un apagón",1,2.2);if(bsCada("trpip",3))bsPip()}}else BS.hT=0}
+  // el platillo: dormido, se carga; despierto, te sigue; fuera de la valla, el final
+  const U=BS.ufo;BS.beam=0;
+  if(U&&st.paso===2){const en=st.en||0;U.x=H.x;U.y=H.y;U.alt=lerp(U.alt,60+50*en/100+6*Math.sin(time*2),Math.min(1,dt*2));U.rot+=dt*(.3+en/40);BS.ufoSp.x=U.x;BS.ufoSp.y=U.y;
+    const dU=dist(P.x,P.y,U.x,U.y);
+    if(dU<Rd*.8+60){if(P.w>C*.02){BS.beam=1;P.w-=C*.045*dt;bsCarga(5.5*dt);BS.humT-=dt;if(BS.humT<=0){BS.humT=.5;tone("sine",160+en*3,190+en*3,.45,.03,AU.sfx)}
+        bsOnce("abduce",()=>bsTxt(P.x,P.y-A-50,"¡te está abduciendo el agua!",0,2.6))}
+      else if(bsCada("seca",8))bsTxt(P.x,P.y-A-50,"sin agua: hay un depósito junto a los barracones",1,3)}
+    if(P.rain&&dU<Rd)bsCarga(8*dt);
+    if(dU<900&&bsCada("upip",6)){bsPip();bsTxt(U.x,U.y-U.alt-46,["pip…","pip, pip","¿pip?"][(Math.random()*3)|0],0,1.6)}}
+  else if(BS.ufoSp)BS.ufoSp.x=-1e6;
+  if(U&&BS.esc){U.rot+=dt*4;const a=time*.9,tx=P.x+Math.cos(a)*(Rd+80),ty=P.y+Math.sin(a)*(Rd+80)*.5,d=dist(U.x,U.y,tx,ty),s=Math.min(d,(d>400?420:230)*dt);
+    if(d>0){U.x+=(tx-U.x)/d*s;U.y+=(ty-U.y)/d*s}U.alt=lerp(U.alt,A+40,Math.min(1,dt));
+    if(dist(U.x,U.y,P.x,P.y)>2600){BS.esc=0;st.paso=2;U.x=H.x;U.y=H.y;U.alt=60;bsFin(null)}
+    else if(bsRectD(U.x,U.y)>650&&dB>450)bsFinal()}
+  const F=BS.fin;
+  if(F&&U){F.t+=dt;const t=F.t;
+    if(t<2)U.alt=lerp(U.alt,230,Math.min(1,dt*1.5));U.rot+=dt*(t<5?3:10);
+    if(t>2&&t<4.6){F.cz=Math.min(U.alt-20,F.cz+dt*110);if(!F.said){F.said=1;bsTxt(F.cx,F.cy-60,"se lleva un cactus de recuerdo",0,3.2)}}
+    if(t>4.6&&!F.p){F.p=1;BS.pip={x:U.x,y:U.y-U.alt,a:0,m:null,t:2,bt:20};bsPip();bsTxt(U.x,U.y-U.alt-60,"¡pip!",0,2)}
+    if(BS.pip&&t>4.6&&t<7){const p=BS.pip;p.x=lerp(p.x,P.x+60,dt*1.5);p.y=lerp(p.y,P.y-A-30,dt*1.5)}
+    if(t>6.5){if(!F.m){F.m=1;whoosh();flash=Math.max(flash,.25)}U.alt+=dt*(400+(t-6.5)*2400)}
+    if(t>8.2){BS.fin=null;BS.ufo=null;bsPremio()}}}
+
+function regBaseDraw(vis){const B=REG.base;
+  if(BS.vu&&vis(BS.vu.x,BS.vu.y,200)&&dark<.6)bsAvion(BS.vu.x+BS.vu.alt*.3,BS.vu.y+BS.vu.alt*.35,BS.vu.a,"rgba(6,12,16,.22)",1);
+  if(!vis(B.x+B.w/2,B.y+B.h/2,1900))return;
+  const st=stB(),c="rgba(6,12,16,.25)";
+  // radar girando
+  {const R=REG.radar;ctx.save();ctx.translate(R.x,R.y);ctx.fillStyle=c;ctx.save();ctx.translate(22,28);ctx.rotate(BS.ra);ctx.beginPath();ctx.ellipse(22,0,16,74,0,0,TAU);ctx.fill();ctx.restore();
+    ctx.fillStyle="#4a4842";ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.fill();ctx.rotate(BS.ra);ctx.fillStyle="#c9ccc6";ctx.beginPath();ctx.ellipse(22,0,16,74,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#9ea29c";ctx.beginPath();ctx.ellipse(26,0,9,60,0,0,TAU);ctx.fill();ctx.strokeStyle="#5d6168";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(40,0);ctx.stroke();ctx.restore()}
+  // techos de los hangares que se abren: dentro, el avión raro, un globo sonda o cajas con interrogantes
+  REG.hangares.forEach((h,i)=>{const o=BS.dO[i];if(o<.02)return;const w=o*230,x=h[0]-w/2,y=h[1]-92;ctx.fillStyle="#1d2023";ctx.fillRect(x,y,w,184);
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,184);ctx.clip();
+    if(i===0){if(BS.pl.st==="in"||BS.pl.st==="abre")bsAvion(h[0],h[1],-Math.PI/2,"#2c3035",1)}
+    else if(i===1){ctx.fillStyle="#e8e4d8";ctx.beginPath();ctx.arc(h[0],h[1]-10,46,0,TAU);ctx.fill();ctx.fillStyle="#cfc8b6";ctx.beginPath();ctx.arc(h[0]+10,h[1],30,0,TAU);ctx.fill();ctx.strokeStyle="#8a8680";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(h[0],h[1]+36);ctx.lineTo(h[0]+4,h[1]+80);ctx.stroke()}
+    else{ctx.font="800 22px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";for(let k=0;k<6;k++){const bx=h[0]-80+(k%3)*58,by=h[1]-40+Math.floor(k/3)*70;ctx.fillStyle="#8a6a4a";ctx.fillRect(bx-24,by-24,48,48);ctx.fillStyle="#e2a94b";ctx.fillText("?",bx,by+1)}}
+    ctx.restore();ctx.fillStyle="#8b9095";ctx.fillRect(x-14,y,14,184);ctx.fillRect(x+w,y,14,184)});
+  // trampilla del búnker
+  {const K=BX.bunk,open=st&&st.paso>=2;if(open){ctx.fillStyle="#121416";ctx.beginPath();ctx.arc(K.x,K.y,60,0,TAU);ctx.fill();ctx.fillStyle="#5f625f";ctx.fillRect(K.x-126,K.y-40,50,80);ctx.fillRect(K.x+76,K.y-40,50,80)}
+    else{ctx.fillStyle="#5f625f";ctx.beginPath();ctx.arc(K.x,K.y,60,0,TAU);ctx.fill();ctx.strokeStyle="#3f423f";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(K.x-60,K.y);ctx.lineTo(K.x+60,K.y);ctx.moveTo(K.x,K.y-60);ctx.lineTo(K.x,K.y+60);ctx.stroke();
+      ctx.fillStyle="#4a4842";ctx.beginPath();ctx.arc(K.x,K.y,16,0,TAU);ctx.fill();ctx.fillStyle=BS.ap>0?"#6fae7a":"#c9634f";ctx.beginPath();ctx.arc(K.x,K.y,8,0,TAU);ctx.fill()}}
+  // restos de drones fritos
+  for(const w of BS.wr){ctx.globalAlpha=Math.min(1,w.t/3);ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.fillStyle="#2a2623";ctx.fillRect(-9,-9,18,18);ctx.strokeStyle="#4a4842";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-16,-14);ctx.lineTo(14,16);ctx.moveTo(-12,15);ctx.lineTo(16,-12);ctx.stroke();ctx.restore()}ctx.globalAlpha=1;
+  // jeeps
+  for(const j of BS.jp){const [x,y,a]=bsRoad(j.s);if(!vis(x,y,40))continue;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=c;ctx.fillRect(-11,-5,26,16);ctx.fillStyle="#4f4e33";ctx.fillRect(-14,-8,28,16);ctx.fillStyle="#6b6a45";ctx.fillRect(-6,-6,12,12);ctx.fillStyle="#2a2623";ctx.fillRect(7,-6,4,12);ctx.restore()}
+  // sombras de lo que vuela y el avión cuando rueda por el suelo
+  const pl=BS.pl;if(pl.st!=="in"&&pl.st!=="abre"&&pl.st!=="fuera"){if(dark<.7)bsAvion(pl.x+6+pl.alt*.3,pl.y+8+pl.alt*.35,pl.a,"rgba(6,12,16,.25)",1+pl.alt/900);if(pl.alt<50)bsAvion(pl.x,pl.y-pl.alt,pl.a,"#2c3035",1+pl.alt/900)}
+  if(dark<.7){ctx.fillStyle=c;for(const d of BS.dr)if(d.z>2){ctx.beginPath();ctx.ellipse(d.gx+d.z*.2,d.gy+4,13,8,0,0,TAU);ctx.fill()}
+    const U=BS.ufo;if(U){ctx.beginPath();ctx.ellipse(U.x+U.alt*.15,U.y+6,44/(1+U.alt/900),16/(1+U.alt/900),0,0,TAU);ctx.fill()}}}
+function bsAvion(x,y,a,col,s){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);ctx.fillStyle=col;poly([[46,0],[-30,-52],[-18,-12],[-34,-8],[-34,8],[-18,12],[-30,52]]);ctx.fill();ctx.restore()}
+function bsDron(x,y,lit){ctx.strokeStyle="#2a2623";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-11,y-11);ctx.lineTo(x+11,y+11);ctx.moveTo(x-11,y+11);ctx.lineTo(x+11,y-11);ctx.stroke();
+  ctx.fillStyle="rgba(200,205,200,.55)";for(const [dx,dy] of [[-11,-11],[11,-11],[-11,11],[11,11]]){ctx.beginPath();ctx.arc(x+dx,y+dy,7,0,TAU);ctx.fill()}
+  ctx.fillStyle="#3d4246";ctx.fillRect(x-7,y-7,14,14);ctx.fillStyle=lit?"#d5562f":"#5d6168";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill()}
+function bsPlatillo(x,y,s,lit,dk,rot){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle=dk>.5?"#3a4148":"#6f7880";ctx.beginPath();ctx.ellipse(0,5,48,17,0,0,TAU);ctx.fill();ctx.fillStyle=dk>.5?"#58616a":"#aeb7bd";ctx.beginPath();ctx.ellipse(0,0,46,15,0,0,TAU);ctx.fill();
+  ctx.fillStyle=lit>.3?"#9fd0d8":"#55707a";ctx.beginPath();ctx.ellipse(0,-7,18,12,0,0,TAU);ctx.fill();ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.ellipse(-6,-11,7,4,-.3,0,TAU);ctx.fill();
+  const cols=["#e2a94b","#9fd0d8","#d5562f","#a9e0a0"];for(let i=0;i<10;i++){const a=rot+i*TAU/10;if(Math.sin(a)<-.1)continue;ctx.fillStyle=lit>.05?cols[(i+((time*5)|0))%4]:"#5d6168";ctx.beginPath();ctx.arc(Math.cos(a)*38,Math.sin(a)*10+3,3.4,0,TAU);ctx.fill()}
+  ctx.restore()}
+function regBaseCielo(vis){const B=REG.base,st=stB(),dk=dark;
+  // guías: el avión negro y la lucecita
+  const V=BS.vu;if(V&&vis(V.x,V.y-V.alt,200)){bsAvion(V.x,V.y-V.alt,V.a,"#22262a",1.3);if(dk>.2){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=Math.sin(time*6)>0?.8:.2;glow(GBR,V.x,V.y-V.alt,14);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
+  const L=BS.luz;if(L&&vis(L.x,L.y,120)){const f=clamp(L.f,0,1);ctx.globalCompositeOperation="lighter";ctx.globalAlpha=f*(.55+.35*Math.sin(time*9));glow(GBC,L.x,L.y,90);ctx.globalAlpha=f*.7;glow(Math.sin(time*5)>0?GBL:GBV,L.x,L.y,34);glow(GBS,L.x,L.y,14);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.globalAlpha=f;bsPlatillo(L.x,L.y,.3,1,dk,time*4);ctx.globalAlpha=1}
+  const p=BS.pip;if(p&&vis(p.x,p.y,60)){bsPlatillo(p.x,p.y,.26,1,dk,time*3);ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.25+.5*dk;glow(GBC,p.x,p.y,22);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
+  if(!BS.near||!vis(B.x+B.w/2,B.y+B.h/2,2200))return;
+  const ap=BS.ap>0,on=!ap&&(BS.flk<=0||Math.random()<.5);
+  // barrido del radar, recortado a la valla
+  if(st&&!ap){const R=REG.radar;ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();ctx.fillStyle=dk>.5?"#a6eab0":"#3f9a6c";
+    for(let k=0;k<4;k++){ctx.globalAlpha=(.12-.026*k)*(1-.4*dk);ctx.beginPath();ctx.moveTo(R.x,R.y);ctx.arc(R.x,R.y,3600,BS.ra-.13*(k+1),BS.ra-.13*k);ctx.closePath();ctx.fill()}
+    ctx.globalAlpha=.45;ctx.strokeStyle=dk>.5?"#a6eab0":"#3f9a6c";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(R.x,R.y);ctx.lineTo(R.x+Math.cos(BS.ra)*3600,R.y+Math.sin(BS.ra)*3600);ctx.stroke();ctx.restore();ctx.globalAlpha=1}
+  ctx.globalCompositeOperation="lighter";
+  // luces de la base (de noche): pista, ventanas, torre, antenas, puerta
+  if(dk>.05&&on){const R=REG.pista;ctx.globalAlpha=dk*.8;for(let x=R.x;x<=R.x+R.w;x+=120){glow(GBL,x,R.y-8,11);glow(GBL,x,R.y+R.h+8,11)}
+    ctx.globalAlpha=dk*.55;for(const [x,y] of BX.barr)for(let k=0;k<5;k++)glow(GBL,x+30+k*60,y+48,14);glow(GBL,BX.torre.x,BX.torre.y,60);glow(GBL,B.x+45,BX.gate.y-125,40);
+    for(const [x,y] of BX.tw){ctx.globalAlpha=dk*.5;glow(GBL,x,y,22)}}
+  if(on)BX.ant.forEach(([x,y],i)=>{if(Math.sin(time*2.4+i*1.3)>.3){ctx.globalAlpha=.35+.5*dk;glow(GBR,x,y,16)}});
+  // trampilla: de noche se escapa luz por las rendijas; abierta, brilla por dentro
+  {const K=BX.bunk;if(!st||st.paso<2){if(dk>.3){ctx.globalAlpha=dk*(.35+.25*Math.sin(time*3));ctx.strokeStyle="rgba(150,235,225,.8)";ctx.lineWidth=5;ctx.beginPath();ctx.arc(K.x,K.y,60,0,TAU);ctx.stroke();ctx.globalAlpha=dk*.3;glow(GBC,K.x,K.y,90)}}
+    else{ctx.globalAlpha=st.paso<5?.45:.15;glow(GBC,K.x,K.y,st.paso<5?110:70)}}
+  // focos de las torres
+  if(dk>.2&&!ap){const a=clamp((dk-.2)/.4,0,1)*(on?1:.2);for(const T of BS.tw){const dx=T.sx-T.x,dy=T.sy-T.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,R=125;
+      const ex=T.sx-dx/l*R*.55,ey=T.sy-dy/l*R*.55,lk=BS.al?.55:1;ctx.globalAlpha=a*.15;ctx.fillStyle="#fff0cc";ctx.beginPath();ctx.moveTo(T.x,T.y);ctx.lineTo(ex+nx*R*.8,ey+ny*R*.8);ctx.lineTo(ex-nx*R*.8,ey-ny*R*.8);ctx.closePath();ctx.fill();
+      ctx.globalAlpha=a*.5*lk;glow(GBS,T.sx,T.sy,R*1.4);ctx.globalAlpha=a*.22*lk;ctx.beginPath();ctx.ellipse(T.sx,T.sy,R,R*.8,0,0,TAU);ctx.fill();ctx.globalAlpha=a*.9;glow(GBS,T.x,T.y,18)}}
+  // jeeps: faros de noche y luz naranja con la alarma
+  for(const j of BS.jp){const [x,y,an]=bsRoad(j.s);if(!vis(x,y,120))continue;if(dk>.3){ctx.globalAlpha=dk*.45;glow(GBS,x+Math.cos(an)*60,y+Math.sin(an)*60,46)}if(BS.al&&Math.sin(time*10)>0){ctx.globalAlpha=.8;glow(GBL,x,y,18)}}
+  // alarma: balizas rojas en las torres
+  if(BS.al)BX.tw.forEach(([x,y],i)=>{ctx.globalAlpha=.4+.4*Math.sin(time*8+i);glow(GBR,x,y,60)});
+  ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  // el avión raro en el aire
+  const pl=BS.pl;if((pl.st==="sale"||pl.st==="vuelve")&&pl.alt>=50&&vis(pl.x,pl.y-pl.alt,200)){bsAvion(pl.x,pl.y-pl.alt,pl.a,"#22262a",1+pl.alt/900);
+    if(dk>.2){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=Math.sin(time*6)>0?.8:.15;glow(GBR,pl.x,pl.y-pl.alt,14);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
+  // drones
+  for(const d of BS.dr){const x=d.gx,y=d.gy-d.z;if(!vis(x,y,40))continue;if(d.st==="cae"){ctx.save();ctx.translate(x,y);ctx.rotate(d.ph);bsDron(0,0,0);ctx.restore()}else bsDron(x,y,Math.sin(time*8+d.ph)>0);
+    if(dk>.2&&d.st!=="cae"){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.7;glow(GBR,x,y,12);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
+  // el platillo: rayo tractor, anillo de energía y el cactus del final
+  const U=BS.ufo;if(U&&vis(U.x,U.y-U.alt,400)){const en=st?(st.paso===2?(st.en||0)/100:1):1,y=U.y-U.alt,s=1.5/(1+Math.max(0,U.alt-300)/250);
+    if(BS.beam||BS.fin&&BS.fin.t>2&&BS.fin.t<4.6){const bx=BS.fin?BS.fin.cx:P.x,by=BS.fin?BS.fin.cy:P.y-alt();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.18+.06*Math.sin(time*12);ctx.fillStyle="#9fe8e0";
+      ctx.beginPath();ctx.moveTo(U.x-30,y+12);ctx.lineTo(U.x+30,y+12);ctx.lineTo(bx+60,by);ctx.lineTo(bx-60,by);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
+    if(BS.fin&&BS.fin.cz>0){const F=BS.fin;regCactus(ctx,[F.cx+(U.x-F.cx)*F.cz/U.alt,F.cy-F.cz,8,.4])}
+    ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.25+.5*en;glow(GBC,U.x,y,70*s);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+    bsPlatillo(U.x,y,s,en,dk,U.rot);
+    if(st&&st.paso===2){ctx.lineWidth=5;ctx.strokeStyle="rgba(20,24,28,.5)";ctx.beginPath();ctx.arc(U.x,y,86,0,TAU);ctx.stroke();ctx.strokeStyle="#e2a94b";ctx.beginPath();ctx.arc(U.x,y,86,-Math.PI/2,-Math.PI/2+TAU*en);ctx.stroke()}
+    if(BS.fin){const t=BS.fin.t;ctx.globalCompositeOperation="lighter";for(let k=0;k<3;k++){const q=((t*.7+k/3)%1);ctx.globalAlpha=(1-q)*.35;ctx.strokeStyle=["#e2a94b","#9fd0d8","#a9e0a0"][k];ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(U.x,y,60+q*260,(60+q*260)*.45,0,0,TAU);ctx.stroke()}
+      ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
+  // sospecha: «?» sobre la nube, «!» con la alarma
+  if(st&&(BS.sus>.05||BS.al&&BS.alT<2.5)){const A=alt(),r=rad();ctx.font="800 "+Math.round(30/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.globalAlpha=BS.al?1:clamp(BS.sus*1.6,.25,1);
+    ctx.fillStyle=BS.al?"#ff8a6a":"#e2a94b";ctx.fillText(BS.al?"!":"?",P.x,P.y-A-r*.85-14);ctx.globalAlpha=1}
+  // alarma: la pantalla late en rojo
+  if(BS.al&&bsRectD(P.x,P.y)<1400){ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);const gr=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.35,vw/2,vh/2,Math.max(vw,vh)*.75);
+    gr.addColorStop(0,"rgba(200,60,40,0)");gr.addColorStop(1,"rgba(200,60,40,"+((cfg.calm?.08:.18)+(cfg.calm?0:.08*Math.sin(time*6)))+")");ctx.fillStyle=gr;ctx.fillRect(0,0,vw,vh);ctx.restore()}}
+
+window.__regBase=BS; // solo para pruebas, como window.__reg
+// logros (ACH, RL_LIST y RL_HINT se leen más abajo) y el nombre de la base en partidas ya guardadas
+queueMicrotask(()=>{
+  ACH.push(["b_sigilo","Aquí no ha pasado nada","Abre la trampilla del búnker de la base del desierto sin que salte la alarma."],
+    ["b_drones","Cazadrones","Fríe 3 drones de la base con rayos o granizo."],
+    ["b_ovni","Encuentro en la tercera nube","Ayuda al platillo de la base a volver a casa."]);
+  RL_LIST.viajes.push("b_sigilo","?b_ovni");RL_LIST.tormenta.push("b_drones");
+  RL_HINT.b_ovni="De noche, en el desierto, hay luces que no son estrellas.";
+  queueMicrotask(()=>{if(stG().base)ZNAME.base=BNAME})});
 
 // ----- Mar abierto y archipiélago -----
 function regIslaForma(g,I,sc,col){g.fillStyle=col;g.beginPath();for(let i=0;i<=56;i++){const a=i/56*TAU,r=I.R(a)*sc;g.lineTo(I.x+Math.cos(a)*r,I.y+Math.sin(a)*r)}g.closePath();g.fill()}
