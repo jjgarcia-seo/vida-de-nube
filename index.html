@@ -692,11 +692,22 @@ function paint(g,b,noIsl){
   urbPaint(g,b);
 }
 const CH=1040,chunks=new Map();let frameN=0,genBudget=14;
+/* Caché de trozos de suelo.
+   En el móvil (sobre todo iPhone/Safari) la memoria de los lienzos es limitada y no se libera al tirar un lienzo:
+   al ir y venir por el mapa grande se agotaba y los trozos nuevos salían en blanco o de un solo color.
+   Ahora los lienzos se reutilizan (CHPOOL), los que sobran se vacían (ancho 0), el tope depende del aparato,
+   nunca se tira un trozo que se ha dibujado en este fotograma y pintar trozos tiene un límite de tiempo por fotograma. */
+const CHPOOL=[];let chF=1,chVis=0,genT=0,chMiss=0,genLim=9;
+const chCap=()=>Math.max(COARSE?26:52,chVis+6);
+function chFree(c){if(!c||!c.cvs)return;if(CHPOOL.length<6)CHPOOL.push(c.cvs);else{c.cvs.width=0;c.cvs.height=0}c.cvs=null}
+function chEvict(n){while(chunks.size>n){let ok=null,ou=1e12;for(const [kk,v] of chunks)if(v.u<chF&&v.u<ou){ou=v.u;ok=kk}if(ok===null)break;chFree(chunks.get(ok));chunks.delete(ok)}}
 function getChunk(cx,cy){const k=cx+","+cy;let c=chunks.get(k);
-  if(!c){if(genBudget<=0)return null;genBudget--;const cvs=document.createElement("canvas");cvs.width=cvs.height=CH*S;const g=cvs.getContext("2d");
-    g.scale(S,S);g.translate(-cx*CH,-cy*CH);paint(g,[cx*CH,cy*CH,cx*CH+CH,cy*CH+CH]);c={cvs,u:frameN};chunks.set(k,c);
-    if(chunks.size>44){let ok=null,ou=1e12;for(const [kk,v] of chunks)if(v.u<ou){ou=v.u;ok=kk}chunks.delete(ok)}}
-  c.u=frameN;return c}
+  if(!c){if(genBudget<=0||(genBudget<3&&genT&&performance.now()-genT>genLim))return null;genBudget--;
+    chEvict(chCap()-1);
+    const cvs=CHPOOL.pop()||document.createElement("canvas");cvs.width=cvs.height=CH*S;const g=cvs.getContext("2d");
+    if(!g){chEvict(Math.max(8,chunks.size>>1));return null} // sin memoria para lienzos: libera la mitad y lo intenta en otro fotograma
+    g.setTransform(S,0,0,S,-cx*CH*S,-cy*CH*S);paint(g,[cx*CH,cy*CH,cx*CH+CH,cy*CH+CH]);c={cvs,u:chF};chunks.set(k,c)}
+  c.u=chF;return c}
 
 /* ---------- Entidades ---------- */
 const trees=[],houses=[],blds=[],peaks=[],people=[],kids=[],dogs=[],cows=[],sheep=[],deer=[],ducks=[],fields=[],clouds=[],cars=[],boats=[],moored=[],gulls=[],flocks=[],flies=[],oro=[];
@@ -6243,13 +6254,13 @@ function boat(b,sail){ctx.save();ctx.translate(b.x,b.y+Math.sin(time*1.5+b.x)*2)
   ctx.restore()}
 let rotA=0;
 function draw(dt){
-  genBudget=3;rotA+=dt*WSP*.045;
+  genLim=chMiss>3?30:9;genBudget=chMiss>3?8:3;genT=performance.now();chF++;chVis=0;chMiss=0; // si falta mucho suelo (al empezar o tras un viaje largo), pinta más de golperotA+=dt*WSP*.045;
   const zz=zoom*(1+.035*Math.sin(FEEL.punch*Math.PI)),vwW=vw/zz,vhW=vh/zz,x0=cam.x-vwW/2+FEEL.ox/zz,y0=cam.y-vhW/2+FEEL.oy/zz,k=dpr*zz;
   ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.fillStyle="#1b3d4b";ctx.fillRect(0,0,cv.width,cv.height);
   for(let cx=Math.max(0,Math.floor(x0/CH));cx<=Math.min(Math.ceil(W/CH)-1,Math.floor((x0+vwW)/CH));cx++)
     for(let cy=Math.max(0,Math.floor(y0/CH));cy<=Math.min(Math.ceil(H/CH)-1,Math.floor((y0+vhW)/CH));cy++){
-      const a=Math.round((cx*CH-x0)*k),b=Math.round((cy*CH-y0)*k),a2=Math.round(((cx+1)*CH-x0)*k),b2=Math.round(((cy+1)*CH-y0)*k),c=getChunk(cx,cy);
-      if(c)ctx.drawImage(c.cvs,a,b,a2-a,b2-b);else{ctx.fillStyle=regFondo(cx,cy);ctx.fillRect(a,b,a2-a,b2-b)}}
+      chVis++;const a=Math.round((cx*CH-x0)*k),b=Math.round((cy*CH-y0)*k),a2=Math.round(((cx+1)*CH-x0)*k),b2=Math.round(((cy+1)*CH-y0)*k),c=getChunk(cx,cy);
+      if(c)ctx.drawImage(c.cvs,a,b,a2-a,b2-b);else{chMiss++;ctx.fillStyle=regFondo(cx,cy);ctx.fillRect(a,b,a2-a,b2-b)}}
   ctx.setTransform(k,0,0,k,-x0*k,-y0*k);
   const vis=(x,y,m)=>x>x0-m&&x<x0+vwW+m&&y>y0-m&&y<y0+vhW+m;
   // destellos de agua
@@ -6915,10 +6926,10 @@ function natSpecies(t){if(t.sp!==undefined)return t.sp;const h=natHash(t.x|0,t.y
 // reflejos del cielo, destellos, olas en la costa, orilla del lago y corriente de los ríos
 function natEstacion(vis){const N=natGet();let n=0; // repinta poco a poco los trozos pintados con otra estación
   for(const [k,c] of chunks){if(N.cs.get(k)===season)continue;const [cx,cy]=k.split(",").map(Number);
-    if(!vis(cx*CH+CH/2,cy*CH+CH/2,CH*.5+60)){chunks.delete(k);N.cs.delete(k);continue}
+    if(!vis(cx*CH+CH/2,cy*CH+CH/2,CH*.5+60)){chFree(c);chunks.delete(k);N.cs.delete(k);continue}
     if(n++>=2)continue;const g=c.cvs.getContext("2d");g.setTransform(S,0,0,S,-cx*CH*S,-cy*CH*S);paint(g,[cx*CH,cy*CH,cx*CH+CH,cy*CH+CH])}}
 // en los fotogramas en que no se ha pintado ningún trozo, pinta por adelantado uno de los de alrededor de la vista
-function natPrecarga(x0,y0,w,h){const N=natGet();if(genBudget<3||chunks.size>=40||(N.pf=(N.pf+1)|0)%3)return;
+function natPrecarga(x0,y0,w,h){const N=natGet();if(genBudget<3||chunks.size>=chCap()-2||(N.pf=(N.pf+1)|0)%3)return;
   const c0=Math.max(0,Math.floor(x0/CH)-1),c1=Math.min(Math.ceil(W/CH)-1,Math.floor((x0+w)/CH)+1),r0=Math.max(0,Math.floor(y0/CH)-1),r1=Math.min(Math.ceil(H/CH)-1,Math.floor((y0+h)/CH)+1),mx=(x0+w/2)/CH-.5,my=(y0+h/2)/CH-.5;
   let best=null,bd=1e9;for(let cx=c0;cx<=c1;cx++)for(let cy=r0;cy<=r1;cy++){if(chunks.has(cx+","+cy))continue;const d=(cx-mx)**2+(cy-my)**2;if(d<bd){bd=d;best=[cx,cy]}}
   if(best)getChunk(best[0],best[1])}
