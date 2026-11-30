@@ -18,9 +18,18 @@ Lee este archivo antes de tocar código.
 
 Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 
-- **Geografía**: tamaño del mundo (`W`, `H`), zonas (`zoneAt`), lago, ríos, costa, ciudad, isla.
+- **Geografía**: tamaño del mundo (`W`×`H` = 20800×15200; el valle de siempre es `W0`×`H0` = 10400×7600, en el
+  noroeste), zonas (`zoneAt`), lago, ríos, ciudad, isla y costa: `coastY` (norte), curva `CO`, `coastX` (este),
+  `seaD(x,y)` (distancia a la orilla, positiva en el mar), `nearSea` y `coastPts` (puntos de la orilla a la vista).
 - **Suelo por trozos**: el suelo se pinta en trozos de 1040 px y se guarda en caché.
 - **Entidades**: árboles, casas, gente, animales, coches, barcos, pájaros.
+- **Mundo grande** (`REG`, `reg*`, estado `save.reg`): las regiones nuevas alrededor del valle viejo (alta montaña,
+  zona industrial, valle del deshielo, desierto, base secreta, mar abierto y archipiélago). El comentario de la sección
+  tiene el mapa con coordenadas. Cada región tiene sus ganchos con nombre fijo, una línea por región en cada sitio:
+  `regXPaint(g,b)` en `paint()`, `regXUpdate(dt,z,Rd,A,C)` en `update()`, `regXDraw(vis)` y `regXCielo(vis)` en `draw()`
+  (X = Nieve, Valle, Industria, Desierto, Base, Mar). Para trabajar en una región, toca solo sus funciones.
+  Nubes, vapor y rivales nacen en una caja del tamaño del valle viejo alrededor de la nube, así la densidad no cambia.
+  El minimapa (248×182) enseña el mundo entero o, tocándolo o con M, la vista cercana a la escala de siempre.
 - **Logros**: lista `ACH` (`[id, título, descripción]`) y `unlock(id)`.
 - **Estado**: objeto `P` (la nube del jugador) y `save` (partida guardada).
 - **Ajustes**, **Sensación** (temblor, pausa de impacto) y **Sonido** (todo sintetizado).
@@ -28,6 +37,25 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 - **Estaciones**, **Formas de nube** (`FM` = efectos, `FORMS` = textos, `FST` = barras).
 - **Peligros**: nubes rivales, avioneta siembranubes, cañones (`world2`).
 - **Misiones y contadores**: capítulos `MIS`, contadores `cnt(k)` y logros por niveles `TIERS`.
+- **Lugares y secretos** (`mundo*`, estado `save.mundo`): embalse, aeródromo, feria, playa, viñedo,
+  valle escondido, gotas doradas y eventos con horario.
+- **Habilidades y jefes** (`mec*`, estado `save.mec`): granizo, niebla densa, nevada y las 4 jefas.
+- **Historia y peticiones** (`historia*`, `PET`, `MIS_WHERE`, estado `save.hist`): vieja nube,
+  flecha de objetivo y favores de los vecinos.
+- **Animación** (`AN`, `anim*`, `draw*` auxiliares): nube viva, lluvia, gente, árboles y cielo.
+- **Jugabilidad** (`jug*`, estado `save.jug`): consejos de los primeros minutos y menú de pausa.
+- **Ritmo de logros** (`rl*`, estado `save.rl`): pequeños momentos, logros compuestos, con niveles y
+  secretos, y avisos agrupados (como mucho uno cada 50 s). Para logros nuevos, revisa esta sección.
+- **Diversión** (`fun*`, estado `save.fun`): corrientes de viento, sucesos, rachas, maniobras,
+  tormenta desatada y el director de ritmo.
+- **Ciudad y pueblo** (`URB`, `urb*`): edificios, calles, tráfico, pueblo y puerto. Lo fijo se pinta
+  en el suelo cacheado.
+- **Naturaleza** (`nat*`): terreno por estaciones, agua, bosques, montañas y campos.
+- **Pantalla limpia** (`#btnObj`, `#objPanel`, `cfg.edgeAll`): misiones, peticiones y forma en el
+  panel Objetivos; en el mapa solo la flecha de la misión. No añadas paneles fijos al HUD: usa este panel.
+
+Cada módulo guarda su estado con una función `stX()` que crea su objeto en `save` si falta, así
+no hace falta tocar `fresh()`. Los logros nuevos se añaden con `ACH.push(...)` dentro del módulo.
 - **update(dt)**: toda la simulación. **draw(dt)**: todo el dibujo.
 
 `window.__nube` expone el estado para pruebas (no lo uses dentro del juego).
@@ -40,7 +68,9 @@ npm test
 ```
 
 `npm test` abre el juego en un Chromium sin ventana, simula un rato de partida y falla si hay
-errores de JavaScript. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
+errores de JavaScript. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
+capítulos, logros por minuto, huecos sin nada que hacer); úsalo al tocar números de equilibrio. El bot no sale del
+valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
 ## Guías disponibles
