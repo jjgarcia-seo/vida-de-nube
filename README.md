@@ -2,7 +2,8 @@
 
 Juego web tranquilo: eres una nube pequeña sobre un valle enorme. Bebes del lago, comes otras
 nubes para crecer, llueves sobre campos y ciudades, lanzas rayos y tornados, y vives las cuatro
-estaciones. Puedes ser una nube buena o una mala nube: el valle recuerda lo que haces.
+estaciones. Puedes ser una nube buena o una mala nube: el valle recuerda lo que haces. Cuando el
+valle se te queda pequeño, las corrientes de viento te llevan a un mundo cuatro veces mayor.
 
 Se juega en el navegador, en ordenador y en móvil, y se puede instalar en el móvil como una app.
 
@@ -20,7 +21,8 @@ Misiones, peticiones de los vecinos y forma de nube están en el botón **Objeti
 
 ## Qué hay en el juego
 
-- Historia en 5 capítulos contada por la vieja nube, con 35 misiones y una flecha que señala el objetivo.
+- Historia en 5 capítulos contada por la vieja nube, con 35 misiones y una flecha que señala el objetivo,
+  y un capítulo aparte, «El mundo grande», con 9 misiones que llevan a cada región.
 - Peticiones de los vecinos que puedes cumplir o fastidiar: el valle recuerda si eres buena o mala nube.
 - Siete formas de nube con habilidades distintas, y habilidades que se aprenden al subir de nivel:
   rayo, tornado, ráfaga, granizo, niebla densa y nevada.
@@ -28,10 +30,24 @@ Misiones, peticiones de los vecinos y forma de nube están en el botón **Objeti
 - Nubes rivales, avioneta siembranubes y cañones antinube si te ganas mala fama.
 - Un valle con ciudad, pueblo, granja, bosque, montañas, puerto, isla secreta, embalse, aeródromo,
   feria, playa, viñedo y un valle escondido; 20 gotas doradas y eventos con horario.
+- El mundo grande alrededor del valle:
+  - **Alta montaña**: estación de esquí, aludes, pueblo de montaña, lago helado con agujeros de pesca
+    (agua para beber), glaciar y cordadas que se pierden.
+  - **Zona industrial**: la gran fábrica, central térmica, puerto con grúas y tren; humo que llena
+    pero ensucia, incendios, boina de humo y apagones.
+  - **Valle del Deshielo**: bosque, lago, castores y osos, regado por el agua del glaciar.
+  - **Desierto**: Arenales y su pozo, oasis que crece, huerto solar, riadas en el cañón y tormentas de arena.
+  - **Base secreta** en mitad del desierto (de noche, sigue las luces).
+  - **Mar abierto y archipiélago**: Isla Grande, volcán que entra en erupción, faro, Isla Privada,
+    regata, ballenas y, si eres enorme, ciclogénesis explosiva.
+- Puertas de viento: corrientes largas que salen del valle hacia cada región y que unen los sitios
+  de cada una (con vapor, nubecillas y algún encuentro por el camino).
+- Los sucesos grandes se ven de lejos: humo o luz en el horizonte, un punto que palpita en el
+  minimapa y un aviso discreto cuando empiezan en otra región.
 - Corrientes de viento que se surfean, sucesos cerca de ti que caducan, rachas y tormenta desatada.
 - Ciudad con edificios con volumen, semáforos y tráfico; pueblo, puerto y naturaleza que cambian
   con las estaciones.
-- Día y noche, cuatro estaciones y 111 logros (con medallas, compuestos y secretos) que salen con
+- Día y noche, cuatro estaciones y 130 logros (con medallas, compuestos y secretos) que salen con
   calma, más un cuaderno de pequeños momentos.
 
 ## Publicarlo en GitHub Pages
@@ -62,6 +78,7 @@ La partida se guarda en el navegador de cada jugador (`localStorage`).
 | `manifest.webmanifest`, `sw.js`, `icons/` | Que se pueda instalar en el móvil y jugar sin conexión |
 | `tests/smoke.js` | Prueba automática: `npm install` y luego `npm test` |
 | `tests/bot.js` | Bot que juega solo y mide el ritmo: `npm run bot` |
+| `tests/viajes.js` | Mide cuánto se tarda del valle a los sitios del mundo grande: `node tests/viajes.js` |
 | `CLAUDE.md` | Guía para agentes de IA que trabajen en el proyecto |
 | `.claude/skills/` | Guías de desarrollo de juegos que usan esos agentes |
 
@@ -69,7 +86,7 @@ La partida se guarda en el navegador de cada jugador (`localStorage`).
 
 - Misiones de capítulo para los lugares nuevos (embalse, feria, valle escondido…).
 - Las jefas en el minimapa.
-- Gente y animales algo más grandes o con más detalle cuando la cámara está lejos.
+- Animales algo más grandes o con más detalle cuando la cámara está lejos (la gente ya se agranda en el móvil).
 - Modo barrio: generar el mapa con datos reales de OpenStreetMap (parques, colegios, calles).
 
 ## Derechos de autor

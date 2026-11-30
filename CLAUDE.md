@@ -30,6 +30,18 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   (X = Nieve, Valle, Industria, Desierto, Base, Mar). Para trabajar en una región, toca solo sus funciones.
   Nubes, vapor y rivales nacen en una caja del tamaño del valle viejo alrededor de la nube, así la densidad no cambia.
   El minimapa (248×182) enseña el mundo entero o, tocándolo o con M, la vista cercana a la escala de siempre.
+- **Mapa conectado** (`vj*`, `VJ`, estado `save.vj` con `stVj()`; va justo antes de "Acciones"): lo que une las regiones.
+  Puertas de viento y rutas nuevas en `REG.rutas` (5.º valor de opciones: `p:1` puerta que solo sale con el mundo grande
+  abierto, `vjAbierto()` = capítulo 2 o nivel 6; `r` radio; `a`/`b` nombres de los extremos). Las corrientes largas van
+  más rápido (B 440) y solo te llevan si no tiras hacia otro lado. Encuentros de viaje (globo, bandada, nube viajera).
+  Sucesos grandes `VJE` (volcán, fábrica, cordada, alarma, arena, riada, ciclogénesis): columna/penacho en el cielo,
+  sombra en el suelo, resplandor en el borde, punto que palpita en el minimapa, un aviso al empezar en otra región y
+  UNA flecha al más cercano (todas con `cfg.edgeAll`); `vjDirector` enciende de vez en cuando uno en otra región.
+  Agua en la nieve (`VJ_HOYO`, cascada, glaciar). Capítulo aparte `VJM` «El mundo grande» en el panel Objetivos
+  (`#objMun`, se puede "seguir" una misión con la flecha dorada; envuelve `hMisCalc` y `buildMisAll`), tarjetas
+  `w_ini`/`w_fin` de la vieja nube (en `stH().seen`), pistas `VJP` y peticiones de vecinos en las regiones (`PET` con
+  `reg:1`, no cuentan para `h_todos`). Ganchos: `vjUpdate` en `update()`, `vjSuelo`/`vjCielo` en `draw()`, `vjMini` en
+  `drawMini()`. Para un suceso grande nuevo de una región, añade su entrada en `VJE` (`pos()` y, si quieres aviso, `av`).
 - **Logros**: lista `ACH` (`[id, título, descripción]`) y `unlock(id)`.
 - **Estado**: objeto `P` (la nube del jugador) y `save` (partida guardada).
 - **Ajustes**, **Sensación** (temblor, pausa de impacto) y **Sonido** (todo sintetizado).
@@ -48,6 +60,7 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   secretos, y avisos agrupados (como mucho uno cada 50 s). Para logros nuevos, revisa esta sección.
 - **Diversión** (`fun*`, estado `save.fun`): corrientes de viento, sucesos, rachas, maniobras,
   tormenta desatada y el director de ritmo.
+- **Gente en el móvil**: `person()` y los esquiadores se pintan más grandes con zoom bajo (`pSc()`).
 - **Ciudad y pueblo** (`URB`, `urb*`): edificios, calles, tráfico, pueblo y puerto. Lo fijo se pinta
   en el suelo cacheado.
 - **Naturaleza** (`nat*`): terreno por estaciones, agua, bosques, montañas y campos.
@@ -68,7 +81,8 @@ npm test
 ```
 
 `npm test` abre el juego en un Chromium sin ventana, simula un rato de partida y falla si hay
-errores de JavaScript. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
+errores de JavaScript. `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
+`VIAJE_HTML=otra/index.html` mide otra versión); úsalo al tocar rutas o corrientes. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
 capítulos, logros por minuto, huecos sin nada que hacer); úsalo al tocar números de equilibrio. El bot no sale del
 valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
