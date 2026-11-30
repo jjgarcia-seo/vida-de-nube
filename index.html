@@ -2196,13 +2196,153 @@ function regIndustriaCielo(vis){const S=stI(),off=REGI.off>0;
       for(const d of drops){if(d.snow||d.h<=0||d.h>A*.8||(n++&1))continue;ctx.moveTo(d.x-sl*d.h/60,d.y-d.h);ctx.lineTo(d.x-sl*(d.h-13)/60,d.y-d.h+13)}ctx.stroke()}
     ctx.globalAlpha=1}}
 
+/* ---------- Región: desierto ---------- */
+// Arenales (pueblo de adobe con su pozo), huerto solar, oasis que crece, desierto florido, riada en el cañón, tormenta
+// de arena, fulguritas, espejismos y la vida de alrededor (caravana, camiones, halcones, serpientes, remolinos).
+// Sitios: Arenales (13170,10090), huerto solar (15500–16600, 8300–8940), oasis (16300,10300), cañón (REG.canon, con el
+// badén de la carretera en ≈16010,12140), salar (13600,13100) y dunas de media luna (18700,9400). Nada dentro de la base.
+// Ciclo (5–10 min): bebe en el oasis → lleva lluvia a Arenales (el pozo se vacía en unos 5 min; desde seco hacen falta
+// dos viajes) → la arena florece donde llueves → riega la orilla del oasis para que crezca (3 niveles). Riesgos: si
+// llueves de más el adobe se deshace, la riada (11 s de lluvia sobre el cañón) arrastra los camiones del badén, tu
+// sombra quita luz a las placas (salvo en ola de calor, que se agradece) y la tormenta de arena frena, seca y ensucia
+// las placas (la lluvia las lava y, dentro de la tormenta, la calma con barro). Un rayo en la arena deja una fulgurita
+// y uno en la caseta del huerto solar, un apagón.
+// Logros: des_flor, des_barro (secreto) y el compuesto des_vida (pozo, oasis, placas, riada, vidrio y espejismo).
+// Calor justo: junto al oasis el aire húmedo te devuelve casi todo lo que te quita el sol, en el cañón hace fresco, de
+// noche no te secas y, con poca agua, una flecha junto a la nube señala el refugio más cercano.
+// Estado guardado en save.reg.desierto (stDes); lo demás (DES) vive solo mientras juegas. Generador propio (DR).
+const DR=mkrng(5150711),dr=(a,b)=>a+DR()*(b-a);
+REG.arenales={x:13170,y:10090,r:420}; // plaza y pozo del pueblo (REG.pueblo es el sitio reservado)
+REG.solarIn={x:15640,y:8370,w:920,h:520,rows:9,cols:10};REG.solarCasa={x:15520,y:8330,w:84,h:58};
+function stDes(){const g=stG();if(!g.desierto)g.desierto={pozo:.25,oasis:0,oasisP:0,fulg:[],llenos:0,riadas:0,seen:{}};return g.desierto}
+const DES={init:0,gente:[],tec:[],cam:[],trucks:[],swept:[],snakes:[],devils:[],hawks:[],fl:[],fa:0,cau:0,cauW:0,rd:null,ar:null,arT:110,arN:0,
+  mi:null,miT:30,warn:null,warnT:0,fiesta:0,sobra:0,sobraW:0,vr:0,vrK:0,shT:0,shOff:0,shK:0,prot:0,apagon:0,dirty0:0,sf:0,out:1,
+  calc:0,carShade:0,carCd:0,sound:0};
+// curvas: carretera (como se pinta) y cañón, con su longitud acumulada
+function desCurva(P){const c=natCurve(P,40),L=[0];for(let i=1;i<c.length;i++)L.push(L[i-1]+dist(c[i-1][0],c[i-1][1],c[i][0],c[i][1]));return{c,L,len:L[L.length-1]}}
+const DRC=desCurva(REG.carretera),DCC=desCurva(REG.canon);
+function desAt(K,s){const L=K.L,c=K.c;s=clamp(s,0,K.len);let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<=s)lo=m;else hi=m}
+  const f=(s-L[lo])/((L[hi]-L[lo])||1);return[lerp(c[lo][0],c[hi][0],f),lerp(c[lo][1],c[hi][1],f),Math.atan2(c[hi][1]-c[lo][1],c[hi][0]-c[lo][0])]}
+function desNear(K,x,y,x0,x1){let b=1e9,s=0;for(let i=0;i<K.c.length;i++){const p=K.c[i];if(x0!==undefined&&(p[0]<x0||p[0]>x1))continue;const d=(p[0]-x)**2+(p[1]-y)**2;if(d<b){b=d;s=K.L[i]}}return[s,Math.sqrt(b)]}
+// badén: donde la carretera baja al fondo del cañón
+const DFORD=(function(){let b=1e9,s=0;for(let i=0;i<DRC.c.length;i++){const p=DRC.c[i];if(p[0]<15000||p[0]>16700)continue;const d=polyD(p[0],p[1],DCC.c);if(d<b){b=d;s=DRC.L[i]}}
+  const q=desAt(DRC,s);return{s,x:q[0],y:q[1],a:q[2],sc:desNear(DCC,q[0],q[1])[0]}})();
+const DCAR=[[13470,10230],[14400,10260],[15050,10330],[15620,10430],[16020,10470],[16900,10050],[17700,9550],[18500,9100]],DCAR_STOP={0:25,4:35,7:20};
+const DCARS=desNear(DCC,DCAR[2][0],DCAR[2][1])[0];
+const DTR0=desNear(DRC,13000,7400)[0],DTR1=desNear(DRC,16300,12250)[0];
+// Arenales: casas de adobe, zoco, huertas, palmeras y corral (fijo, al suelo cacheado)
+const DV=(function(){const V=REG.arenales,road=(x,y)=>{let m=1e9;for(const p of DRC.c)if(Math.abs(p[0]-x)<300&&Math.abs(p[1]-y)<300)m=Math.min(m,dist(x,y,p[0],p[1]));return m};
+  const hu=[{x:V.x-380,y:V.y-90,w:96,h:62},{x:V.x-380,y:V.y-10,w:96,h:62},{x:V.x-280,y:V.y+70,w:86,h:58}];
+  const corral={x:V.x+330,y:V.y+150,r:52},zoco=[];for(let i=0;i<5;i++)zoco.push({x:V.x-92+i*40,y:V.y+96,c:["#b5583f","#d9a441","#5fb0c0","#7d8f5a","#a06a8c"][i]});
+  const H=[],busy=(x,y,r)=>road(x,y)<r+34||dist(x,y,V.x,V.y)<r+82||Math.abs(y-V.y-104)<r+14&&Math.abs(x-V.x)<130||dist(x,y,corral.x,corral.y)<r+corral.r+10||
+    hu.some(q=>x+r>q.x-10&&x-r<q.x+q.w+10&&y+r>q.y-10&&y-r<q.y+q.h+10)||H.some(h=>dist(x,y,h.x,h.y)<(r+h.r)*.86+6);
+  const WALL=["#c7926a","#b98058","#d3a57c","#ad7650","#c99b70","#be8a62"],RUG=["#b5583f","#3f5f78","#d9a441","#7d8f5a","#a06a8c"];
+  let k=0;while(H.length<40&&k++<6000){const a=DR()*TAU,d=dr(100,380)*(H.length<20?.8:1),x=V.x+Math.cos(a)*d,y=V.y+Math.sin(a)*d*.88,w=dr(46,80),h=dr(38,60),r=Math.hypot(w,h)/2;
+    if(busy(x,y,r))continue;H.push({x,y,w,h,r,rot:dr(-.14,.14)+(DR()<.3?Math.PI/2:0),c:WALL[(DR()*WALL.length)|0],hg:dr(9,15),pat:w>62&&h>48,tank:DR()<.3,rug:DR()<.4?RUG[(DR()*RUG.length)|0]:0,sd:DR(),lit:DR()<.55})}
+  const pal=[];k=0;while(pal.length<16*3&&k++<3000){const a=DR()*TAU,d=dr(60,430),x=V.x+Math.cos(a)*d,y=V.y+Math.sin(a)*d*.9;if(busy(x,y,12))continue;pal.push(x,y,dr(13,19))}
+  pal.push(V.x-58,V.y-36,16,V.x+60,V.y-44,15);
+  return{V,H,hu,zoco,corral,pal}})();
+// huerto solar: mesas de placas en filas (las placas, la caseta y la valla son fijas; el polvo y las luces se mueven)
+const DSO=(function(){const S=REG.solarIn,tw=(S.w-(S.cols-1)*8)/S.cols,pit=S.h/S.rows,T=[];for(let r=0;r<S.rows;r++)for(let c=0;c<S.cols;c++)T.push({x:S.x+c*(tw+8),y:S.y+r*pit,cx:S.x+c*(tw+8)+tw/2,cy:S.y+r*pit+15,d:.15+.35*DR()});
+  return{T,tw,th:30,camino:natCurve([[13090,8200],[14200,8120],[15000,8260],[15500,8450]],40)}})();
+// oasis: palmeras que salen al crecer (10 por nivel), sitio de las serpientes y de los halcones
+const DOP=(function(){const O=REG.oasis,a=[];for(let i=0;i<30;i++){const an=DR()*TAU,d=O.r*dr(1.75,2.55+.15*(i/10|0));a.push(O.x+Math.cos(an)*d,O.y+Math.sin(an)*d*.92,dr(14,20))}return a})();
+const DSN=(function(){const a=[];for(const m of REG.mesas.concat([[16300,10300,240],[13170,10090,300]]))for(let i=0;i<2;i++){const an=DR()*TAU,d=m[2]*dr(1.5,2);
+  const x=m[0]+Math.cos(an)*d,y=m[1]+Math.sin(an)*d;if(!inRect(x,y,{x:REG.base.x-100,y:REG.base.y-100,w:REG.base.w+200,h:REG.base.h+200}))a.push([x,y])}return a})();
+// noche: estrellas (y la Vía Láctea) en coordenadas de pantalla, de 0 a 1
+const DSTAR=(function(){const a=[];for(let i=0;i<380;i++)a.push([DR(),DR(),DR()<.07?2:DR()<.35?1.7:1.1,DR()*7]);
+  for(let i=0;i<420;i++){const t=DR(),o=(DR()+DR()+DR()-1.5)*.08;a.push([t+o*.6,.95-t*.9+o,.7,DR()*7,1])}return a})();
+// una nube de polvo ya montada (sombra, cuerpo y brillo) para pintar la tormenta con pocas imágenes
+const GSAND=(function(){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),L=[[120,76,40,.5,70,78,58],[186,128,76,.8,62,62,58],[240,214,170,.45,48,46,34]];
+  for(const [r,g,b,a,cx,cy,R] of L){const gr=x.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,"rgba("+r+","+g+","+b+","+a+")");gr.addColorStop(.4,"rgba("+r+","+g+","+b+","+(a*.45)+")");gr.addColorStop(1,"rgba("+r+","+g+","+b+",0)");x.fillStyle=gr;x.fillRect(0,0,128,128)}return c})();
+// avisos en el mundo (texto flotante sobre la nube o sobre un sitio)
+function desFloat(txt,bad,x,y){floats.push({x:x===undefined?P.x:x,y:(y===undefined?P.y-alt():y)-40,t:2.4,txt,bad:bad?1:0})}
+const desWD=(x,y)=>regWD(x,y)>.5;
+const desSand=(x,y)=>desWD(x,y)&&seaD(x,y)<-120&&!inRect(x,y,{x:REG.base.x-60,y:REG.base.y-60,w:REG.base.w+120,h:REG.base.h+120})&&!inEll(x,y,{x:REG.salar.x,y:REG.salar.y,rx:REG.salar.rx*1.02,ry:REG.salar.ry*1.02})&&
+  dist(x,y,REG.oasis.x,REG.oasis.y)>REG.oasis.r*1.05&&dist(x,y,REG.arenales.x,REG.arenales.y)>REG.arenales.r&&!inRect(x,y,{x:15480,y:8280,w:1140,h:680});
+const desWet=s=>{const R=DES.rd;return!!R&&s>=R.s0-40&&s<=R.f+20};
+queueMicrotask(()=>{
+  // tres logros: el florido (lluvia), la tormenta de barro (secreto) y uno compuesto con el ciclo entero del desierto
+  for(const a of [["des_flor","Desierto florido","Haz que florezcan 100 matas a la vez en el desierto (una riada en el cañón ayuda)."],
+    ["des_barro","Lluvia de barro","Calma una tormenta de arena lloviendo dentro de ella."]])if(!ACH.some(b=>b[0]===a[0]))ACH.push(a);
+  RL_COMP.des_vida=["Vida en el desierto","Llena el pozo de Arenales, haz crecer el oasis, lava las placas del huerto solar, provoca una riada en el cañón, funde la arena con un rayo y persigue un espejismo.",
+    [["des_pozo","el pozo"],["des_oasis","el oasis"],["des_placas","las placas"],["des_riada","una riada"],["des_vidrio","vidrio de rayo"],["des_espejismo","un espejismo"]]];
+  RL_LIST.lluvia.push("des_flor");RL_LIST.tormenta.push("?des_barro");RL_LIST.viajes.push("des_vida");
+  RL_HINT.des_barro="Cuando el desierto se levanta y lo tapa todo, quizá baste con un poco de agua.";
+  SPECIAL.push({x:REG.solarCasa.x+42,y:REG.solarCasa.y+29,hit(){DES.apagon=45;karma(-4);desFloat("¡apagón en el huerto solar!",1,REG.solarCasa.x+42,REG.solarCasa.y);for(const t of DES.tec)t.wait=0}});
+  const N=window.__nube;if(N)N.desierto={DES,DV,DSO,DFORD,DCC,stDes,desFlor}}); // para pruebas
+// ----- dibujo fijo -----
+function desCasa(g,h){const w=h.w,hh=h.h;g.save();g.translate(h.x,h.y);g.rotate(h.rot);
+  g.fillStyle=h.c;g.fillRect(-w/2,-hh/2,w,hh);g.fillStyle="rgba(90,55,25,.22)";g.fillRect(-w/2,hh/2-3,w,3);g.fillRect(w/2-3,-hh/2,3,hh);
+  g.strokeStyle=mix(h.c,"#f2e0bd",.38);g.lineWidth=3;g.strokeRect(-w/2+1.5,-hh/2+1.5,w-3,hh-3);
+  if(h.pat){g.fillStyle="#9c7650";g.fillRect(-w*.2,-hh*.2,w*.34,hh*.38);g.fillStyle="#4f7a4a";g.beginPath();g.arc(-w*.03,-hh*.01,6,0,TAU);g.fill();g.fillStyle="#6f9a5a";g.beginPath();g.arc(-w*.05,-hh*.04,3,0,TAU);g.fill()}
+  g.fillStyle="#6b4a30";g.fillRect(w/2-14,-hh/2+6,7,7);
+  if(h.tank){g.fillStyle="#d8d2c2";g.beginPath();g.arc(-w/2+10,hh/2-10,4.5,0,TAU);g.fill();g.strokeStyle="rgba(60,50,40,.4)";g.lineWidth=1;g.stroke()}
+  if(h.rug){g.fillStyle=h.rug;g.fillRect(-w/2+8,-hh/2+6,12,8);g.fillStyle="rgba(255,240,210,.5)";g.fillRect(-w/2+8,-hh/2+9,12,1.4)}
+  g.fillStyle="rgba(80,52,30,.8)";for(let x=-w/2+5;x<w/2-3;x+=8){g.beginPath();g.arc(x,-hh/2-1.2,1.3,0,TAU);g.fill()}
+  g.restore()}
+function desPaintPueblo(g,b){const D=DV,V=D.V;if(!natOv(b,V.x-520,V.y-500,V.x+520,V.y+520))return;
+  regBlob(g,V.x,V.y,440,400,7,"rgba(226,196,146,.38)");
+  // caminos de arena pisada
+  g.lineCap="round";const rp=desAt(DRC,desNear(DRC,V.x+300,V.y)[0]);
+  for(const [w,c] of [[16,"rgba(150,110,60,.18)"],[10,"rgba(236,214,170,.55)"]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(V.x,V.y);g.quadraticCurveTo(V.x+150,V.y+30,rp[0],rp[1]);
+    g.moveTo(V.x,V.y);g.quadraticCurveTo(V.x-170,V.y-10,D.hu[0].x+D.hu[0].w,V.y);g.moveTo(V.x,V.y);g.lineTo(V.x,V.y+300);g.moveTo(V.x,V.y);g.quadraticCurveTo(V.x+40,V.y-200,V.x-30,V.y-330);
+    g.moveTo(rp[0],rp[1]);g.lineTo(D.corral.x,D.corral.y);g.stroke()}
+  regBlob(g,V.x,V.y,92,82,3,"#d6b98b");regBlob(g,V.x,V.y,80,70,3,"#dcc296");
+  // huertas con su acequia (lo verde crece con el agua del pozo, en regDesiertoDraw)
+  g.strokeStyle="rgba(70,110,120,.55)";g.lineWidth=3;g.beginPath();g.moveTo(V.x-16,V.y);g.quadraticCurveTo(V.x-150,V.y+30,D.hu[0].x+D.hu[0].w,V.y+20);g.stroke();
+  for(const q of D.hu){g.fillStyle="rgba(60,35,15,.25)";g.fillRect(q.x+4,q.y+5,q.w,q.h);g.fillStyle="#8a6a45";g.fillRect(q.x,q.y,q.w,q.h);g.fillStyle="#76583a";for(let y=q.y+5;y<q.y+q.h-3;y+=9)g.fillRect(q.x+4,y,q.w-8,4);
+    g.strokeStyle="#c4a06e";g.lineWidth=2;g.strokeRect(q.x,q.y,q.w,q.h)}
+  // corral de los camellos
+  const C=D.corral;g.fillStyle="rgba(200,165,110,.5)";g.beginPath();g.arc(C.x,C.y,C.r,0,TAU);g.fill();g.strokeStyle="#7a5a3a";g.lineWidth=2;g.beginPath();g.arc(C.x,C.y,C.r,.3,TAU-.3);g.stroke();
+  g.fillStyle="#5a4030";for(let i=0;i<14;i++){const a=.3+i/13*(TAU-.6);g.fillRect(C.x+Math.cos(a)*C.r-1.5,C.y+Math.sin(a)*C.r-1.5,3,3)}
+  g.fillStyle="#9a8a5a";g.beginPath();g.arc(C.x+14,C.y-10,9,0,TAU);g.fill();
+  // casas: sombra y tejado plano
+  g.fillStyle="rgba(60,32,12,.3)";for(const h of D.H){if(!natOv(b,h.x-80,h.y-80,h.x+90,h.y+90))continue;g.save();g.translate(h.x+h.hg*.5,h.y+h.hg*.66);g.rotate(h.rot);g.fillRect(-h.w/2,-h.h/2,h.w,h.h);g.restore()}
+  for(const h of D.H)if(natOv(b,h.x-80,h.y-80,h.x+80,h.y+80))desCasa(g,h);
+  // zoco: puestos con toldos de rayas
+  for(const s of D.zoco){g.fillStyle="rgba(60,32,12,.3)";g.fillRect(s.x+4,s.y+5,30,20);g.fillStyle=s.c;g.fillRect(s.x,s.y,30,20);g.fillStyle="rgba(250,240,220,.75)";for(let x=s.x+3;x<s.x+30;x+=8)g.fillRect(x,s.y,3.5,20);
+    g.fillStyle="#8a6a45";g.fillRect(s.x+2,s.y+22,26,6);g.fillStyle=["#d9a441","#b5583f","#7d8f5a"][(s.x|0)%3];for(let i=0;i<4;i++){g.beginPath();g.arc(s.x+6+i*6,s.y+25,2,0,TAU);g.fill()}}
+  // pozo: brocal de piedra y el travesaño de la polea (el agua va en regDesiertoDraw)
+  g.fillStyle="rgba(60,32,12,.3)";g.beginPath();g.arc(V.x+4,V.y+6,17,0,TAU);g.fill();g.fillStyle="#a8916e";g.beginPath();g.arc(V.x,V.y,17,0,TAU);g.fill();
+  g.fillStyle="#c4ae88";g.beginPath();g.arc(V.x-3,V.y-3,13,0,TAU);g.fill();g.fillStyle="#3a2c20";g.beginPath();g.arc(V.x,V.y,10.5,0,TAU);g.fill();
+  g.strokeStyle="#6b4a30";g.lineWidth=3.5;g.beginPath();g.moveTo(V.x-21,V.y+2);g.lineTo(V.x+21,V.y-2);g.stroke();g.fillStyle="#5a4030";g.fillRect(V.x-24,V.y-1,6,6);g.fillRect(V.x+18,V.y-5,6,6);
+  regPalmeras(g,D.pal)}
+function desPaintSolar(g,b){const S=REG.solarIn,K=REG.solarCasa,D=DSO;if(!natOv(b,13000,8000,16700,9000))return;
+  // camino de tierra desde la carretera
+  if(natOv(b,13000,8050,15560,8520)){g.lineCap="round";g.lineJoin="round";for(const [w,c] of [[22,"rgba(150,110,60,.16)"],[14,"rgba(222,196,150,.5)"]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();natPath(g,D.camino);g.stroke()}
+    g.strokeStyle="rgba(140,105,65,.35)";g.lineWidth=1.6;g.setLineDash([6,5]);g.beginPath();natPath(g,D.camino);g.stroke();g.setLineDash([])}
+  if(!natOv(b,15460,8260,16640,8980))return;
+  g.fillStyle="rgba(205,188,150,.6)";g.fillRect(15500,8300,1100,640);
+  g.strokeStyle="rgba(60,58,52,.7)";g.lineWidth=2;g.strokeRect(15500,8300,1100,640);g.fillStyle="#4a4842";for(let x=15500;x<=16600;x+=55){g.fillRect(x-2,8298,4,4);g.fillRect(x-2,8938,4,4)}
+  for(let y=8300;y<=8940;y+=55){g.fillRect(15498,y-2,4,4);g.fillRect(16598,y-2,4,4)}
+  g.fillStyle="#d8cfb8";g.fillRect(15496,8430,8,40);
+  const sh=new Path2D(),fr=new Path2D(),ce=new Path2D(),hi=new Path2D(),gr=new Path2D();
+  for(const t of D.T){sh.rect(t.x+6,t.y+9,D.tw,D.th);fr.rect(t.x,t.y,D.tw,D.th);ce.rect(t.x+1.5,t.y+1.5,D.tw-3,D.th-3);hi.rect(t.x,t.y,D.tw,1.6);
+    for(let i=1;i<6;i++){gr.moveTo(t.x+i*D.tw/6,t.y+2);gr.lineTo(t.x+i*D.tw/6,t.y+D.th-2)}gr.moveTo(t.x+2,t.y+D.th/2);gr.lineTo(t.x+D.tw-2,t.y+D.th/2)}
+  g.fillStyle="rgba(40,24,12,.3)";g.fill(sh);g.fillStyle="#5a6670";g.fill(fr);g.fillStyle="#2b3d55";g.fill(ce);g.strokeStyle="#435c7c";g.lineWidth=1;g.stroke(gr);g.fillStyle="#9fb2c4";g.fill(hi);
+  // caseta de control, transformador y la camioneta de los técnicos
+  g.fillStyle="rgba(40,24,12,.3)";g.fillRect(K.x+7,K.y+9,K.w,K.h);g.fillStyle="#d8d2c2";g.fillRect(K.x,K.y,K.w,K.h);g.strokeStyle="#b7ad94";g.lineWidth=2;g.strokeRect(K.x+1,K.y+1,K.w-2,K.h-2);
+  g.fillStyle="#9a958c";g.fillRect(K.x+10,K.y+10,16,12);g.fillRect(K.x+30,K.y+10,16,12);g.fillStyle="#6f6b64";g.beginPath();g.arc(K.x+18,K.y+16,4,0,TAU);g.arc(K.x+38,K.y+16,4,0,TAU);g.fill();
+  g.fillStyle="#2a2623";g.fillRect(K.x+52,K.y+36,26,14);
+  g.fillStyle="rgba(40,24,12,.3)";g.fillRect(K.x+8,K.y+82,40,30);g.fillStyle="#7b776d";g.fillRect(K.x+2,K.y+74,40,30);g.fillStyle="#d9a441";for(let i=0;i<4;i++)g.fillRect(K.x+4+i*10,K.y+76,5,3);
+  g.save();g.translate(K.x+30,K.y+150);g.rotate(.2);g.fillStyle="rgba(40,24,12,.3)";g.fillRect(-14,-6,34,16);g.fillStyle="#e7dfcc";g.fillRect(-18,-8,34,16);g.fillStyle="#3f5f78";g.fillRect(4,-7,9,14);g.fillStyle="#2a2623";g.fillRect(-15,-6,16,12);g.restore()}
+function desPaintBaden(g,b){const F=DFORD;if(!natOv(b,F.x-300,F.y-300,F.x+300,F.y+300))return;g.save();g.translate(F.x,F.y);g.rotate(F.a);
+  g.fillStyle="rgba(60,30,10,.25)";g.fillRect(-215,-20,430,46);g.fillStyle="#a99e88";g.fillRect(-215,-24,430,48);g.fillStyle="#8f8672";g.fillRect(-215,-24,430,5);g.fillRect(-215,19,430,5);
+  g.fillStyle="#57595b";g.fillRect(-215,-13,430,26);g.strokeStyle="#d8cf9c";g.lineWidth=2.5;g.setLineDash([22,26]);g.beginPath();g.moveTo(-215,0);g.lineTo(170,0);g.stroke();g.setLineDash([]);
+  for(const s of [-1,1]){for(const o of [-1,1]){const x=s*196,y=o*31;g.fillStyle="rgba(40,20,8,.35)";g.beginPath();g.arc(x+2,y+3,5,0,TAU);g.fill();g.fillStyle="#e8e4d8";g.beginPath();g.arc(x,y,4.5,0,TAU);g.fill();g.fillStyle="#b5583f";g.beginPath();g.arc(x,y,2.5,0,TAU);g.fill()}
+    const x=s*262,y=s*34;g.fillStyle="#3d3532";g.fillRect(x-1,y-1,3,8);g.fillStyle="#e8e4d8";g.beginPath();g.moveTo(x,y-12);g.lineTo(x+10,y+4);g.lineTo(x-10,y+4);g.closePath();g.fill();
+    g.fillStyle="#d9a441";g.beginPath();g.moveTo(x,y-9);g.lineTo(x+7,y+2.5);g.lineTo(x-7,y+2.5);g.closePath();g.fill();g.fillStyle="#2a2623";g.fillRect(x-.8,y-5,1.6,5)}
+  g.restore()}
+
 // ----- Desierto -----
 function regDesiertoPaint(g,b){
   if(b===ALL){const S=REG.salar,O=REG.oasis;regLine(g,REG.canon,260,"#8a5a38");regBlob(g,S.x,S.y,S.rx,S.ry,1,"#ebe6d8");regBlob(g,O.x,O.y,O.r*1.8,O.r*1.8,2,"#5f7d45");regBlob(g,O.x,O.y,O.r,O.r,2,"#2f6670");
-    g.fillStyle="#2c3e55";g.fillRect(REG.solar.x,REG.solar.y,REG.solar.w,REG.solar.h);for(const m of REG.mesas)regBlob(g,m[0],m[1],m[2],m[2]*.8,m[0],"#a8714a");return}
+    g.fillStyle="#2c3e55";g.fillRect(REG.solar.x,REG.solar.y,REG.solar.w,REG.solar.h);for(const m of REG.mesas)regBlob(g,m[0],m[1],m[2],m[2]*.8,m[0],"#a8714a");regBlob(g,REG.arenales.x,REG.arenales.y,330,300,5,"#b98d5e");return}
   if(!natOv(b,11200,6900,W,H))return;
-  // cañón: borde claro, paredes y el fondo seco
-  const CB=REGI.kbb||(REGI.kbb=regPolyBB(REG.canon,200));if(natOv(b,CB[0],CB[1],CB[2],CB[3])){regLine(g,REG.canon,300,"rgba(60,30,10,.18)");regLine(g,REG.canon,270,"#c99a66");regLine(g,REG.canon,230,"#9a643f");regLine(g,REG.canon,170,"#7d4f33");regLine(g,REG.canon,110,"#6b4430");regLine(g,REG.canon,40,"#8a6a48")}
+  // cañón: borde claro, paredes con estratos (la del oeste en sombra) y el fondo seco con su rambla
+  desPaintCanon(g,b);
+  desPaintBaden(g,b);
   // salar
   const S=REG.salar;if(natOv(b,S.x-S.rx*1.1,S.y-S.ry*1.1,S.x+S.rx*1.1,S.y+S.ry*1.1)){regBlob(g,S.x,S.y,S.rx*1.04,S.ry*1.05,3,"#d6cdb3");regBlob(g,S.x,S.y,S.rx,S.ry,3,"#ebe6d8");
     g.strokeStyle="rgba(170,160,135,.45)";g.lineWidth=2;g.beginPath();const HX=70;for(let gy=Math.floor((S.y-S.ry)/HX);gy*HX<S.y+S.ry;gy++)for(let gx=Math.floor((S.x-S.rx)/HX);gx*HX<S.x+S.rx;gx++){const x=gx*HX+(gy%2)*HX/2+natHash(gx,gy)*14,y=gy*HX*.87;
@@ -2213,19 +2353,48 @@ function regDesiertoPaint(g,b){
     const pal=[];for(let i=0;i<14;i++){const a=i/14*TAU+natHash(i,3),d=O.r*(1.2+.35*natHash(3,i));pal.push(O.x+Math.cos(a)*d,O.y+Math.sin(a)*d*.92,15+6*natHash(i,i))}regPalmeras(g,pal)}
   // mesas de arenisca
   for(const m of REG.mesas)if(natOv(b,m[0]-m[2]*1.6,m[1]-m[2]*1.6,m[0]+m[2]*1.6,m[1]+m[2]*1.6)){const [x,y,r]=m;regBlob(g,x+r*.35,y+r*.45,r*1.08,r*.9,x,"rgba(60,30,10,.3)");regBlob(g,x,y,r*1.08,r*.9,x,"#8a5a3c");regBlob(g,x-r*.06,y-r*.08,r*.9,r*.74,x+1,"#b07a50");regBlob(g,x-r*.12,y-r*.14,r*.7,r*.56,x+2,"#c9935f")}
-  // crestas de las dunas (en el mar de arena del este)
-  const du1=new Path2D(),du2=new Path2D(),DG=130;let any=0;
-  for(let gy=Math.floor(b[1]/DG);gy*DG<b[3];gy++)for(let gx=Math.floor(b[0]/DG);gx*DG<b[2];gx++){if(natHash(gx+19,gy+23)>.55)continue;const x=(gx+natHash(gx,gy+11))*DG,y=(gy+natHash(gx+11,gy))*DG,e=regDun(x,y);
-    if(e<.25||regWD(x,y)<.6)continue;const l=30+50*e*natHash(gx+2,gy+2);any=1;du1.moveTo(x-l,y+l*.35);du1.quadraticCurveTo(x,y-l*.45,x+l,y+l*.35);du2.moveTo(x-l*.8,y+l*.42+3);du2.quadraticCurveTo(x,y-l*.25+4,x+l*.8,y+l*.42+3)}
-  if(any){g.lineCap="round";g.lineWidth=4;g.strokeStyle="rgba(120,80,40,.22)";g.stroke(du2);g.lineWidth=2.5;g.strokeStyle="rgba(250,232,190,.5)";g.stroke(du1)}
+  // dunas en media luna (barjanes): el viento las empuja hacia el este; la cara de sotavento queda en sombra
+  desPaintDunas(g,b);
   // cactus, matas secas y piedras sueltas
   const cs=[],sh=new Path2D(),sb=new Path2D(),sl=new Path2D(),rk=[],KG=115;
   for(let gy=Math.floor(b[1]/KG);gy*KG<b[3];gy++)for(let gx=Math.floor(b[0]/KG);gx*KG<b[2];gx++){const h=natHash(gx+29,gy+31);if(h>.42)continue;const x=(gx+natHash(gx+1,gy+7))*KG,y=(gy+natHash(gx+7,gy+1))*KG;
-    if(regWD(x,y)<.6||seaD(x,y)>-120||regDun(x,y)>.5||inEll(x,y,{x:S.x,y:S.y,rx:S.rx*1.1,ry:S.ry*1.1})||polyD(x,y,REG.canon)<190||inRect(x,y,REG.base)||dist(x,y,O.x,O.y)<O.r*2.3||dist(x,y,REG.pueblo.x,REG.pueblo.y)<REG.pueblo.r)continue;
+    if(regWD(x,y)<.6||seaD(x,y)>-120||regDun(x,y)>.5||inEll(x,y,{x:S.x,y:S.y,rx:S.rx*1.1,ry:S.ry*1.1})||polyD(x,y,REG.canon)<190||inRect(x,y,REG.base)||dist(x,y,O.x,O.y)<O.r*2.3||dist(x,y,REG.pueblo.x,REG.pueblo.y)<REG.pueblo.r+60||inRect(x,y,{x:15460,y:8260,w:1180,h:720})||dist(x,y,DFORD.x,DFORD.y)<260)continue;
     if(h<.09)cs.push(x,y,6.5+4*natHash(gx,gy),natHash(gy,gx));else if(h<.3){const r=4+5*natHash(gx+3,gy);natCirc(sh,x+r*.5,y+r*.6,r);natCirc(sb,x,y,r);natCirc(sl,x-r*.3,y-r*.3,r*.5)}
     else rk.push(x,y,5+8*natHash(gx+5,gy+5),natHash(gx+9,gy))}
   g.fillStyle="rgba(50,30,12,.25)";g.fill(sh);g.fillStyle="#7d7442";g.fill(sb);g.fillStyle="#a39a5a";g.fill(sl);
-  regRocas(g,rk,b,"#9a6b48","#c49064");regCactus(g,cs)}
+  regRocas(g,rk,b,"#9a6b48","#c49064");regCactus(g,cs);
+  desPaintPueblo(g,b);desPaintSolar(g,b)}
+// cañón: franjas paralelas a su curva (desplazamiento positivo = pared oeste, la que da sombra al fondo)
+const DCOFF=(function(){const c=DCC.c,n=[];for(let i=0;i<c.length;i++){const a=c[Math.max(0,i-1)],b=c[Math.min(c.length-1,i+1)],l=dist(a[0],a[1],b[0],b[1])||1;n.push([-(b[1]-a[1])/l,(b[0]-a[0])/l])}return n})();
+function desTira(g,d0,d1,col,wob){const c=DCC.c,N=DCOFF;g.fillStyle=col;g.beginPath();
+  for(let i=0;i<c.length;i++){const w=wob?wob*Math.sin(DCC.L[i]/97+d0):0;g.lineTo(c[i][0]+N[i][0]*(d0+w),c[i][1]+N[i][1]*(d0+w))}
+  for(let i=c.length-1;i>=0;i--){const w=wob?wob*Math.sin(DCC.L[i]/131+d1):0;g.lineTo(c[i][0]+N[i][0]*(d1+w),c[i][1]+N[i][1]*(d1+w))}g.closePath();g.fill()}
+function desPaintCanon(g,b){const CB=REGI.kbb||(REGI.kbb=regPolyBB(REG.canon,200));if(!natOv(b,CB[0],CB[1],CB[2],CB[3]))return;
+  regLine(g,REG.canon,300,"rgba(60,30,10,.18)");regLine(g,REG.canon,272,"#c99a66");regLine(g,REG.canon,236,"#a06a44");
+  desTira(g,-118,-58,"#b67f52",6);desTira(g,-96,-74,"rgba(214,160,110,.45)",4); // pared este, al sol
+  desTira(g,58,118,"#7a4b30",6);desTira(g,76,100,"rgba(60,32,16,.4)",5);        // pared oeste, en sombra
+  desTira(g,-62,62,"#a8794f",3);                                                  // fondo
+  desTira(g,14,64,"rgba(60,30,12,.3)",4);                                         // sombra de la pared oeste sobre el fondo
+  // rambla seca: un hilo de arena clara que serpentea, con grietas de barro y cantos rodados
+  const c=DCC.c,N=DCOFF,rb=new Path2D(),gr=new Path2D(),rk=[];
+  for(let i=0;i<c.length;i++){const o=26*Math.sin(DCC.L[i]/170)+10*Math.sin(DCC.L[i]/53),x=c[i][0]+N[i][0]*o,y=c[i][1]+N[i][1]*o;i?rb.lineTo(x,y):rb.moveTo(x,y);
+    if(x<b[0]-40||x>b[2]+40||y<b[1]-40||y>b[3]+40)continue;
+    if(i%2===0){const h=natHash(i,41),sx=x+N[i][0]*(h-.5)*30,sy=y+N[i][1]*(h-.5)*30;gr.moveTo(sx-6,sy-2);gr.lineTo(sx,sy+1);gr.lineTo(sx+5,sy-3);gr.moveTo(sx,sy+1);gr.lineTo(sx+1,sy+7)}
+    if(natHash(41,i)<.35){const sd=natHash(i,7),sg=sd<.5?-1:1;rk.push(c[i][0]+N[i][0]*sg*(30+20*natHash(i,9)),c[i][1]+N[i][1]*sg*(30+20*natHash(i,9)),5+7*natHash(i,3),sd)}}
+  g.lineCap="round";g.lineJoin="round";g.strokeStyle="rgba(222,190,140,.55)";g.lineWidth=18;g.stroke(rb);g.strokeStyle="rgba(240,214,170,.5)";g.lineWidth=7;g.stroke(rb);
+  g.strokeStyle="rgba(90,55,30,.35)";g.lineWidth=1.3;g.stroke(gr);regRocas(g,rk,b,"#8a5a3c","#b07a50")}
+// barjanes: media luna con los cuernos a sotavento (hacia el este), la cara lisa al viento y la de caída en sombra
+function desPaintDunas(g,b){const D=REG.dunas;if(!natOv(b,D.x-D.rx*1.2,D.y-D.ry*1.2,D.x+D.rx*1.2,D.y+D.ry*1.2))return;
+  const bo=new Path2D(),sl=new Path2D(),cr=new Path2D(),DG=210,a0=.3;let any=0;
+  for(let gy=Math.floor((b[1]-200)/DG);gy*DG<b[3]+200;gy++)for(let gx=Math.floor((b[0]-200)/DG);gx*DG<b[2]+200;gx++){if(natHash(gx+19,gy+23)>.45)continue;
+    const x=(gx+natHash(gx,gy+11))*DG,y=(gy+natHash(gx+11,gy))*DG,e=regDun(x,y);if(e<.2||regWD(x,y)<.6||inRect(x,y,{x:REG.base.x-150,y:REG.base.y-150,w:REG.base.w+300,h:REG.base.h+300}))continue;
+    const r=(30+90*e)*(.45+.75*natHash(gx+2,gy+2)),a=a0+(natHash(gx+5,gy+3)-.5)*.5,ca=Math.cos(a),sa=Math.sin(a),T=(u,v)=>[x+u*ca-v*sa,y+u*sa+v*ca];any=1;
+    const out=[],inn=[];for(let k=0;k<=14;k++){const t=1.24+k/14*3.8;out.push(T(Math.cos(t)*r,Math.sin(t)*r*.8))}
+    for(let k=0;k<=14;k++){const t=4.576-k/14*2.869;inn.push(T(.45*r+Math.cos(t)*.955*r,Math.sin(t)*.955*r*.8))}
+    out.forEach((p,k)=>k?bo.lineTo(p[0],p[1]):bo.moveTo(p[0],p[1]));inn.forEach(p=>bo.lineTo(p[0],p[1]));bo.closePath();
+    inn.forEach((p,k)=>k?sl.lineTo(p[0],p[1]):sl.moveTo(p[0],p[1]));for(let k=14;k>=0;k--){const t=4.576-k/14*2.869,p=T(.56*r+Math.cos(t)*.86*r,Math.sin(t)*.86*r*.8);sl.lineTo(p[0],p[1])}sl.closePath();
+    inn.forEach((p,k)=>k?cr.lineTo(p[0],p[1]):cr.moveTo(p[0],p[1]))}
+  if(!any)return;g.fillStyle="rgba(150,104,58,.1)";g.fill(bo);g.save();g.translate(-4,-3);g.fillStyle="rgba(252,232,188,.38)";g.fill(bo);g.restore();g.fillStyle="rgba(130,84,42,.28)";g.fill(sl);g.lineCap="round";g.lineJoin="round";g.lineWidth=1.8;g.strokeStyle="rgba(255,242,210,.7)";g.stroke(cr)}
 // palmeras quietas: arr [x,y,r,...]
 function regPalmeras(g,arr){const sh=new Path2D(),l1=new Path2D(),l2=new Path2D(),tr=new Path2D();
   for(let i=0;i<arr.length;i+=3){const x=arr[i],y=arr[i+1],r=arr[i+2];for(let k=0;k<7;k++){const a=k/7*TAU+x,c=Math.cos(a),s=Math.sin(a);
@@ -2238,9 +2407,261 @@ function regCactus(g,arr){if(!arr.length)return;const sh=new Path2D(),bo=new Pat
     natCirc(sh,x+r*1.2,y+r*1.5,r*1.1);natCirc(bo,x,y,r);natCirc(li,x-r*.3,y-r*.3,r*.45);
     for(let k=0;k<na;k++){const a=sd*TAU+k*2.3,ax=x+Math.cos(a)*r*1.7,ay=y+Math.sin(a)*r*1.4;natCirc(sh,ax+r,ay+r*1.2,r*.7);natCirc(bo,ax,ay,r*.62);natCirc(li,ax-r*.2,ay-r*.2,r*.28)}}
   g.fillStyle="rgba(50,30,12,.3)";g.fill(sh);g.fillStyle="#4f7a4a";g.fill(bo);g.fillStyle="#7ba868";g.fill(li)}
-function regDesiertoUpdate(dt,z,Rd,A,C){}
-function regDesiertoDraw(vis){}
-function regDesiertoCielo(vis){}
+function regDesiertoUpdate(dt,z,Rd,A,C){const st=stDes(),V=REG.arenales,O=REG.oasis;
+  if(!DES.init)desInit();
+  const [wx,wy]=windAt(P.x,P.y),rcx=P.x+wx*.3,rcy=P.y+wy*.3,raining=started&&P.rain,day=dark<.3;
+  const near=P.x>10600&&P.y>6600; // la nube está en el desierto o cerca: solo entonces se calcula lo que cuesta
+  // ----- calor justo: aire húmedo del oasis, fresco del cañón y la tormenta de arena que reseca -----
+  if(started&&!WATER[z]&&regEvap(z)>1.5){const ev=(.25+C*.004)*SEA.evap[season]*(1-dark)*regEvap(z)*(fm().evap||1)*(1-.2*up("fria"));
+    const dO=dist(P.x,P.y,O.x,O.y);let ref=dO<1000?.75*clamp((1000-dO)/450,0,1):0;
+    if(z==="canon")ref=Math.max(ref,desWet(desNear(DCC,P.x,P.y)[0])?.85:.55);
+    const k=desArK(P.x,P.y);if(k>0)ref-=.5*k;
+    if(ref>0)P.w=Math.min(C,P.w+ev*ref*dt);else if(ref<0)P.w=Math.max(0,P.w+ev*ref*dt)}
+  // con poca agua y de día: aviso y flecha al refugio más cercano
+  DES.warn=null;if(started&&near&&regEvap(z)>=2&&dark<.3&&P.w<C*.33&&!P.rain){const opts=[[O.x,O.y,"oasis"]],cn=desNear(DCC,P.x,P.y),cp=desAt(DCC,cn[0]);opts.push([cp[0],cp[1],desWet(cn[0])?"agua del cañón":"cañón, más fresco"]);
+    if(P.y>6400)opts.push([coastX(P.y)-150,P.y,"mar"]);let b=null,bd=1e9;for(const o of opts){const d=dist(P.x,P.y,o[0],o[1]);if(d<bd){bd=d;b=o}}
+    if(bd>Rd*1.2){DES.warn=b;DES.warnT-=dt;if(DES.warnT<=0){DES.warnT=16;desFloat(st.warn?"¡te secas!":"¡te secas! sigue la flecha",1);st.warn=1}}}
+  // ----- lugares nuevos -----
+  if(started){if(!st.seen.pueblo&&dist(P.x,P.y,V.x,V.y)<V.r){st.seen.pueblo=1;gain(15,P.x,P.y);toast("Lugar nuevo","Arenales","Un pueblo de adobe que vive de su pozo. Cuando lo veas seco, llueve sobre la plaza… sin pasarte: el adobe se deshace.",chime);persist()}
+    if(!st.seen.solar&&inRect(P.x,P.y,{x:15450,y:8250,w:1200,h:740})){st.seen.solar=1;gain(15,P.x,P.y);toast("Lugar nuevo","Huerto solar","Miles de placas mirando al sol. Tu sombra les quita luz, pero tu lluvia les quita el polvo.",chime);persist()}}
+  // ----- Arenales: el pozo, la gente y la fiesta del agua -----
+  if(started)st.pozo=Math.max(0,st.pozo-dt/300);
+  // lo más bajo que ha estado el pozo desde que se llenó: así cuenta aunque lo llenes en varios viajes desde el oasis
+  st.pozoMin=Math.min(st.pozoMin===undefined?st.pozo:st.pozoMin,st.pozo);
+  const inV=raining&&dist(rcx,rcy,V.x,V.y)<V.r;
+  if(inV){DES.vr+=dt;if(dist(rcx,rcy,V.x,V.y)<260+Rd*.5){const p0=st.pozo;st.pozo=Math.min(1,p0+dt/20*(.8+.05*Math.min(P.m,12)));
+        if(p0<1&&st.pozo>=1){const m0=st.pozoMin;st.pozoMin=1;if(m0<.6){st.llenos++;gain(25+2*save.lvl,V.x,V.y);karma(4);sOk();desFloat("¡pozo lleno! ¡gracias, nube!",0,V.x,V.y-30);DES.fiesta=22;unlock("des_pozo");persist()}
+          else desFloat("pozo lleno",0,V.x,V.y-30)}
+        if(p0>=.97){DES.sobra+=dt;if(DES.sobra>7&&!DES.sobraW){DES.sobraW=1;desFloat("¡basta, que el adobe se deshace!",1,V.x,V.y-30);blip(-5)}
+          if(DES.sobra>14){DES.sobra=7;karma(-3);sBad();desFloat("¡se nos mojan las casas!",1,V.x+60,V.y-60);FEEL.trauma=Math.max(FEEL.trauma,.2)}}}
+    DES.vrK-=dt;if(DES.vrK<=0&&st.pozo<.95){DES.vrK=9;karma(1);desFloat("¡lluvia!",0,V.x+rnd(-150,150),V.y+rnd(-120,80))}}
+  else{DES.vr=0;DES.sobra=Math.max(0,DES.sobra-dt*.5);if(DES.sobra<=0)DES.sobraW=0}
+  DES.fiesta=Math.max(0,DES.fiesta-dt);
+  const arV=desArK(V.x,V.y)>.2;
+  for(const p of DES.gente){p.dance=Math.max(0,(p.dance||0)-dt);if(inV&&dist(p.x,p.y,rcx,rcy)<Rd*.95)p.dance=2.5;
+    p.ina=clamp((p.ina||0)+dt*(arV||dark>.75?.6:-.6),0,1);
+    if(DES.fiesta>0&&!p.dance){if(goTo(p,V.x+Math.cos(p.ph+time*.4)*48,V.y+Math.sin(p.ph+time*.4)*40,26,dt))p.ang+=dt*3;p.wait=0}
+    else if(p.dance){p.wait=.3;p.ang+=dt*7}else walk(p,1.6,dt)}
+  // ----- huerto solar: sombra, polvo, lavado y técnicos -----
+  DES.apagon=Math.max(0,DES.apagon-dt);
+  if(near){DES.calc-=dt;if(DES.calc<=0){DES.calc=.25;let n=0,du=0;const r2=(Rd*.85)**2;for(const t of DSO.T){du+=t.d;if((t.cx-P.x)**2+(t.cy-P.y)**2<r2)n++}
+      DES.sf=n/DSO.T.length;DES.dust=du/DSO.T.length;DES.out=DES.apagon>0?0:(1-dark)*(1-Math.min(1,DES.sf*4))*(1-DES.dust*.7)*(DES.ola?.7:1)}
+    const ar=DES.ar;if(ar&&ar.fade>.3&&dist(ar.x,ar.y,16100,8620)<ar.R+700)for(const t of DSO.T){const k=desArK(t.cx,t.cy);if(k>0)t.d=Math.min(1,t.d+dt*.035*k)}
+    if(raining&&Math.abs(rcx-16100)<600+Rd&&Math.abs(rcy-8620)<350+Rd){const r2=(Rd*.9)**2;let was=0;for(const t of DSO.T)if((t.cx-rcx)**2+(t.cy-rcy)**2<r2&&t.d>0){was=1;t.d=Math.max(0,t.d-dt*.45)}
+      if(was&&DES.dust>.12)DES.dirty0=Math.max(DES.dirty0,DES.dust)}
+    if(DES.dirty0>.2&&DES.dust<.08){DES.dirty0=0;karma(4);gain(20,16100,8620);sOk();desFloat("¡placas relucientes!",0,16100,8560);unlock("des_placas");for(const t of DES.tec){t.dance=3}}
+    const shading=started&&day&&DES.sf*DSO.T.length>=3&&!(raining&&DES.dust>.08)&&DES.apagon<=0;
+    // ola de calor (en verano y algunos días sueltos, a mediodía): las placas se recalientan y tu sombra se agradece
+    DES.ola=day&&tday>.15&&tday<.45&&(season===1||natHash(save.day,7)<.34);
+    if(DES.ola&&!DES.olaW&&started&&dist(P.x,P.y,16100,8620)<1500){DES.olaW=1;desFloat("ola de calor: las placas se recalientan",1,16100,8560)}if(!DES.ola)DES.olaW=0;
+    if(shading&&DES.ola){DES.shT+=dt;DES.shOff=0;DES.prot=0;if(DES.shT>3&&(DES.olaK||0)<=time){DES.olaK=time+150;karma(2);gain(12,P.x,P.y);sOk();desFloat("¡qué alivio, sombra! las placas se enfrían",0,P.x,P.y+Rd*.4);for(const t of DES.tec)t.dance=3}}
+    else if(shading){DES.shT+=dt;DES.shOff=0;if(DES.shT>4){if(!DES.prot){DES.prot=1;DES.shK=3;desFloat("¡eh, nube, que nos tapas el sol!",1,P.x,P.y+Rd*.4)}
+        DES.shK+=dt;if(DES.shK>8&&DES.prot<4){DES.shK=0;DES.prot++;karma(-1);desFloat("karma −1: placas a la sombra",1,P.x,P.y+Rd*.5);sBad()}}}
+    else{DES.shOff+=dt;if(DES.shOff>5){DES.shT=0;DES.prot=0}}
+    for(const t of DES.tec){t.dance=Math.max(0,(t.dance||0)-dt);t.ina=clamp((t.ina||0)+dt*(dark>.6||desArK(t.x,t.y)>.3?.6:-.6),0,1);
+      if(t.dance){t.wait=.3;t.ang+=dt*7}else if(DES.prot&&DES.shT>4&&inRect(P.x,P.y,{x:15400,y:8200,w:1300,h:840})){if(goTo(t,P.x+Math.cos(t.ph)*60,P.y+Math.sin(t.ph)*40,40,dt)){t.wait=.5;t.ang=-Math.PI/2}}
+      else if(DES.apagon>0){if(goTo(t,REG.solarCasa.x+40,REG.solarCasa.y+70,55,dt))t.wait=.5}else walk(t,1.5,dt)}}
+  // ----- oasis: crece si llueves en su orilla -----
+  if(raining&&st.oasis<3){const d=dist(rcx,rcy,O.x,O.y);if(d>O.r*.8&&d<O.r*2.9){st.oasisP+=dt;if(st.oasisP>=18){st.oasisP=0;st.oasis++;gain(30,O.x,O.y);karma(3);chime();
+      desFloat(st.oasis<3?"¡el oasis crece!":"¡el oasis está frondoso!",0,O.x,O.y-O.r);if(st.oasis===1)unlock("des_oasis");persist()}}}
+  // ----- desierto florido: la arena florece donde llueve -----
+  if(raining&&near&&(z==="desierto"||z==="canon")){DES.fa+=dt*4.5;while(DES.fa>=1){DES.fa--;const a=Math.random()*TAU,q=Math.sqrt(Math.random())*Rd*.85,x=rcx+Math.cos(a)*q,y=rcy+Math.sin(a)*q*.75;if(desSand(x,y))desFlor(x,y)}}
+  if(DES.fl.length){let n=0;for(let i=DES.fl.length-1;i>=0;i--){const f=DES.fl[i];f.t+=dt;if(f.t>f.life){DES.fl.splice(i,1);continue}if(f.t>6&&f.t<f.life-20)n++}if(n>=100)unlock("des_flor")}
+  // ----- riada: mucha lluvia sobre el cañón seco baja como un río de barro -----
+  if(raining&&!DES.rd&&polyD(rcx,rcy,REG.canon)<150){DES.cau+=dt;if(DES.cau>6&&!DES.cauW){DES.cauW=1;desFloat("el cañón empieza a rugir…",1);noiseShot(2.5,"lowpass",180,50,.35,AU.sfx,.7)}
+    if(DES.cau>=11){const s0=desNear(DCC,rcx,rcy)[0];DES.rd={s0,f:s0,t:0,hold:55,sp:0};DES.cau=0;DES.cauW=0;st.riadas++;unlock("des_riada");gain(20,rcx,rcy);
+      desFloat("¡riada!",0);noiseShot(3,"lowpass",260,60,.5,AU.sfx,.6);FEEL.trauma=Math.max(FEEL.trauma,.35);persist()}}
+  else{DES.cau=Math.max(0,DES.cau-dt*.12);if(DES.cau<4)DES.cauW=0}
+  const R=DES.rd;if(R){R.t+=dt;const f0=R.f;R.f=Math.min(DCC.len,R.f+320*dt);
+    for(let s=Math.ceil(f0/110)*110;s<R.f;s+=110)for(const sd of [-1,1]){const p=desAt(DCC,s),nx=-Math.sin(p[2]),ny=Math.cos(p[2]),o=sd*rnd(120,175),x=p[0]+nx*o,y=p[1]+ny*o;if(desSand(x,y))desFlor(x,y,30)}
+    if(f0<DFORD.sc&&R.f>=DFORD.sc&&R.s0<=DFORD.sc)for(const t of DES.trucks)if(!t.gone&&Math.abs(t.s-DFORD.s)<215){t.gone=70;const p=desAt(DCC,DFORD.sc);DES.swept.push({s:DFORD.sc,x:p[0],y:p[1],a:t.a,t:0,c:t.c,c2:t.c2});
+      karma(-8);sBad();desFloat("¡la riada se lleva un camión!",1,DFORD.x,DFORD.y-40);FEEL.trauma=Math.max(FEEL.trauma,.4)}
+    if(R.f>=DCC.len){R.hold-=dt;if(R.hold<=0)DES.rd=null}
+    // se bebe del agua del cañón
+    if(started&&z==="canon"&&!P.rain&&P.w<C){const s=desNear(DCC,P.x,P.y)[0];if(desWet(s)){P.w=Math.min(C,P.w+dt*14*Math.sqrt(P.m));if(Math.random()<dt*3)sip()}}}
+  for(const w of DES.swept){w.t+=dt;if(w.t<4){w.s+=dt*170;const p=desAt(DCC,w.s);w.x=p[0];w.y=p[1];w.a+=dt*2.6}}DES.swept=DES.swept.filter(w=>w.t<70);
+  // ----- camiones por la carretera (esperan si el badén lleva agua) -----
+  for(const t of DES.trucks){if(t.gone){t.gone-=dt;if(t.gone<=0){t.gone=0;t.s=DTR0;t.dir=1}continue}
+    if(t.wait>0){t.wait-=dt;continue}
+    const ahead=(DFORD.s-t.s)*t.dir,stop=desWet(DFORD.sc)&&ahead>235&&ahead<430;
+    t.v+=((stop?0:68)-t.v)*Math.min(1,dt*(stop?3:.8));t.s+=t.v*t.dir*dt;
+    if(t.s>DTR1){t.s=DTR1;t.dir=-1;t.wait=5}else if(t.s<DTR0){t.s=DTR0;t.dir=1;t.wait=5}
+    const p=desAt(DRC,t.s);t.x=p[0];t.y=p[1];t.a=p[2]+(t.dir<0?Math.PI:0)}
+  // ----- caravana de camellos: Arenales → oasis → dunas y vuelta -----
+  desCaravana(dt,Rd,raining);
+  // ----- serpientes, halcones y remolinos de polvo -----
+  if(near){for(const s of DES.snakes){if(s.hide>0){s.hide-=dt;continue}if(raining&&dist(s.x,s.y,rcx,rcy)<Rd*.9){s.hide=20;continue}
+      s.a+=Math.sin(time*.7+s.ph)*dt*.8;if(dist(s.x,s.y,s.hx,s.hy)>90)s.a=Math.atan2(s.hy-s.y,s.hx-s.x);s.x+=Math.cos(s.a)*7*dt;s.y+=Math.sin(s.a)*7*dt}
+    for(const d of DES.devils){d.t+=dt;d.vx+=rnd(-20,20)*dt;d.vy+=rnd(-20,20)*dt;d.x+=(d.vx+WGX*.4)*dt;d.y+=(d.vy+WGY*.4)*dt;
+      if(d.t>d.life||!inEll(d.x,d.y,{x:REG.dunas.x,y:REG.dunas.y,rx:REG.dunas.rx*1.1,ry:REG.dunas.ry*.95})||d.y>11300)desDevil(d)}}
+  for(const h of DES.hawks)h.a+=h.w*dt;
+  // ----- fulguritas: un rayo en la arena la vuelve vidrio -----
+  for(const b of bolts)if(!b.dz){b.dz=1;if(started&&b.t>.25&&zoneAt(b.x,b.y)==="desierto"&&desSand(b.x,b.y)){st.fulg.push([Math.round(b.x),Math.round(b.y),(Math.random()*1e4)|0]);if(st.fulg.length>12)st.fulg.shift();
+      desFloat("¡vidrio de rayo!",0,b.x,b.y-20);gain(8,b.x,b.y);unlock("des_vidrio");persist()}}
+  // ----- tormenta de arena -----
+  desArena(dt,Rd,raining);
+  // ----- espejismo: de día, un lago que se aleja -----
+  desEspejismo(dt)}
+function desInit(){DES.init=1;const V=REG.arenales,BODY=["#e7dfcc","#c9b28a","#8a5a44","#5f7d8c","#b5583f","#d9c6a0","#3f5f78"],HEAD=["#d9b48c","#e7dfcc","#3f5f78","#9a6b48","#d9a441"];
+  const mk=(home,sp,b,h)=>{const o={home,sp,x:0,y:0,tx:0,ty:0,wait:Math.random()*4,wet:0,ph:Math.random()*TAU,ang:0,uc:"#d9a441",b,h};pick(o);o.x=o.tx;o.y=o.ty;pick(o);return o};
+  for(let i=0;i<16;i++)DES.gente.push(mk({c:1,x:V.x,y:V.y,r:320},15,BODY[i%BODY.length],HEAD[(i*3)%HEAD.length]));
+  for(let i=0;i<4;i++)DES.tec.push(mk({x:15560,y:8360,w:1000,h:560},18,"#d9a441","#e7dfcc"));
+  const cc=["#b5583f","#3f5f78","#e7dfcc"],c2=["#c7c2b4","#8a8f94","#b5583f"];for(let i=0;i<3;i++)DES.trucks.push({s:lerp(DTR0,DTR1,i/3+.1),dir:i%2?-1:1,v:60,wait:0,c:cc[i],c2:c2[i],x:0,y:0,a:0,gone:0});
+  const L={x:DCAR[0][0],y:DCAR[0][1],i:0,dir:1,wait:10,ang:0,ph:0};DES.car={L,cam:[]};for(let i=0;i<6;i++)DES.car.cam.push({x:L.x-20-i*34,y:L.y,ang:0,ph:Math.random()*6,load:i%2?["#b5583f","#3f5f78","#d9a441"][i%3]:0,man:i===5});
+  for(const p of DSN)DES.snakes.push({x:p[0],y:p[1],hx:p[0],hy:p[1],a:Math.random()*TAU,ph:Math.random()*6,hide:0});
+  for(let i=0;i<3;i++){const d={};desDevil(d);DES.devils.push(d)}
+  for(const m of [REG.mesas[0],REG.mesas[1],REG.mesas[2],REG.mesas[3]])DES.hawks.push({cx:m[0],cy:m[1],r:rnd(140,260),a:Math.random()*TAU,w:rnd(.25,.45)*(Math.random()<.5?-1:1),ph:Math.random()*6})}
+function desDevil(d){const D=REG.dunas;let x,y,k=0;do{x=D.x+rnd(-1,1)*D.rx;y=D.y+rnd(-1,.7)*D.ry}while((!inEll(x,y,D)||y>11200)&&k++<20);Object.assign(d,{x,y,vx:rnd(-30,30),vy:rnd(-30,30),t:0,life:rnd(30,60),ph:Math.random()*6})}
+function desFlor(x,y,extra){if(DES.fl.length>=190)DES.fl.shift();DES.fl.push({x,y,t:0,life:rnd(150,220)+(extra||0),sd:(Math.random()*1e4)|0,c:(Math.random()*5)|0,n:4+((Math.random()*5)|0)})}
+// fuerza de la tormenta de arena en (x,y), de 0 a 1
+function desArK(x,y){const a=DES.ar;if(!a)return 0;const d=dist(x,y,a.x,a.y);return d>a.R?0:clamp((a.R-d)/320,0,1)*a.fade}
+function desArena(dt,Rd,raining){const st=stDes();
+  if(!DES.ar){if(started&&desWD(P.x,P.y)&&dark<.3&&!inRect(P.x,P.y,REG.base))DES.arT-=dt;
+    if(DES.arT<=0){DES.arT=rnd(220,330);DES.arN++;DES.ar={x:P.x+2700,y:P.y+rnd(-500,500),vx:-112,vy:rnd(-20,20),R:1150,hp:1,t:0,fade:0,end:0,life:75};
+      if(!st.arena){st.arena=1;toast("Aviso","Tormenta de arena","Viene del este: te frena, te reseca y ensucia las placas solares. Si llueves dentro de ella, el barro la calma.",alarm)}
+      else{desFloat("¡tormenta de arena por el este!",1);whoosh()}}
+    return}
+  const a=DES.ar;a.t+=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.fade=a.end?Math.max(0,a.fade-dt/3):Math.min(1,a.fade+dt/3);
+  if(!a.end&&(a.t>a.life||a.x<11200))a.end=1;
+  const k=desArK(P.x,P.y);
+  if(k>0&&started){P.x+=a.vx*.4*k*dt;P.y+=a.vy*.4*k*dt;const dr2=1-Math.min(1,k*dt*1.1);P.vx*=dr2;P.vy*=dr2;if(Math.random()<dt*k*2)FEEL.trauma=Math.max(FEEL.trauma,.12);
+    if(raining&&!a.end){a.hp-=dt/9;if(Math.random()<dt*1.5)desFloat("barro",0,P.x+rnd(-80,80),P.y-alt()+rnd(0,60));
+      if(a.hp<=0){a.end=1;gain(40,P.x,P.y);karma(3);sOk();desFloat("¡tormenta calmada!",0);unlock("des_barro");persist()}}}
+  if(a.end&&a.fade<=0)DES.ar=null}
+function desEspejismo(dt){const m=DES.mi,O=REG.oasis;
+  if(m){const d=dist(P.x,P.y,m.x,m.y);if(m.out||d>2800||dark>.05){m.a-=dt*.8;if(m.a<=0)DES.mi=null}else{m.a=Math.min(1,m.a+dt*.4);
+      if(d<650){m.out=1;desFloat("era un espejismo…",1,m.x,m.y-40);unlock("des_espejismo")}}return}
+  if(!started||dark>0||tday<.08||tday>.45||!desWD(P.x,P.y)||dist(P.x,P.y,O.x,O.y)<1800)return;DES.miT-=dt;if(DES.miT>0)return;DES.miT=rnd(55,95);
+  const sp=Math.hypot(P.vx,P.vy),a=sp>30?Math.atan2(P.vy,P.vx)+rnd(-.4,.4):Math.random()*TAU,x=P.x+Math.cos(a)*1350,y=P.y+Math.sin(a)*1000;
+  if(desSand(x,y)&&dist(x,y,O.x,O.y)>1500&&regDun(x,y)<.6)DES.mi={x,y,a:0,out:0,ph:Math.random()*6}}
+function desCaravana(dt,Rd,raining){const K=DES.car,L=K.L;
+  if(L.wait>0){L.wait-=dt}
+  else if(dark>.65){L.camp=1}
+  else{L.camp=0;const t=DCAR[L.i];
+    // no cruzan el cañón con agua (ni cuando ya ruge)
+    const cruza=(L.i===2)&&(desWet(DCARS)||DES.cau>5);
+    if(!cruza&&goTo(L,t[0],t[1],24,dt)){const st=DCAR_STOP[L.i];if(st)L.wait=st;const ni=L.i+L.dir;if(ni<0||ni>=DCAR.length){L.dir*=-1}L.i+=L.dir}}
+  let prev=L;for(const c of K.cam){const sp=c.man||prev===L?30:46,d=dist(c.x,c.y,prev.x,prev.y);if(d>sp)goTo(c,prev.x,prev.y,Math.min(40,(d-sp)*3+20),dt);c.mv=d>sp+2;prev=c}
+  // sombra a la caravana a mediodía: los camelleros lo agradecen
+  DES.carCd-=dt;if(started&&dark<.05&&tday>.12&&tday<.42&&!raining&&dist(P.x,P.y,L.x,L.y)<Rd*.85){DES.carShade+=dt;if(DES.carShade>5&&DES.carCd<=0){DES.carCd=150;DES.carShade=0;karma(2);gain(10,L.x,L.y);desFloat("¡qué sombra más buena!",0,L.x,L.y-20)}}else DES.carShade=Math.max(0,DES.carShade-dt)}
+
+function regDesiertoDraw(vis){if(!vis(16150,11550,4700)||!DES.init)return;const st=stDes(),V=REG.arenales,O=REG.oasis;
+  // oasis más frondoso según lo que ha crecido
+  if(st.oasis>0&&vis(O.x,O.y,O.r*3.2)){const r1=O.r*1.6,r2=O.r*(2.05+.28*st.oasis);ctx.fillStyle="#7d8a52";ctx.beginPath();desAnillo(O.x,O.y,r2,r2*.93,1,1);desAnillo(O.x,O.y,r1,r1*.92,1,-1);ctx.fill("evenodd");
+    ctx.fillStyle="#6f8550";ctx.beginPath();desAnillo(O.x,O.y,r2*.94,r2*.87,1,1);desAnillo(O.x,O.y,r1*1.02,r1*.94,1,-1);ctx.fill("evenodd");
+    if(st.oasis>=2){ctx.fillStyle="#d9a441";ctx.beginPath();for(let i=0;i<60;i++){const a=natHash(i,77)*TAU,d=lerp(r1,r2,natHash(77,i)),x=O.x+Math.cos(a)*d,y=O.y+Math.sin(a)*d*.92;ctx.moveTo(x+2.6,y);ctx.arc(x,y,2.6,0,TAU)}ctx.fill();
+      ctx.fillStyle="#e38aa0";ctx.beginPath();for(let i=0;i<40;i++){const a=natHash(i,91)*TAU,d=lerp(r1,r2,natHash(91,i)),x=O.x+Math.cos(a)*d,y=O.y+Math.sin(a)*d*.92;ctx.moveTo(x+2.6,y);ctx.arc(x,y,2.6,0,TAU)}ctx.fill()}
+    if(st.oasis>=3){ctx.strokeStyle="#6f8a4a";ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<70;i++){const a=i/70*TAU,x=O.x+Math.cos(a)*O.r*1.02,y=O.y+Math.sin(a)*O.r*1.02,s=Math.sin(time*1.3+i)*2;ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*9+s,y+Math.sin(a)*9)}ctx.stroke();
+      for(let i=0;i<2;i++){const a=time*.05+i*3,x=O.x+Math.cos(a)*O.r*.97,y=O.y+Math.sin(a)*O.r*.97;ctx.fillStyle="rgba(40,24,12,.25)";ctx.beginPath();ctx.ellipse(x+4,y+5,7,3.5,a,0,TAU);ctx.fill();
+        ctx.fillStyle="#f1ece0";ctx.beginPath();ctx.ellipse(x,y,7,3.5,a+Math.PI/2,0,TAU);ctx.fill();ctx.fillStyle="#2a2623";ctx.beginPath();ctx.arc(x+Math.cos(a+Math.PI/2)*8,y+Math.sin(a+Math.PI/2)*8,1.6,0,TAU);ctx.fill()}}
+    regPalmeras(ctx,DOP.slice(0,st.oasis*30))}
+  // flores
+  if(DES.fl.length)desFlores(vis);
+  // fulguritas
+  for(const f of st.fulg)if(vis(f[0],f[1],40)){const s=f[2];ctx.lineCap="round";for(const [w,c] of [[5,"rgba(70,40,20,.3)"],[2.2,"#d9ece4"]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();
+      for(let i=0;i<5;i++){const a=natHash(s,i)*TAU,l=10+14*natHash(i,s),mx=f[0]+Math.cos(a)*l*.55,my=f[1]+Math.sin(a)*l*.55;ctx.moveTo(f[0],f[1]);ctx.lineTo(mx,my);ctx.lineTo(f[0]+Math.cos(a+.4)*l,f[1]+Math.sin(a+.4)*l);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(a-.7)*l*.4,my+Math.sin(a-.7)*l*.4)}ctx.stroke()}
+    const gl=Math.sin(time*1.4+s);if(gl>.9&&dark<.5){ctx.strokeStyle="rgba(255,255,255,"+((gl-.9)*8)+")";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(f[0]-7,f[1]);ctx.lineTo(f[0]+7,f[1]);ctx.moveTo(f[0],f[1]-7);ctx.lineTo(f[0],f[1]+7);ctx.stroke()}}
+  // riada
+  const R=DES.rd;if(R&&vis((DCC.c[0][0]+DCC.c[DCC.c.length-1][0])/2,(DCC.c[0][1]+DCC.c[DCC.c.length-1][1])/2,4200)){const lv=R.f>=DCC.len?clamp(R.hold/15,0,1):1,i0=desIdx(R.s0),i1=desIdx(R.f),fp=desAt(DCC,R.f);
+    ctx.lineCap="round";ctx.lineJoin="round";const pth=new Path2D(),s0=desAt(DCC,R.s0);pth.moveTo(s0[0],s0[1]);for(let i=i0+1;i<=i1;i++)pth.lineTo(DCC.c[i][0],DCC.c[i][1]);pth.lineTo(fp[0],fp[1]);
+    ctx.globalAlpha=lv;ctx.strokeStyle="rgba(50,30,14,.5)";ctx.lineWidth=118;ctx.stroke(pth);ctx.strokeStyle="#6b4428";ctx.lineWidth=100;ctx.stroke(pth);
+    ctx.strokeStyle="#7d5331";ctx.lineWidth=62;ctx.stroke(pth);ctx.strokeStyle="rgba(150,112,72,.55)";ctx.lineWidth=20;ctx.stroke(pth);ctx.strokeStyle="rgba(236,224,200,.55)";ctx.lineWidth=2.4;ctx.setLineDash([5,19,9,31]);ctx.lineDashOffset=-time*90;ctx.save();ctx.translate(9,-6);ctx.stroke(pth);ctx.translate(-20,12);ctx.lineDashOffset=-time*110+13;ctx.stroke(pth);ctx.restore();ctx.setLineDash([]);ctx.lineDashOffset=0;
+    if(R.f<DCC.len){ctx.fillStyle="rgba(240,236,224,.8)";ctx.beginPath();for(let i=0;i<7;i++){const a=fp[2]+(i-3)*.45,x=fp[0]+Math.cos(a)*30,y=fp[1]+Math.sin(a)*30;ctx.moveTo(x+7,y);ctx.arc(x,y,5+3*Math.sin(time*9+i),0,TAU)}ctx.fill()}
+    ctx.globalAlpha=1}
+  for(const w of DES.swept)if(vis(w.x,w.y,60)){desCamion(w.x,w.y,w.a,w.c,w.c2,1);if(w.t<4){ctx.strokeStyle="rgba(240,236,224,.6)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(w.x,w.y,30+6*Math.sin(time*8),0,TAU);ctx.stroke()}}
+  // espejismo
+  const m=DES.mi;if(m&&m.a>0&&vis(m.x,m.y,320)){ctx.globalAlpha=.55*m.a;ctx.fillStyle="#a9cdd6";ctx.beginPath();ctx.ellipse(m.x,m.y,260,80,0,0,TAU);ctx.fill();ctx.globalAlpha=.7*m.a;
+    ctx.strokeStyle="#eef4f2";ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<7;i++){const y=m.y-56+i*18,w=200*Math.sqrt(1-((y-m.y)/80)**2),o=Math.sin(time*2.4+i*1.7+m.ph)*30;ctx.moveTo(m.x-w*.7+o,y);ctx.lineTo(m.x+w*.7+o,y)}ctx.stroke();ctx.globalAlpha=1}
+  // Arenales: agua del pozo, huertas, burbuja de "tenemos sed" y la gente
+  if(vis(V.x,V.y,600)){const pz=st.pozo;ctx.fillStyle=mix("#3a2c20","#3f8fa3",clamp(pz*1.3,0,1));ctx.beginPath();ctx.arc(V.x,V.y,4+6.5*Math.sqrt(pz),0,TAU);ctx.fill();
+    // con la nube encima, un anillo alrededor del brocal dice cuánto le falta al pozo
+    if(started&&dist(P.x,P.y,V.x,V.y)<V.r+rad()){ctx.lineCap="round";ctx.lineWidth=5;ctx.strokeStyle="rgba(30,22,14,.45)";ctx.beginPath();ctx.arc(V.x,V.y,27,0,TAU);ctx.stroke();
+      ctx.strokeStyle=pz>=.97&&DES.sobra>0?"#b5583f":"#5fb0c0";ctx.beginPath();ctx.arc(V.x,V.y,27,-Math.PI/2,-Math.PI/2+TAU*Math.max(.02,pz));ctx.stroke();ctx.lineCap="butt"}
+    const gv=clamp(pz*1.5-.15,0,1);if(gv>0){ctx.fillStyle=mix("#8a8a45","#5f8a45",gv);ctx.globalAlpha=.3+.7*gv;for(const q of DV.hu)for(let y=q.y+5;y<q.y+q.h-3;y+=9)for(let x=q.x+6;x<q.x+q.w-4;x+=7)ctx.fillRect(x,y,4*gv+1,4);ctx.globalAlpha=1}
+    if(pz<.35&&dark<.7){const bx=V.x+30,by=V.y-50+Math.sin(time*2)*3;ctx.fillStyle="rgba(231,220,194,.94)";ctx.beginPath();ctx.arc(bx,by,20,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(bx-8,by+16);ctx.lineTo(V.x+8,V.y-14);ctx.lineTo(bx+4,by+19);ctx.fill();
+      ctx.fillStyle="#3f8fa3";ctx.beginPath();ctx.moveTo(bx,by-13);ctx.lineTo(bx+8.5,by+2);ctx.lineTo(bx-8.5,by+2);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(bx,by+3,8.5,0,TAU);ctx.fill()}
+    for(const p of DES.gente)if(vis(p.x,p.y,20))person(p,1,p.b,p.h)}
+  // huerto solar: polvo, luces de la caseta y técnicos
+  if(vis(16050,8620,700)){ctx.fillStyle="#c9a46e";for(const t of DSO.T)if(t.d>.04){ctx.globalAlpha=Math.min(.75,t.d*.85);ctx.fillRect(t.x,t.y,DSO.tw,DSO.th)}ctx.globalAlpha=1;
+    const K=REG.solarCasa,on=Math.round(DES.out*5);for(let i=0;i<5;i++){ctx.fillStyle=DES.apagon>0?(Math.sin(time*6)>0?"#b5583f":"#3d3532"):DES.ola&&i===4?(Math.sin(time*4)>0?"#d9a441":"#3d3532"):i<on?(on<=2?"#d9a441":"#7ec27a"):"#3d3532";ctx.fillRect(K.x+54+i*4.6,K.y+39,3.4,8)}
+    for(const t of DES.tec)if(vis(t.x,t.y,20))person(t,1,"#d9a441","#e7dfcc")}
+  // camiones, caravana, serpientes, remolinos y halcones
+  for(const t of DES.trucks)if(!t.gone&&vis(t.x,t.y,60))desCamion(t.x,t.y,t.a,t.c,t.c2,0);
+  desDrawCaravana(vis);
+  ctx.lineCap="round";for(const s of DES.snakes)if(vis(s.x,s.y,30)){if(s.hide>0){ctx.fillStyle="rgba(50,30,15,.5)";ctx.beginPath();ctx.ellipse(s.x,s.y,4,2.5,0,0,TAU);ctx.fill();continue}
+    ctx.strokeStyle="#7a5a3a";ctx.lineWidth=3;ctx.beginPath();const c=Math.cos(s.a),sn=Math.sin(s.a);for(let i=0;i<7;i++){const l=-i*4,o=Math.sin(time*6+i*.9+s.ph)*3*(i/6+.3);const x=s.x+c*l-sn*o,y=s.y+sn*l+c*o;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+    ctx.fillStyle="#5a4030";ctx.beginPath();ctx.arc(s.x+c*1.5,s.y+sn*1.5,2.2,0,TAU);ctx.fill()}
+  if(dark<.4)for(const d of DES.devils)if(vis(d.x,d.y,80)){const k=Math.min(1,d.t/4,(d.life-d.t)/4);ctx.lineWidth=2;for(let i=0;i<5;i++){ctx.strokeStyle="rgba(196,160,110,"+(.45*k*(1-i/6))+")";const r=8+i*6;
+      ctx.beginPath();ctx.ellipse(d.x+i*2+Math.sin(time*5+i)*3,d.y-i*7,r,r*.45,0,time*8+i,time*8+i+4.4);ctx.stroke()}
+    ctx.fillStyle="rgba(196,160,110,"+(.5*k)+")";for(let i=0;i<6;i++){const a=time*6+i*1.1+d.ph,r=14+i*4;ctx.fillRect(d.x+Math.cos(a)*r,d.y+Math.sin(a)*r*.4-i*5,2.5,2.5)}}
+  ctx.lineWidth=2;ctx.lineJoin="round";for(const h of DES.hawks){const x=h.cx+Math.cos(h.a)*h.r,y=h.cy+Math.sin(h.a)*h.r*.8;if(vis(x,y,60))bird(x,y,h.a+(h.w>0?1:-1)*Math.PI/2,h.ph,"#5a4030",1.3)}
+  ctx.lineCap="butt"}
+function desAnillo(x,y,rx,ry,sd,dir){for(let i=0;i<=40;i++){const a=(dir>0?i:40-i)/40*TAU,k=1+.06*Math.sin(a*5+sd)+.04*Math.sin(a*9+sd*2),px=x+Math.cos(a)*rx*k,py=y+Math.sin(a)*ry*k;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath()}
+function desIdx(s){const L=DCC.L;let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<=s)lo=m;else hi=m}return lo}
+const DFCOL=["#b77ab5","#e3cc55","#f1ece0","#e38aa0","#9d8fe0"];
+function desFlores(vis){const pc=DFCOL.map(()=>new Path2D()),gr=new Path2D(),wi=new Path2D();let any=0;
+  for(const f of DES.fl){if(!vis(f.x,f.y,30))continue;any=1;const ph=f.t<6?0:f.t>f.life-20?2:1,g=ph===0?f.t/6:1;
+    for(let i=0;i<f.n;i++){const x=f.x+(natHash(f.sd,i)-.5)*36,y=f.y+(natHash(i,f.sd)-.5)*26;
+      if(ph===0){gr.moveTo(x+1.8*g,y);gr.arc(x,y,1.8*g+.3,0,TAU)}else if(ph===1){gr.moveTo(x+4.5,y+2);gr.arc(x+1,y+2,3.5,0,TAU);const p=pc[(f.c+i%2)%5];p.moveTo(x+3.2,y);p.arc(x,y,3.2,0,TAU)}
+      else{const r=3.2*clamp((f.life-f.t)/20,0,1);if(r>.3){wi.moveTo(x+r,y);wi.arc(x,y,r,0,TAU)}}}}
+  if(!any)return;ctx.fillStyle="#6f8f4a";ctx.fill(gr);ctx.fillStyle="#b39a6a";ctx.fill(wi);for(let i=0;i<5;i++){ctx.fillStyle=DFCOL[i];ctx.fill(pc[i])}}
+function desCamion(x,y,a,c,c2,tumbado){ctx.save();ctx.translate(x,y);ctx.rotate(a);if(tumbado)ctx.scale(.95,.75);
+  ctx.fillStyle="rgba(40,22,10,.3)";ctx.fillRect(-24,-4,50,16);ctx.fillStyle=c2;ctx.fillRect(-28,-8,36,16);ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(-28,-8,36,3);
+  ctx.fillStyle=c;ctx.fillRect(10,-7.5,13,15);ctx.fillStyle="#2a2623";ctx.fillRect(19,-6,3,12);ctx.restore()}
+function desCamello(c0,ang,mv,load){const c={x:0,y:0},k=Math.cos(ang),s=Math.sin(ang),w=mv?Math.sin(time*7+c0.ph):0;ctx.save();ctx.translate(c0.x,c0.y);ctx.scale(1.45,1.45);
+  ctx.fillStyle="rgba(40,22,10,.25)";ctx.beginPath();ctx.ellipse(c.x+6,c.y+8,15,7,ang,0,TAU);ctx.fill();
+  ctx.fillStyle="#4a3424";for(const [l,o] of [[8,4],[8,-4],[-8,4],[-8,-4]]){const ll=l+(l>0?w:-w)*2.5*(o>0?1:-1);ctx.fillRect(c.x+k*ll-s*o-1.2,c.y+s*ll+k*o-1.2,2.4,2.4)}
+  ctx.fillStyle="#b88a55";ctx.beginPath();ctx.ellipse(c.x,c.y,14,6.5,ang,0,TAU);ctx.fill();
+  ctx.strokeStyle="#b88a55";ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(c.x+k*11,c.y+s*11);ctx.lineTo(c.x+k*20,c.y+s*20);ctx.stroke();
+  ctx.fillStyle="#9a7045";ctx.beginPath();ctx.ellipse(c.x+k*22,c.y+s*22,4.5,3,ang,0,TAU);ctx.fill();
+  if(load){ctx.fillStyle=load;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(ang);ctx.fillRect(-6,-8,10,16);ctx.restore()}
+  ctx.fillStyle="#d2a46a";ctx.beginPath();ctx.arc(c.x-k*1.5,c.y-s*1.5,4.5,0,TAU);ctx.fill();ctx.restore()}
+function desDrawCaravana(vis){const K=DES.car,L=K.L;if(!vis(L.x,L.y,400))return;
+  const sit=DES.ar&&desArK(L.x,L.y)>.3;
+  for(let i=K.cam.length-1;i>=0;i--){const c=K.cam[i],p=i?K.cam[i-1]:L,ang=Math.atan2(p.y-c.y,p.x-c.x);if(c.man){c.ang=ang;c.wait=c.mv?0:1;person(c,1,"#e7dfcc","#3f5f78")}else desCamello(c,ang,c.mv&&!sit,c.load)}
+  const lw={x:L.x,y:L.y,ang:Math.atan2(DCAR[L.i][1]-L.y,DCAR[L.i][0]-L.x),wait:L.wait>0||L.camp?1:0,ph:0,wet:0};person(lw,1,"#8a5a44","#e7dfcc");
+  if(L.camp){ctx.fillStyle="#5a4030";ctx.beginPath();ctx.arc(L.x+24,L.y+18,6,0,TAU);ctx.fill()}}
+
+function regDesiertoCielo(vis){if(!DES.init)return;const st=stDes(),V=REG.arenales,O=REG.oasis;
+  // vapor que sube del oasis
+  if(vis(O.x,O.y,600)&&!cfg.calm){ctx.globalCompositeOperation="lighter";for(let i=0;i<7;i++){const t=(time*.05+i/7)%1,x=O.x+Math.sin(i*2.3)*O.r*.6+WGX*t*3,y=O.y+Math.cos(i*1.7)*O.r*.4-t*160;
+      ctx.globalAlpha=.16*Math.sin(t*Math.PI)*(1-dark*.6);glow(GW,x,y,60+t*70)}ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}
+  // tormenta de arena: la masa de polvo en el mundo y, si estás dentro, la calima en pantalla
+  const a=DES.ar;if(a&&a.fade>0&&vis(a.x,a.y,a.R+500)){const fa=Math.atan2(a.vy,a.vx);for(let i=0;i<12;i++){const fr=i<6,an=fr?fa+(i-2.5)*.3+Math.sin(a.t*.4+i)*.05:i*2.4+a.t*.12,d=fr?a.R*(.78+.05*Math.sin(a.t+i*1.7)):(.15+.6*rr2(i))*a.R,
+      x=a.x+Math.cos(an)*d,y=a.y+Math.sin(an)*d,r=(fr?330:430)+70*Math.sin(i*1.3+a.t*.5);
+      ctx.globalAlpha=a.fade*(1-.75*dark);ctx.drawImage(GSAND,x-r*1.1,y-r*1.1,r*2.4,r*2.4)}ctx.globalAlpha=1}
+  const kc=desArK(cam.x,cam.y);if(kc>0){ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);const nk=1-.7*dark;ctx.fillStyle="rgba("+Math.round(196*nk)+","+Math.round(146*nk)+","+Math.round(88*nk)+","+(.38*kc)+")";ctx.fillRect(0,0,vw,vh);
+    if(!cfg.calm){ctx.strokeStyle="rgba(236,206,160,"+(.5*kc*(1-.6*dark))+")";ctx.lineWidth=1.4;ctx.beginPath();for(let i=0;i<70;i++){const x=((natHash(i,5)*vw*1.4-time*(380+200*natHash(5,i)))%(vw*1.4)+vw*1.4)%(vw*1.4)-vw*.2,y=natHash(i,8)*vh+Math.sin(time*2+i)*8;
+        ctx.moveTo(x,y);ctx.lineTo(x+26+20*natHash(i,2),y+3)}ctx.stroke()}ctx.restore()}
+  // noche: luces del pueblo, hoguera, faros, fulguritas y un cielo muy estrellado
+  if(dark>.05&&vis(16150,11550,4700)){ctx.globalCompositeOperation="lighter";
+    if(vis(V.x,V.y,600)){for(const h of DV.H)if(h.lit){ctx.globalAlpha=dark*(.35+.1*Math.sin(time*1.3+h.sd*9));glow(GA,h.x,h.y,20)}
+      ctx.globalAlpha=(.3+.5*dark)*(.9+.1*Math.sin(time*11));glow(GF,V.x+40,V.y+40,60)}
+    const L=DES.car.L;if(L.camp&&vis(L.x,L.y,200)){ctx.globalAlpha=(.3+.5*dark)*(.85+.15*Math.sin(time*13));glow(GF,L.x+24,L.y+18,55)}
+    for(const t of DES.trucks)if(!t.gone&&vis(t.x,t.y,80)){ctx.globalAlpha=dark*.8;glow(GA,t.x+Math.cos(t.a)*34,t.y+Math.sin(t.a)*34,22)}
+    for(const f of st.fulg)if(vis(f[0],f[1],30)){ctx.globalAlpha=dark*(.2+.15*Math.sin(time*2+f[2]));glow(GW,f[0],f[1],16)}
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+    const k=clamp((dark-.25)/.6,0,1)*clamp(regWD(cam.x,cam.y)*1.6-.4,0,1)*(1-kc);
+    if(k>0){ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);const cx=(P.x-cam.x)*zoom+vw/2,cy=(P.y-alt()-cam.y)*zoom+vh/2,cr=rad()*zoom*1.3,ox=cam.x*zoom*.05,oy=cam.y*zoom*.05,W2=vw+40,H2=vh+40;
+      ctx.globalAlpha=.2*k;ctx.fillStyle="#101830";ctx.fillRect(0,0,vw,vh); // la noche del desierto es más azul y más negra
+      // Vía Láctea: un velo de luz en diagonal (sus estrellas finas son las de DSTAR marcadas con s[4])
+      ctx.globalCompositeOperation="lighter";for(let i=0;i<16;i++){const t=i/15,x=((t*W2-ox)%W2+W2)%W2-20,y=(((.95-t*.9)*H2-oy)%H2+H2)%H2-20;ctx.globalAlpha=.06*k;glow(GW,x,y,Math.min(vw,vh)*.17)}
+      ctx.globalCompositeOperation="source-over";
+      for(const s of DSTAR){const f=s[4]?1:1.7,x=((s[0]*W2*f-ox)%W2+W2)%W2-20,y=((s[1]*H2*f-oy)%H2+H2)%H2-20;if(Math.abs(x-cx)<cr&&Math.abs(y-cy)<cr*.8)continue;
+        const tw=.55+.45*Math.sin(time*(1+s[3]*.3)+s[3]*9);ctx.globalAlpha=k*(s[4]?.4:.5+.5*tw);ctx.fillStyle=s[4]?"#c9d4f0":s[3]>6.3?"#f2c9a0":"#f4f2e8";if(s[2]>1.9){glow(GW,x,y,10);ctx.fillRect(x-1.2,y-1.2,2.6,2.6)}else ctx.fillRect(x,y,s[2]+.3,s[2]+.3)}
+      // estrella fugaz de vez en cuando
+      if(!cfg.calm){if(!DES.fs||time-DES.fs.t0>1){if(time>(DES.fsT||0)){DES.fsT=time+rnd(6,14);DES.fs={t0:time,x:rnd(.15,.85)*vw,y:rnd(.05,.45)*vh,a:rnd(.35,.75)+(Math.random()<.5?0:Math.PI-1.1)}}}
+        const F=DES.fs;if(F){const u=(time-F.t0)/.9;if(u>=0&&u<1){const L=110,hx=F.x+Math.cos(F.a)*u*260,hy=F.y+Math.sin(F.a)*u*260,gr=ctx.createLinearGradient(hx,hy,hx-Math.cos(F.a)*L,hy-Math.sin(F.a)*L);
+          gr.addColorStop(0,"rgba(255,250,235,"+(.9*k*Math.sin(u*Math.PI))+")");gr.addColorStop(1,"rgba(255,250,235,0)");ctx.globalAlpha=1;ctx.strokeStyle=gr;ctx.lineWidth=1.6;ctx.lineCap="round";
+          ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx-Math.cos(F.a)*L,hy-Math.sin(F.a)*L);ctx.stroke();ctx.lineCap="butt"}}}
+      ctx.restore();ctx.globalAlpha=1}}
+  // flecha al refugio cuando te secas
+  const w=DES.warn;if(w){const A=alt(),Rd=rad(),an=Math.atan2(w[1]-P.y,w[0]-P.x),x=P.x+Math.cos(an)*Rd*1.25,y=P.y-A*.4+Math.sin(an)*Rd*1.0,pu=1+.12*Math.sin(time*6);
+    ctx.save();ctx.translate(x,y);ctx.rotate(an);ctx.scale(pu/zoom*1.2,pu/zoom*1.2);ctx.fillStyle="rgba(20,24,28,.6)";ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-12);ctx.lineTo(-3,0);ctx.lineTo(-8,12);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#9fd0d8";ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-6,-9);ctx.lineTo(-2,0);ctx.lineTo(-6,9);ctx.closePath();ctx.fill();ctx.restore();
+    const fs=13/zoom,lx=x+Math.cos(an)*(40+45*Math.abs(Math.cos(an)))/zoom,ly=y+Math.sin(an)*36/zoom;ctx.font="700 "+Math.round(fs)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    const tw=ctx.measureText(w[2]).width+fs*.9;ctx.fillStyle="rgba(13,24,28,.72)";ctx.beginPath();ctx.roundRect?ctx.roundRect(lx-tw/2,ly-fs*.75,tw,fs*1.5,fs*.75):ctx.rect(lx-tw/2,ly-fs*.75,tw,fs*1.5);ctx.fill();
+    ctx.fillStyle="#9fd0d8";ctx.fillText(w[2],lx,ly);ctx.textBaseline="alphabetic"}}
 
 // ----- Base secreta -----
 /* ---------- Región: base secreta ---------- */
