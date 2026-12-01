@@ -400,7 +400,63 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
   .toast strong{font-size:12px}
   #jugTip{font-size:12px!important;padding:6px 10px!important;max-width:78vw!important}
 }
+/* Modo historia: capítulo y jefe en Objetivos, lista de capítulos */
+#mini{cursor:pointer}
+#mini:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#objCapB{display:grid;gap:8px}
+#objCapB p{margin:0;font-size:14px;color:var(--paper)}
+#objCapB p b{color:var(--amber)}
+.oc-j{background:var(--ink-2);border:1px solid var(--line);border-left:3px solid var(--rust);border-radius:4px;padding:8px 10px;display:grid;gap:4px}
+.oc-j strong{font-family:var(--display);font-size:17px;font-weight:800}
+.oc-j small{font-size:13px;color:var(--paper-dim);line-height:1.3}
+.oc-j ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:4px}
+.oc-j li{position:relative;padding-left:18px;font-size:14px;color:var(--paper)}
+.oc-j li::before{content:"";position:absolute;left:2px;top:5px;width:9px;height:9px;border:1px solid var(--paper-dim);transform:rotate(45deg)}
+.oc-j li.ok{color:var(--paper-dim);text-decoration:line-through}
+.oc-j li.ok::before{background:var(--amber);border-color:var(--amber)}
+.oc-ir{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.oc-ir button{background:none;border:1px solid var(--line);border-radius:4px;color:var(--paper-dim);padding:6px 10px;min-height:36px;font-size:13px}
+#misAll .mis-cap{margin:0 0 4px;font-size:13px;color:var(--paper-dim)}
+@media (min-width:561px){#bossBar{top:auto;bottom:16px}#game.joyOn #bossBar{bottom:152px}}
+/* Mapa grande */
+#mapPanel{display:block;padding:0;background:var(--ink)}
+#mapCv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#mapCv:active{cursor:grabbing}
+#mapTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  padding:10px max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(13,24,28,.94),rgba(13,24,28,0));pointer-events:none}
+#mapTop>*{pointer-events:auto}
+#mapTop h2{font-family:var(--display);font-weight:800;font-size:26px;margin:0;line-height:1}
+#mapTop small{display:block;margin-top:3px;color:var(--amber);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+#mapPanel button{font:inherit;color:var(--paper);background:rgba(13,24,28,.92);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:6px 12px;font-size:14px}
+#mapPanel button:hover{border-color:var(--amber)}
+#mapLey{position:absolute;top:72px;right:max(16px,env(safe-area-inset-right,0px));width:176px;display:flex;flex-direction:column;gap:6px}
+#mapLeyB{font-weight:700;text-align:left}
+#mapLeyL{list-style:none;margin:0;padding:6px;display:grid;gap:2px;background:rgba(13,24,28,.92);border:1px solid var(--line);border-radius:4px}
+#mapLeyL button{width:100%;display:flex;gap:9px;align-items:center;min-height:38px;border:0;background:none;padding:4px 6px;text-align:left}
+#mapLeyL button svg{flex:none}
+#mapLeyL button[data-k=reg],#mapLeyL button[data-k=lug],#mapLeyL button[data-k=pet]{color:var(--paper)}
+#mapLeyL button[data-k=mis],#mapLeyL button[data-k=suc]{color:var(--amber)}
+#mapLeyL button[data-k=jef]{color:var(--rust)}
+#mapLeyL button[data-k=cor]{color:var(--water)}
+#mapLeyL button span{color:var(--paper);font-size:14px}
+#mapLeyL button[aria-pressed=false]{opacity:.45}
+#mapLeyL button[aria-pressed=false] span{text-decoration:line-through}
+#mapZoom{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
+#mapZoom button{width:44px;padding:0;font-size:20px;font-weight:700}
+#mapInfo{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(460px,calc(100% - 120px));display:flex;gap:10px;align-items:center;
+  background:rgba(13,24,28,.96);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:4px;padding:10px 10px 10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+#mapInfo>div{flex:1;display:grid;gap:3px;min-width:0}
+#mapInfo strong{font-family:var(--display);font-size:18px;font-weight:800}
+#mapInfo span{font-size:13px;color:var(--paper-dim);line-height:1.3}
+#mapPanel #mapIr{margin:0;align-self:center;background:var(--amber);color:var(--ink);border:0;font-weight:700;white-space:nowrap}
+#mapPanel #mapInfoX{min-width:36px;padding:0;align-self:flex-start;min-height:36px}
+@media (max-width:560px){
+  #mapTop h2{font-size:22px}
+  #mapLey{top:auto;right:auto;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:170px;flex-direction:column-reverse}
+  #mapInfo{bottom:auto;top:70px;width:calc(100% - 32px)}
+}
 </style>
+
 </head>
 <body>
 
@@ -443,11 +499,11 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 
   <div class="overlay" id="intro">
     <div class="card">
-      <p class="eyebrow">Versión 8.1 · pantalla más limpia</p>
+      <p class="eyebrow">Versión 11 · modo historia</p>
       <h1>Vida de Nube</h1>
-      <p>Eres una nube pequeña sobre un valle enorme. <b>Toca el mapa o usa el joystick</b> para flotar (se cambia en Ajustes, también desde la pausa). Arriba a la izquierda tienes siempre tus <b>misiones</b>: ellas te dicen qué hacer.</p>
-      <p><b>Bebe</b> sobre el lago, el río o el mar. <b>Crece</b> fundiéndote con otras nubes. <b>Llueve</b> donde quieras y mira qué pasa abajo. La sombra en el suelo marca dónde cae tu lluvia.</p>
-      <p><b>Sube de nivel</b> para aprender rayos, ráfagas y tornados, y descubre las siete formas de nube. El sol te evapora: sin agua encoges. A partir del nivel 3 hay <b>nubes rivales</b>: la grande se come a la pequeña.</p>
+      <p>Eres una nube recién nacida sobre el lago de un valle. <b>Toca el mapa o usa el joystick</b> para flotar (se cambia en Ajustes). En <b>Objetivos</b>, arriba a la izquierda, están tus misiones.</p>
+      <p><b>Bebe</b> sobre el lago, <b>come</b> otras nubes para crecer y <b>llueve</b> donde haga falta: la sombra en el suelo marca dónde cae tu lluvia. El sol te evapora: sin agua encoges.</p>
+      <p>Tu vida de nube se cuenta en <b>diez capítulos</b>. Cada uno abre una parte del mundo, te enseña un poder y acaba con un <b>jefe</b> que hay que vencer con ingenio. Toca el minimapa (o pulsa M) para ver el mapa entero.</p>
       <button class="cta" id="btnStart" type="button">Empezar a flotar</button>
       <p class="copy">© 2026 jjgarcia-seo · Todos los derechos reservados</p>
     </div>
@@ -515,17 +571,17 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
           <dl>
             <dt>Moverte</dt><dd>Toca o haz clic en el mapa (mantén para seguir el dedo), joystick en pantalla, o WASD / flechas.</dd>
             <dt>Llover</dt><dd>Espacio o botón Llover. Cae donde está tu sombra.</dd>
-            <dt>Rayo</dt><dd>Tecla E o botón Rayo (se aprende en Mejoras).</dd>
-            <dt>Ráfaga</dt><dd>Mayús o botón Ráfaga: un acelerón corto.</dd>
-            <dt>Tornado</dt><dd>Tecla Q o botón Tornado.</dd>
+            <dt>Poderes</dt><dd>Se ganan con los capítulos: rayo (E), trueno (T), ráfaga (Mayús), nevada (G), niebla densa (F), granizo (R) y tornado (Q). En Mejoras los haces más fuertes.</dd>
+            <dt>Mapa</dt><dd>Toca el minimapa o pulsa M. Objetivos: botón de arriba a la izquierda o la tecla O.</dd>
             <dt>Cámara</dt><dd>Rueda del ratón, o Distancia de cámara en Ajustes.</dd>
             <dt>Pausa</dt><dd>Esc o P, o el botón de pausa de arriba.</dd>
           </dl>
           <ul>
             <li><b>Agua:</b> bebe sobre el lago, el río o el mar. El sol te seca; sin agua encoges.</li>
             <li><b>Crecer:</b> pasa por encima de nubes blancas y recoge los brillos de vapor.</li>
+            <li><b>Capítulos:</b> cumple las misiones, prepárate y vence al jefe para abrir la zona siguiente. Si un jefe te gana, no pasa nada: vuelve a por él.</li>
             <li><b>Rivales:</b> la marca roja ▲ es más grande que tú, huye. La verde ▼ es más pequeña, cómetela.</li>
-            <li><b>Avioneta:</b> gira despacio; apártate de lado en el último momento o dale con un rayo.</li>
+
           </ul>
         </div>
       </div>
@@ -883,7 +939,7 @@ const MUNDO=(function(){
   function crowdStep(c,on,dt){if(on&&!c.on&&c.f<.05){for(const p of c.a){p.home=p.h0;pick(p);p.x=p.tx;p.y=p.ty;pick(p);p.wet=0}c.run=0}
     if(!c.run)c.on=on?1:0;c.f+=((c.on?1:0)-c.f)*Math.min(1,dt*(c.run?.45:1.2));if(c.f>.01)for(const p of c.a)walk(p,2.4,dt)}
   function rainOn(c,rc,Rd,lim,soft){if(c.f<.4)return;for(let i=0;i<c.a.length&&i<(lim||99);i++){const p=c.a[i];if(Math.abs(p.x-rc[0])<Rd&&dist(p.x,p.y,rc[0],rc[1])<Rd*.9){if(soft)p.wet=3;else mWet(p)}}}
-  function announce(k,x,y,title,text){if(!started||E.ann[k]===save.day)return;E.ann[k]=save.day;const st=stW();
+  function announce(k,x,y,title,text){if(!started||E.ann[k]===save.day||!stLibre(x,y))return;E.ann[k]=save.day;const st=stW(); // modo historia: no anuncia lo que hay tras una barrera
     if(dist(P.x,P.y,x,y)<3200||!st.ev[k]){st.ev[k]=1;toast("En el valle",title,text)}}
   function spoil(e,k){e.sp=save.day;e.wet=0}
   // ----- simulación -----
@@ -1365,15 +1421,16 @@ function regJet(x0,y0,x1,y1){const L=dist(x0,y0,x1,y1),a=Math.atan2(y1-y0,x1-x0)
     const r=j.pts[i];bx0=Math.min(bx0,r[0]);by0=Math.min(by0,r[1]);bx1=Math.max(bx1,r[0]);by1=Math.max(by1,r[1]);
     if(i<FJN-1){const nn=j.pts[i+1];j.l2.push((nn[0]-r[0])**2+(nn[1]-r[1])**2||1)}}
   j.bb=[bx0-j.hw,by0-j.hw,bx1+j.hw,by1+j.hw];j.to=FUTO[zoneAt(x1,y1)]||"otra región";return j}
-function regRutas(dt){REGS.rt-=dt;if(REGS.rt>0||save.lvl<REG.rutaLvl)return;REGS.rt=1.2;
-  for(let i=0;i<REG.rutas.length;i++){const r=REG.rutas[i],o=r[4]||{};if(o.p&&!vjAbierto())continue;for(let e=0;e<2;e++){const id=i*2+e,sx=e?r[2]:r[0],sy=e?r[3]:r[1];
+function regRutas(dt){REGS.rt-=dt;if(REGS.rt>0||curCap()<4)return;REGS.rt=1.2; // modo historia: corrientes largas desde el capítulo 4, solo entre zonas abiertas
+  for(let i=0;i<REG.rutas.length;i++){const r=REG.rutas[i],o=r[4]||{};if(o.p&&!vjAbierto()||!stRutaVista(r))continue;for(let e=0;e<2;e++){const id=i*2+e,sx=e?r[2]:r[0],sy=e?r[3]:r[1];
     if(dist(P.x,P.y,sx,sy)>(o.r||1100)||(REGS.cd[id]||0)>time||FUN.jets.some(j=>j.ruta!==undefined&&(j.ruta>>1)===i))continue; // ni dos a la vez en la misma ruta: la de vuelta te devolvía al llegar
-    const j=regJet(sx,sy,e?r[0]:r[2],e?r[1]:r[3]);j.ruta=id;j.B=440;j.hw=180;j.bb=[j.bb[0]-15,j.bb[1]-15,j.bb[2]+15,j.bb[3]+15];if(e?o.a:o.b)j.to=e?o.a:o.b;FUN.jets.push(j);REGS.cd[id]=time+75}}}
+    let j=null;for(let t=0;t<4&&!j;t++){j=regJet(sx,sy,e?r[0]:r[2],e?r[1]:r[3]);if(!j.pts.every(p=>stLibre(p[0],p[1])))j=null}if(!j)continue; // que no cruce una barrera
+    j.ruta=id;j.B=440;j.hw=180;j.bb=[j.bb[0]-15,j.bb[1]-15,j.bb[2]+15,j.bb[3]+15];if(e?o.a:o.b)j.to=e?o.a:o.b;FUN.jets.push(j);REGS.cd[id]=time+75}}}
 function regComunUpdate(dt,z,Rd,A,C){if(!started)return;
   regRutas(dt);
   if(REGL[z]&&!save.seen[z]){save.seen[z]=1;gain(15,P.x,P.y);toast("Lugar nuevo",ZNAME[z],REGL[z],chime)}}
 // ----- minimapa: entradas de las corrientes largas y "?" en las regiones que aún no has visto -----
-function regMini(mx,my,k){if(save.lvl>=REG.rutaLvl){mc.fillStyle="rgba(159,208,216,.8)";const ab=vjAbierto();for(const r of REG.rutas){const o=r[4]||{};if(o.p&&!ab)continue;for(let e=0;e<2;e++){mc.beginPath();mc.arc(mx(r[e*2]),my(r[e*2+1]),(k>MK*.9?2.6:1.8)*(o.p&&!e?1.5:1),0,TAU);mc.fill()}}}
+function regMini(mx,my,k){if(curCap()>=4){mc.fillStyle="rgba(159,208,216,.8)";const ab=vjAbierto();for(const r of REG.rutas){const o=r[4]||{};if(o.p&&!ab||!stRutaVista(r))continue;for(let e=0;e<2;e++){mc.beginPath();mc.arc(mx(r[e*2]),my(r[e*2+1]),(k>MK*.9?2.6:1.8)*(o.p&&!e?1.5:1),0,TAU);mc.fill()}}}
   if(k<MK*.9){mc.font="700 11px sans-serif";mc.textAlign="center";mc.fillStyle="rgba(236,230,216,.55)";
     for(const [z,x,y] of [["nieve",15500,2400],["industria",13400,6400],["deshielo",18300,5400],["desierto",16000,11000],["archipielago",4500,11500]])if(!save.seen[z])mc.fillText("?",mx(x),my(y)+4)}}
 
@@ -3646,11 +3703,11 @@ const ACH=[
  ["f_nimbo","Lluvia mansa","Siendo nimboestrato, riega 3 campos."],
  ["zeus","Furia de cumulonimbo","Siendo cumulonimbo, lanza 3 rayos en 10 segundos."],
  ["f_niebla","Calabobos","Siendo niebla, moja a 10 personas sin llover."],
- ["cap1","Una nube pequeña","Completa el capítulo 1 de misiones."],
- ["cap2","Crecer","Completa el capítulo 2 de misiones."],
- ["cap3","La tormenta","Completa el capítulo 3 de misiones."],
- ["cap4","Elegir bando","Completa el capítulo 4 de misiones."],
- ["cap5","Leyenda del cielo","Completa todas las misiones."]
+ ["cap1","El lago y el pueblo","Completa el capítulo 1."],
+ ["cap2","La ciudad y el aeródromo","Completa el capítulo 2."],
+ ["cap3","El bosque","Completa el capítulo 3."],
+ ["cap4","La costa y el puerto","Completa el capítulo 4."],
+ ["cap5","Leyenda del cielo","Completa los diez capítulos."]
 ];
 const KEY="vidanube.v2";
 const fresh=()=>({ach:{},m:1,w:30,x:5600,y:4000,seen:{},wetP:0,harv:0,burnt:0,ext:0,found:0,rescued:0,t:.1,xp:0,lvl:1,ups:{},karma:0,forms:{cumulo:1},form:"cumulo",ft:{},day:0,motes:0,c:{},mis:{}});
@@ -3681,15 +3738,15 @@ function refreshAch(){const n=achN();
 // tarjeta de historia o la pausa delante. Estado propio en save.rl (stR): logros aún sin ver.
 const RL_GAP=50;
 const RL_CATS=[["pasos","Primeros pasos"],["lluvia","Lluvia y vecinos"],["tormenta","Tormentas y rivales"],["viajes","Viajes y secretos"],
-  ["formas","Formas y habilidades"],["estaciones","Estaciones y jefas"],["maestria","Maestría"],["otros","Más aventuras"]];
+  ["formas","Formas y habilidades"],["estaciones","Estaciones y jefes"],["maestria","Maestría"],["otros","Más aventuras"]];
 const RL_TIER=["bronce","plata","oro","platino"];
 // logros sueltos de cada categoría; "?" delante = secreto: se ve "???" y una pista hasta conseguirlo
 const RL_LIST={pasos:["sorbo","gotas","grande","riego","rayo","pezgrande","tornado"],
   lluvia:["c_mojar","c_parte","c_finde","presa","sombra","vendimia","h_sombra","h_brigada","h_muneco","h_dos","h_pelos","h_todos","h_trav10","buena","negra"],
   tormenta:["duelo","rebrote","malanube","torera","?doble","?campanario","?apagon","?voladora"],
   viajes:["explorador","c_monte","formacion","?isla","rescate","?valle","?almendros","?fuegos","?boda","?verbena","h_epilogo"],
-  formas:["nubario","f_estrato","f_cirro","f_lenticular","f_nimbo","zeus","f_niebla","m_granizo","m_pedrisco","m_sopa","m_rastro","m_ninos","m_derrape"],
-  estaciones:["c_anio","jefa0","jefa1","jefa2","jefa3","jefas","?m_engulle"],
+  formas:["nubario","f_estrato","f_cirro","f_lenticular","f_nimbo","zeus","f_niebla","m_granizo","m_pedrisco","m_sopa","m_rastro","m_ninos","m_derrape","pw_trueno"],
+  estaciones:["jf_gloton","?jf_ninguna","c_anio","jefa0","jefa1","jefa2","jefa3","jefas","?m_engulle"], // jf_*: jefes del modo historia
   maestria:["cap5"]};
 const RL_HINT={doble:"Dicen que un rayo nunca cae dos veces en el mismo sitio. ¿Seguro?",
   campanario:"La torre más alta del pueblo llama a las tormentas.",
@@ -3701,7 +3758,8 @@ const RL_HINT={doble:"Dicen que un rayo nunca cae dos veces en el mismo sitio. �
   fuegos:"Las noches de feria, alguien espera una chispa del cielo.",
   boda:"Dicen que mojar a una novia trae suerte. Solo un poquito.",
   verbena:"Las noches de verano el pueblo baila hasta tarde… hasta que llega alguien.",
-  m_engulle:"Cuando una jefa está muy débil, quizá no haga falta otro rayo."};
+  m_engulle:"Cuando una jefa está muy débil, quizá no haga falta otro rayo.",
+  jf_ninguna:"Un glotón con la barriga vacía es un glotón vencido."};
 // logros con niveles (una sola línea en el panel): [clave, nombre, categoría, valor, unidad, [[id, umbral]…], divisor]
 const RL_GR=[
   ["moja","Lluvia sobre la gente","lluvia","wetP","personas mojadas",[["aguafiestas",15],["moja50",50],["moja150",150]]],
@@ -3743,9 +3801,9 @@ const RL_COMP={
 // pasos que se muestran bajo un logro que se gana por su cuenta
 const RL_STEPS={rescate:[["isla","llegar hasta él"],["aguadulce","llenar su barril"],["senal","encender su hoguera"]]};
 // marcas que ya no son logros: pasan solas o casi sin querer. Salen en el cuaderno como pequeños momentos.
-const RL_MOM=["nace","union","seca","arcoiris","amanecer","viento","contra","surf","termica","chimenea","cuervos","tormenta","arbol","bombero","incendio",
+const RL_MOM=["nace","union","seca","arcoiris","amanecer","viento","contra","surf","termica","chimenea","cuervos","tormenta","arbol","bombero","incendio","cap1",
   "nocturna","avion","evaporada","querida","temida","noctambula","racha","canon","espanta","antiaerea","lugares","oro1","aguadulce","senal",
-  "sinevap","alborde","huida","esquiva","sinrasguno","aplicada","constante","h_trav","cap1","cap2","cap3","cap4","nivel5","nivel10","come10","come50","vapor100","vapor500","km50","km200","cosecha","dias3"];
+  "sinevap","alborde","huida","esquiva","sinrasguno","aplicada","constante","h_trav","cap2","cap3","cap4","nivel5","nivel10","come10","come50","vapor100","vapor500","km50","km200","cosecha","dias3"];
 const RL={q:[],cd:0,wait:0,t0:null,log:[],ignoreUI:false,meta:{},orig:{},open:{},oroEl:null};
 function stR(){if(!save.rl)save.rl={nu:{},maxM:1};return save.rl}
 function achN(){let n=0;for(const a of ACH)if(save.ach[a[0]])n++;return n}
@@ -3947,7 +4005,7 @@ function audioFrame(rdt){const c=AU.ctx;if(!c||c.state!=="running"||!started)ret
   if(dark<.3&&(hz==="bosque"||hz==="prado"||hz==="granja"||hz==="pueblo")&&Math.random()<rdt*.45)chirp();
   if(dark<.5&&sea>.5&&Math.random()<rdt*.16)gull();
   // música adaptativa: una capa tranquila siempre, una capa de tensión con histéresis
-  const tense=!!tornado||(stormy()&&P.rain)||nearFire>12;if(tense){AU.storm=1;AU.calmT=0}else if(AU.storm){AU.calmT+=rdt;if(AU.calmT>7)AU.storm=0}
+  const tense=!!tornado||(stormy()&&P.rain)||nearFire>12||!!(JF.b&&!JF.b.out);if(tense){AU.storm=1;AU.calmT=0}else if(AU.storm){AU.calmT+=rdt;if(AU.calmT>7)AU.storm=0}
   set(AU.drone.gain,AU.storm?.09:0,1.5);
   AU.musT-=rdt;if(AU.musT<=0){AU.musT=AU.storm?rnd(1.8,3.2):rnd(2.8,5.5);const sc=AU.storm?SC_STORM:dark>.5?SC_NIGHT:SC_DAY;
     let f=sc[(Math.random()*sc.length)|0];if(!AU.storm&&Math.random()<.3)f*=.5;mnote(f,.13,rnd(4.5,7));if(Math.random()<.3)mnote(f*1.5,.07,rnd(4,6))}}
@@ -3975,12 +4033,12 @@ function gain(n,x,y){if(!started)return;if(save.karma>=15)n*=1.25;n=Math.round(n
     toast("Nivel "+save.lvl,"Tienes una mejora","Ábrela cuando quieras con el botón Mejoras, arriba.",fanfare);persist()}
   if(save.lvl>=5)unlock("nivel5");if(save.lvl>=10)unlock("nivel10");refreshPts()}
 function refreshPts(){const b=$("ptsBadge");b.textContent=pendLv;b.hidden=!pendLv;$("btnUp").classList.toggle("has",!!pendLv)}
-function openLv(){if(!pendLv){showUps();return}const all=Object.keys(UPS).filter(k=>up(k)<UPS[k].max&&save.lvl>=(UPS[k].min||1));
+function openLv(){if(!pendLv){showUps();return}const all=Object.keys(UPS).filter(k=>up(k)<UPS[k].max&&save.lvl>=(UPS[k].min||1)&&!(UPS[k].act&&!up(k))); // modo historia: las acciones nuevas llegan con los capítulos; aquí solo se mejoran
   if(!all.length){P.m+=pendLv;pendLv=0;save.pts=0;refreshPts();return}
   const acts=all.filter(k=>UPS[k].act&&!up(k)),rest=all.filter(k=>!acts.includes(k)).sort(()=>Math.random()-.5),pickd=acts.slice(0,1).concat(rest).slice(0,3);
   $("lvTitle").textContent=pendLv>1?pendLv+" mejoras por elegir":"Elige una mejora";$("lvSub").textContent="Escoge una de estas tres. No se puede deshacer.";const box=$("lvCards");box.textContent="";
   for(const k of pickd){const b=document.createElement("button");b.type="button";b.className="upc";const U=UPS[k];
-    b.append(Object.assign(document.createElement("small"),{textContent:up(k)?"nivel "+(up(k)+1)+" de "+U.max:(U.act?"acción nueva":"nueva")}),Object.assign(document.createElement("strong"),{textContent:U.n}),Object.assign(document.createElement("span"),{textContent:U.d}));
+    b.append(Object.assign(document.createElement("small"),{textContent:up(k)?"nivel "+(up(k)+1)+" de "+U.max:(U.act?"acción nueva":"nueva")}),Object.assign(document.createElement("strong"),{textContent:U.n}),Object.assign(document.createElement("span"),{textContent:up(k)?U.d.replace(/^Acción nueva: /,""):U.d}));
     b.onclick=()=>{save.ups[k]=up(k)+1;pendLv--;save.pts=pendLv;persist();refreshPts();sMerge();if(pendLv>0)openLv();else showUps()};box.appendChild(b)}
   showOwned();$("lvPanel").hidden=false;paused=true}
 function showUps(){$("lvTitle").textContent="Tus mejoras";$("lvSub").textContent="Sube de nivel para conseguir más. Te faltan "+Math.max(0,Math.ceil(need(save.lvl)-save.xp))+" de experiencia.";
@@ -4071,9 +4129,9 @@ function world2(dt,z,Rd,A,C){
     if(Math.abs(m.x-P.x)<mr&&Math.abs(m.y-P.y)<mr&&dist(m.x,m.y,P.x,P.y)<mr){motes.splice(i,1);P.w=Math.min(C,P.w+3);save.motes++;if(dark>.5)cnt("nmote");combo=Math.min(14,combo+1);if(combo>=14)unlock("racha");comboT=2.5;blip(combo);gain(1);if(save.motes>=100)unlock("vapor100")}}
   comboT-=dt;if(comboT<=0)combo=0;
   // nubes rivales: la grande se come a la pequeña
-  rivalT-=dt;if(rivalT<=0){rivalT=8;if(save.lvl>=3&&rivals.length<6){let x,y,k=0;do{x=clamp(P.x+rnd(-W0/2,W0/2),60,W-60);y=clamp(P.y+rnd(-H0/2,H0/2),60,H-60)}while((dist(x,y,P.x,P.y)<1700||seaD(x,y)>150&&seaD(P.x,P.y)<0)&&k++<20);
+  rivalT-=dt;if(rivalT<=0){rivalT=8;if(save.lvl>=3&&curCap()>=2&&rivals.length<6){let x,y,k=0;do{x=clamp(P.x+rnd(-W0/2,W0/2),60,W-60);y=clamp(P.y+rnd(-H0/2,H0/2),60,H-60)}while((dist(x,y,P.x,P.y)<1700||seaD(x,y)>150&&seaD(P.x,P.y)<0||!stLibre(x,y))&&k++<20); // modo historia: en el capítulo 1 no hay rivales, y nunca nacen tras una barrera
       const m=Math.max(1,Math.round(P.m*rnd(.5,1.5))+(Math.random()<.5?1:0)),pf=[];for(let i=0;i<7;i++)pf.push({a:Math.random()*TAU,d:Math.random()*.55,s:.45+Math.random()*.3});
-      rivals.push({x,y,m,r:52+24*Math.sqrt(m),pf,h:Math.random()*TAU,ph:Math.random()*6,stun:0})}}
+      if(stLibre(x,y))rivals.push({x,y,m,r:52+24*Math.sqrt(m),pf,h:Math.random()*TAU,ph:Math.random()*6,stun:0})}}
   for(let i=rivals.length-1;i>=0;i--){const c=rivals[i],d=dist(c.x,c.y,P.x,P.y),big=c.m>P.m;c.stun=Math.max(0,c.stun-dt);
     let vx=WGX*.5,vy=WGY*.5;
     if(c.stun>0){}
@@ -4084,7 +4142,7 @@ function world2(dt,z,Rd,A,C){
       if(big){P.steal+=dt*(fm().armor||1);FEEL.trauma=Math.max(FEEL.trauma,.3);hurt(.22*dt,0);if(P.steal>1.6){P.steal=0;zap();if(P.m>1){hurt(0,1);c.m++;c.r=52+24*Math.sqrt(c.m)}else if(P.w<=0)evaporate()}}
       else{const ad=grow(Math.ceil(c.m/2));P.w+=20*c.m;FEEL.pop=1;sMerge();floats.push({x:P.x,y:P.y-A,t:2,txt:growTxt(ad)});cnt("rivE");gain(20+5*c.m,P.x,P.y);unlock("pezgrande");rivals.splice(i,1)}}}
   // avioneta siembranubes: te obliga a soltar agua y te encoge
-  seedT-=dt;if(!seedPlane&&seedT<=0&&save.lvl>=4&&P.m>=5&&!hid){const a=Math.random()*TAU;seedPlane={x:P.x-Math.cos(a)*1900,y:P.y-A-Math.sin(a)*1900,a,t:0,flee:0,hit:0,tr:0};
+  seedT-=dt;if(!seedPlane&&seedT<=0&&save.lvl>=4&&P.m>=5&&!hid&&curCap()>=2){const a=Math.random()*TAU;seedPlane={x:P.x-Math.cos(a)*1900,y:P.y-A-Math.sin(a)*1900,a,t:0,flee:0,hit:0,tr:0};
     toast("Aviso","Avioneta siembranubes","Viene a deshacerte. Esquívala o recíbela con un rayo.",alarm)}
   const sp=seedPlane;if(sp){sp.t+=dt;if(!sp.flee&&!sp.hit&&!hid){let da=Math.atan2(P.y-A-sp.y,P.x-sp.x)-sp.a;da=Math.atan2(Math.sin(da),Math.cos(da));sp.a+=clamp(da,-.45*dt,.45*dt)}
     sp.x+=Math.cos(sp.a)*310*dt;sp.y+=Math.sin(sp.a)*310*dt;sp.tr-=dt;if(sp.tr<=0&&!sp.flee){sp.tr=.12;sparks.push({x:sp.x,y:sp.y,vx:rnd(-20,20),vy:rnd(10,50),t:.7})}
@@ -4124,6 +4182,9 @@ const MEC={hcd:0,fcd:0,scd:0,hail:null,pel:[],fogT:0,fogN:0,fogs:[],snowT:0,snow
 let jefa=null;
 const SNOWK=[.8,.15,1,1.6]; // fuerza de la nevada por estación
 const mecHailCost=()=>cap()*(.32-.04*(up("granizo")-1)),mecFogCost=()=>cap()*.18,mecSnowCost=()=>cap()*.25;
+// modo historia: las cuatro jefas de estación ya no salen al azar (la fase B las convierte en jefes de capítulo con el molde
+// de "Modo historia"); su código sigue aquí y window.__mec.jefaSpawn las puede traer para probar
+const MEC_ALEATORIAS=false;
 const mecArmor=()=>(1-.25*up("coraza"))*(fm().armor||1);
 const JEFAS=[
  {n:"Centella",t:"la Tormenta de primavera",col:"200,170,255",ray:.7,hail:1.3,rain:0,h:"Marca el suelo antes de lanzar sus rayos: sal de los círculos."},
@@ -4273,7 +4334,7 @@ function mecUpdate(dt,z,Rd,A,C){
     for(const f of fields)if(f.st===1||f.st===2){const cx=clamp(rcx,f.x,f.x+f.w),cy=clamp(rcy,f.y,f.y+f.h);
       if(dist(cx,cy,rcx,rcy)<hr*.7){f.st=3;f.t=0;f.mine=0;karma(-6);cnt("hailF");unlock("m_pedrisco");floats.push({x:f.x+f.w/2,y:f.y+f.h/2,t:2.2,txt:"cosecha perdida",bad:1});feedback("small",f.x+f.w/2,f.y+f.h/2)}}
     for(let i=rivals.length-1;i>=0;i--){const c=rivals[i];if(HL.hit.has(c)||dist(c.x,c.y,rcx,rcy)>hr+c.r*.8)continue;HL.hit.add(c);
-      const dm=2+lv;c.m-=dm;c.stun=Math.max(c.stun,4);zap();feedback("small",c.x,c.y-c.r*.75-50);
+      const dm=2+lv;cnt("hailRiv");c.m-=dm;c.stun=Math.max(c.stun,4);zap();feedback("small",c.x,c.y-c.r*.75-50);
       if(c.m<=0){rivals.splice(i,1);cnt("rivK");gain(35,c.x,c.y);floats.push({x:c.x,y:c.y-80,t:2,txt:"rival deshecha"})}
       else{c.r=52+24*Math.sqrt(c.m);floats.push({x:c.x,y:c.y-c.r-60,t:2,txt:"granizada −"+dm})}}
     const sp=seedPlane;if(sp&&!sp.flee&&dist(sp.x,sp.y,P.x,P.y-A)<hr*2){sp.flee=1;gain(20,sp.x,sp.y)}
@@ -4319,7 +4380,7 @@ function mecUpdate(dt,z,Rd,A,C){
   // jefas: una por estación, desde el nivel 6, con aviso previo
   if(started){const sid=Math.floor(save.day/2),M=stM();
     if(sid!==MEC.sid){MEC.sid=sid;MEC.bwT=rnd(45,100);MEC.warnT=0}
-    if(!jefa&&M.bs!==sid&&save.lvl>=6&&!MEC.warnT){MEC.bwT-=dt;if(MEC.bwT<=0&&P.m>=4){MEC.warnT=8;const B=JEFAS[season];toast("Aviso","Se acerca "+B.n,B.t[0].toUpperCase()+B.t.slice(1)+" viene a por ti. Ten agua a mano.",alarm)}}
+    if(MEC_ALEATORIAS&&!jefa&&M.bs!==sid&&save.lvl>=6&&!MEC.warnT){MEC.bwT-=dt;if(MEC.bwT<=0&&P.m>=4){MEC.warnT=8;const B=JEFAS[season];toast("Aviso","Se acerca "+B.n,B.t[0].toUpperCase()+B.t.slice(1)+" viene a por ti. Ten agua a mano.",alarm)}}
     if(MEC.warnT>0){MEC.warnT-=dt;if(MEC.warnT<=0){MEC.warnT=0;if(!jefa)jefaSpawn(season)}}
     jefaUpdate(dt,z,Rd,A,C,rcx,rcy)}
   mecHud()}
@@ -4408,45 +4469,58 @@ const growTxt=a=>a>0?"+"+a+" tamaño":"+"+Math.round(P.mf*100)+" % hacia tamaño
 function cnt(k,n){save.c[k]=(save.c[k]||0)+(n===undefined?1:n)}
 const ct=k=>save.c[k]||0,hasA=k=>save.ach[k]?1:0,nUps=()=>Object.values(save.ups).reduce((a,b)=>a+b,0),nForms=()=>Object.keys(save.forms).length;
 let progT=1,rayT=[],misSig="";
-const CAPS=["","Una nube pequeña","Crecer","La tormenta","Elegir bando","Leyenda del cielo"];
+// Misiones del modo historia: [capítulo, id, texto, valor(), meta]. Cada capítulo enseña su poder jugando (3–5 misiones,
+// sin textos largos). El capítulo en sí lo lleva la sección "Modo historia" (stS().cap); al cumplir las misiones de un
+// capítulo toca prepararse para su jefe (JEFES). Los ids son nuevos (k…) para no chocar con los de las partidas viejas (a1…e7).
+const CAPS=["","El lago y el pueblo","La ciudad y el aeródromo","El bosque","La costa y el puerto","La alta montaña","La zona industrial","El desierto","La base secreta","El mar y el archipiélago","Todo el mundo"];
 const MIS=[
- [1,"a1","Bebe un buen trago en el lago o el río",()=>hasA("sorbo"),1],
- [1,"a2","Recoge motas de vapor, los brillos blancos",()=>save.motes,15],
- [1,"a3","Come nubes pasando por encima",()=>ct("eat"),3],
- [1,"a4","Llueve un rato (espacio o botón Llover)",()=>Math.floor(ct("rain")),10],
- [1,"a5","Riega un campo sembrado de la granja",()=>ct("fields"),1],
- [1,"a6","Sube al nivel 2",()=>save.lvl,2],
- [1,"a7","Elige tu primera mejora en el botón Mejoras",()=>nUps(),1],
- [2,"b1","Crece hasta tamaño 5",()=>P.m,5],
- [2,"b2","Sobrevuela zonas distintas del valle",()=>Object.keys(save.seen).length,5],
- [2,"b3","Espanta a los cuervos de un sembrado",()=>hasA("espanta"),1],
- [2,"b4","Moja a gente con tu lluvia",()=>save.wetP,5],
- [2,"b5","Descubre una forma de nube nueva (mira el Nubario)",()=>nForms()-1,1],
- [2,"b6","Recoge motas de vapor",()=>save.motes,60],
- [2,"b7","Come nubes",()=>ct("eat"),12],
- [3,"c1","Aprende el rayo en Mejoras (desde el nivel 3)",()=>up("rayo"),1],
- [3,"c2","Lanza rayos con la tecla E o el botón Rayo",()=>ct("ray"),5],
- [3,"c3","Absorbe una nube rival más pequeña que tú",()=>ct("rivE"),1],
- [3,"c4","Apaga árboles en llamas con lluvia",()=>save.ext,5],
- [3,"c5","Ahuyenta a la avioneta con un rayo",()=>ct("planes"),1],
- [3,"c6","Llueve sobre el pueblo, la ciudad y el puerto",()=>hasA("pueblo")+hasA("ciudad")+hasA("puerto"),3],
- [3,"c7","Sube al nivel 6",()=>save.lvl,6],
- [4,"d1","Gánate fama en el valle, buena o mala",()=>Math.abs(save.karma),15],
- [4,"d2","Descubre formas de nube",()=>nForms(),4],
- [4,"d3","Encuentra la isla perdida, mar adentro",()=>hasA("isla"),1],
- [4,"d4","Aprende el tornado en Mejoras (desde el nivel 7)",()=>up("tornado"),1],
- [4,"d5","Crece hasta tamaño 12",()=>P.m,12],
- [4,"d6","Vive días completos",()=>save.day,4],
- [4,"d7","Rescata al náufrago con agua y con fuego",()=>hasA("rescate"),1],
- [5,"e1","Sube al nivel 12",()=>save.lvl,12],
- [5,"e2","Deshaz nubes rivales a rayos",()=>ct("rivK"),3],
- [5,"e3","Vive las cuatro estaciones",()=>hasA("estaciones"),1],
- [5,"e4","Completa el nubario",()=>nForms(),7],
- [5,"e5","Crece hasta tamaño 25",()=>P.m,25],
- [5,"e6","Consigue logros",()=>achN(),30],
- [5,"e7","Conviértete en nube bendita o en nube negra",()=>hasA("buena")+hasA("negra"),1]
+ [1,"k1a","Bebe en el lago hasta llenarte",()=>hasA("sorbo"),1],
+ [1,"k1b","Come nubes pasando por encima",()=>ct("eat"),3],
+ [1,"k1c","Llueve un rato (espacio o botón Llover)",()=>Math.floor(ct("rain")),8],
+ [1,"k1d","Llueve sobre el pueblo",()=>hasA("pueblo"),1],
+ [2,"k2a","Llueve sobre la ciudad",()=>hasA("ciudad"),1],
+ [2,"k2b","Lanza rayos (tecla E o botón Rayo, con tamaño 3 y agua)",()=>ct("ray"),3],
+ [2,"k2c","Asómate al aeródromo",()=>stW().lug.aerodromo?1:0,1],
+ [2,"k2d","Ahuyenta a la avioneta siembranubes con un rayo",()=>ct("planes"),1],
+ [2,"k2e","Riega un campo sembrado de la granja",()=>ct("fields"),1],
+ [3,"k3a","Lanza un trueno (tecla T o botón Trueno)",()=>ct("trueno"),1],
+ [3,"k3b","Llueve sobre el bosque",()=>hasA("bosque"),1],
+ [3,"k3c","Espanta a los cuervos de un sembrado",()=>hasA("espanta"),1],
+ [3,"k3d","Aturde con el trueno a una nube rival",()=>ct("truenoRiv"),1],
+ [3,"k3e","Apaga árboles en llamas con lluvia",()=>save.ext,5],
+ [4,"k4a","Usa la ráfaga (Mayús o botón Ráfaga)",()=>ct("dash"),3],
+ [4,"k4b","Llueve sobre el puerto",()=>hasA("puerto"),1],
+ [4,"k4c","Surfea una corriente de viento",()=>stF().surf,1],
+ [4,"k4d","Encuentra la isla perdida, mar adentro",()=>hasA("isla"),1],
+ [4,"k4e","Rescata al náufrago con agua y con fuego",()=>hasA("rescate"),1],
+ [5,"k5a","Sal del valle en una corriente larga",()=>stVj().rides,1],
+ [5,"k5b","Llega a la alta montaña",()=>save.seen.nieve?1:0,1],
+ [5,"k5c","Haz nevar (tecla G o botón Nevada)",()=>ct("snow"),1],
+ [5,"k5d","Bebe agua en la nieve",()=>stVj().agua?1:0,1],
+ [5,"k5e","Que los niños salgan a jugar con tu nevada",()=>hasA("m_ninos"),1],
+ [6,"k6a","Visita la zona industrial",()=>save.seen.industria?1:0,1],
+ [6,"k6b","Deja un rastro de niebla densa (tecla F)",()=>ct("fogUse"),1],
+ [6,"k6c","Baja al valle del deshielo",()=>save.seen.deshielo?1:0,1],
+ [6,"k6d","Escóndete en tu niebla de una rival o de la avioneta",()=>hasA("m_rastro"),1],
+ [6,"k6e","Atiende un suceso grande en otra región",()=>Math.min(1,vjGuardia()),1],
+ [7,"k7a","Cruza el desierto hasta el oasis",()=>save.seen.oasis?1:0,1],
+ [7,"k7b","Lanza una granizada (tecla R)",()=>ct("hail"),1],
+ [7,"k7c","Llena el pozo de Arenales",()=>stDes().llenos,1],
+ [7,"k7d","Rompe la defensa de una rival con granizo",()=>ct("hailRiv"),1],
+ [8,"k8a","Sigue las luces del desierto, de noche",()=>stB()?1:0,1],
+ [8,"k8b","Vuela siendo cirro (cámbiate en Objetivos)",()=>Math.floor(ct("cirroD")/1000),3],
+ [8,"k8c","Siendo niebla, moja a gente sin llover",()=>ct("niebP"),3],
+ [9,"k9a","Vuela hasta el archipiélago",()=>save.seen.archipielago?1:0,1],
+ [9,"k9b","Desata un tornado (tecla Q, con tamaño 6)",()=>hasA("tornado"),1],
+ [9,"k9c","Crece hasta tamaño 12",()=>P.m,12],
+ [9,"k9d","Forma una ciclogénesis en alta mar",()=>stMar().ciclo>0?1:0,1],
+ [10,"k10a","Vive las cuatro estaciones",()=>hasA("estaciones"),1],
+ [10,"k10b","Completa el nubario",()=>nForms(),7],
+ [10,"k10c","Crece hasta tamaño 25",()=>P.m,25],
+ [10,"k10d","Conviértete en nube bendita o en nube negra",()=>hasA("buena")+hasA("negra"),1]
 ];
-const curCap=()=>{for(let c=1;c<=5;c++)if(MIS.some(m=>m[0]===c&&!save.mis[m[1]]))return c;return 6};
+const curCap=()=>stS().cap; // 1–10; 11 = historia acabada
+const misDe=c=>MIS.filter(m=>m[0]===c),misHechas=c=>misDe(c).every(m=>save.mis[m[1]]);
 const TIERS=[["eat",10,"come10"],["eat",50,"come50"],["eat",200,"come200"],["motes",500,"vapor500"],["motes",2000,"vapor2000"],["wetP",50,"moja50"],["wetP",150,"moja150"],
  ["ray",25,"rayo25"],["ray",100,"rayo100"],["ext",100,"guarda100"],["fields",10,"campos10"],["fields",30,"campos30"],["harv",20,"cosecha20"],["rivE",5,"rivE5"],["rivE",20,"rivE20"],
  ["rivK",5,"rivK5"],["dist",50000,"km50"],["dist",200000,"km200"],["day",3,"dias3"],["day",20,"dias20"],["lvl",15,"nivel15"],["lvl",20,"nivel20"],["m",40,"tam40"],["m",60,"tam60"],
@@ -4457,28 +4531,34 @@ function checkProg(){if(!started)return;
   for(const t of TIERS)if(!save.ach[t[2]]&&tv(t[0])>=t[1])unlock(t[2]);rlTick();
   if(save.karma>=15)unlock("querida");if(save.karma<=-15)unlock("temida");
   const c=curCap();
-  if(c<=5)for(const m of MIS)if(m[0]===c&&!save.mis[m[1]]&&m[3]()>=m[4]){save.mis[m[1]]=1;gain(10+5*c,P.x,P.y);toast("Misión cumplida",m[2],"",blip.bind(null,7));
-    if(curCap()!==c){unlock("cap"+c);gain(40*c);const n=curCap();toast("Capítulo "+c+" completado",CAPS[c],n<=5?"Empieza el capítulo "+n+": "+CAPS[n]+".":"Has vivido una vida de nube completa.",fanfare)}persist()}
-  refreshMis()}
+  if(c<=NCAP)for(const m of misDe(c))if(!save.mis[m[1]]&&m[3]()>=m[4]){save.mis[m[1]]=1;gain(10+5*Math.min(c,6),P.x,P.y);toast("Misión cumplida",m[2],"",blip.bind(null,7));
+    if(misHechas(c))stMisionesHechas(c);persist()}
+  stProg();refreshMis()}
 function refreshMis(){const c=curCap(),ul=$("misList");
-  const list=c<=5?MIS.filter(m=>m[0]===c&&!save.mis[m[1]]).slice(0,3):[];
-  const sig=c+"|"+list.map(m=>m[1]+":"+Math.min(m[3](),m[4])).join(",");if(sig===misSig)return;misSig=sig;
-  $("misCap").textContent=c<=5?"Capítulo "+c+" · "+CAPS[c]:"Vida completa";ul.textContent="";
-  if(c>5){const li=document.createElement("li");li.textContent="Te quedan "+(ACH.length-achN())+" logros por descubrir.";ul.appendChild(li);return}
-  for(const m of list){const v=Math.min(m[3](),m[4]),li=document.createElement("li");li.append(m[2]);
+  const list=c<=NCAP?misDe(c).filter(m=>!save.mis[m[1]]).slice(0,3):[];
+  const J=c<=NCAP&&!list.length?jfEstado():null;
+  const sig=c+"|"+list.map(m=>m[1]+":"+Math.min(Math.floor(m[3]()),m[4])).join(",")+"|"+(J?J.sig:"");if(sig===misSig)return;misSig=sig;
+  $("misCap").textContent=c<=NCAP?"Capítulo "+c+" · "+CAPS[c]:"Historia completa";ul.textContent="";
+  const li0=t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);return li};
+  if(c>NCAP){li0("Has vivido los diez capítulos. Te quedan "+(ACH.length-achN())+" logros por descubrir.");return}
+  if(J){li0(J.linea);return}
+  for(const m of list){const v=Math.min(Math.floor(m[3]()),m[4]),li=document.createElement("li");li.append(m[2]);
     if(m[4]>1){li.append(Object.assign(document.createElement("small"),{textContent:" "+v+"/"+m[4]}));const pb=document.createElement("div");pb.className="pb";const i=document.createElement("i");i.style.width=(v/m[4]*100)+"%";pb.appendChild(i);li.appendChild(pb)}
     ul.appendChild(li)}}
+// "Todas las misiones": los diez capítulos; de los que aún no se han abierto solo se ve el nombre (lo demás se descubre)
 function buildMisAll(){const box=$("misAll"),c0=curCap();box.textContent="";
-  for(let c=1;c<=5;c++){const done=MIS.filter(m=>m[0]===c&&save.mis[m[1]]).length,tot=MIS.filter(m=>m[0]===c).length;
-    const h=document.createElement("h3");h.textContent="Capítulo "+c+" · "+CAPS[c];const sm=document.createElement("small");sm.textContent=c<c0?"completado":c===c0?done+"/"+tot:"por llegar";h.appendChild(sm);box.appendChild(h);
-    const ul=document.createElement("ul");for(const m of MIS.filter(m=>m[0]===c)){const li=document.createElement("li"),ok=!!save.mis[m[1]];li.className=ok?"done":c>c0?"later":"";
-      li.append(document.createElement("i"),Object.assign(document.createElement("span"),{textContent:m[2]+(m[4]>1&&!ok&&c===c0?" ("+Math.min(m[3](),m[4])+"/"+m[4]+")":"")}));ul.appendChild(li)}box.appendChild(ul)}}
-
+  for(let c=1;c<=NCAP;c++){const ms=misDe(c),done=ms.filter(m=>save.mis[m[1]]).length,I=CAPI[c];
+    const h=document.createElement("h3");h.textContent="Capítulo "+c+" · "+CAPS[c];const sm=document.createElement("small");
+    sm.textContent=c<c0?"completado":c===c0?done+"/"+ms.length:"cerrado";h.appendChild(sm);box.appendChild(h);
+    const p=document.createElement("p");p.className="mis-cap";
+    p.textContent=c>c0?"Se abre al completar el capítulo "+(c-1)+".":(I.poder?"Poder: "+I.pn+" · ":"")+"Jefe: "+I.jn+(c<c0?" (vencido)":"");box.appendChild(p);
+    if(c>c0)continue;
+    const ul=document.createElement("ul");for(const m of ms){const li=document.createElement("li"),ok=!!save.mis[m[1]];li.className=ok?"done":"";
+      li.append(document.createElement("i"),Object.assign(document.createElement("span"),{textContent:m[2]+(m[4]>1&&!ok&&c===c0?" ("+Math.min(Math.floor(m[3]()),m[4])+"/"+m[4]+")":"")}));ul.appendChild(li)}box.appendChild(ul)}}
 /* ---------- Historia y peticiones ---------- */
 // La vieja nube cuenta la historia en tarjetas; una flecha señala dónde cumplir la misión;
 // los vecinos piden favores con plazo: ayudar da más experiencia y buena fama, hacer lo contrario algo de experiencia y mala fama.
-function stH(){if(!save.hist){const c=curCap(),seen={};for(let k=1;k<=5;k++)if(k<c){seen["s"+k]=1;if(c<6||k<5)seen["f"+k]=1}
-    save.hist={seen,ok:0,bad:0,fail:0,kinds:{}}}
+function stH(){if(!save.hist)save.hist={seen:{},ok:0,bad:0,fail:0,kinds:{}}; // las tarjetas de la historia las coloca stS() al adaptar partidas viejas
   const h=save.hist;if(!h.seen)h.seen={};if(!h.kinds)h.kinds={};return h}
 ACH.push(
  ["h_vecina","Buena vecina","Cumple la primera petición de un vecino."],
@@ -4510,19 +4590,24 @@ const hMote=()=>hXY(hNear(motes,null,2600),40);
 const H_CITY=[CITY.x+CITY.w/2,CITY.y+CITY.h/2,500];
 const H_ZONE={lago:[LAKE.x,LAKE.y,400],rio:[RIV_A[2][0],RIV_A[2][1],60],ciudad:H_CITY,pueblo:[VILLAGE.x,VILLAGE.y,300],puerto:[PORT.x,PORT.y,220],
   granja:[FARM.x+FARM.w/2,FARM.y+FARM.h/2,500],montana:[MOUNT.x,MOUNT.y,700],bosque:[FORESTS[0].x,FORESTS[0].y,800]};
-const hZone=()=>{let b=null,bd=1e9;for(const k of EXPL){if(save.seen[k])continue;const p=k==="mar"?hSea():H_ZONE[k];if(!p)continue;/* Diversión: las zonas nuevas de Lugares no tienen sitio aquí y rompían update() */const d=dist(p[0],p[1],P.x,P.y);if(d<bd){bd=d;b=p}}return b};
+const hZone=()=>{let b=null,bd=1e9;for(const k of EXPL){if(save.seen[k])continue;const p=k==="mar"?hSea():H_ZONE[k];if(!p||!stLibre(p[0],p[1]))continue;/* Diversión: las zonas nuevas de Lugares no tienen sitio aquí y rompían update() */const d=dist(p[0],p[1],P.x,P.y);if(d<bd){bd=d;b=p}}return b};
 const hForm=()=>!save.forms.lenticular?[PEAK.x,PEAK.y,60]:!save.forms.estrato&&dark>.5?hSea():!save.forms.niebla&&dark>.4&&P.m<=4?hXY(hNear(H_WAT)):null;
 const hPeople=()=>hXY(hNear([{x:VILLAGE.x,y:VILLAGE.y,r:250},{x:H_CITY[0],y:H_CITY[1],r:400},{x:PORT.x,y:PORT.y,r:200}]));
 const hRival=small=>hXY(hNear(rivals,c=>!small||c.m<P.m),40);
+// las de los capítulos del mundo grande usan cosas de secciones posteriores (VJ, BS…): solo se leen al jugar
 const MIS_WHERE={
- a1:()=>hXY(hNear(H_WAT)),a2:hMote,a3:hCloud,a5:hField,
- b1:hCloud,b2:hZone,b3:()=>crows.st==="in"||crows.st==="eat"?[crows.x,crows.y,120]:hField(),b4:hPeople,b5:hForm,b6:hMote,b7:hCloud,
- c3:()=>hRival(1),c4:()=>hXY(hNear(trees,t=>t.st===1),50),c5:()=>seedPlane&&[seedPlane.x,seedPlane.y,60],
- c6:()=>!hasA("pueblo")?[VILLAGE.x,VILLAGE.y,250]:!hasA("ciudad")?H_CITY:!hasA("puerto")?[PORT.x,PORT.y,200]:null,
- d2:hForm,d3:()=>[ISL.x,ISL.y,250],d5:hCloud,d7:()=>[ISL.x,ISL.y,120],
- e2:()=>hRival(0),e4:hForm,e5:hCloud};
-function hMisCalc(){const c=curCap();if(c>5)return null;
-  for(const m of MIS.filter(m=>m[0]===c&&!save.mis[m[1]]).slice(0,vw<=560?1:3)){const f=MIS_WHERE[m[1]];if(!f)continue;const p=f();if(p)return p}return null}
+ k1a:()=>[LAKE.x,LAKE.y,400],k1b:hCloud,k1d:()=>[VILLAGE.x,VILLAGE.y,250],
+ k2a:()=>H_CITY,k2b:()=>hRival(0),k2c:()=>[3600,3700,300],k2d:()=>seedPlane&&[seedPlane.x,seedPlane.y,60],k2e:hField,
+ k3b:()=>[FORESTS[0].x,FORESTS[0].y,800],k3c:()=>crows.st==="in"||crows.st==="eat"?[crows.x,crows.y,120]:hField(),k3d:()=>hRival(0),k3e:()=>hXY(hNear(trees,t=>t.st===1),50),
+ k4b:()=>[PORT.x,PORT.y,220],k4d:()=>[ISL.x,ISL.y,250],k4e:()=>[ISL.x,ISL.y,120],
+ k5a:()=>stPuerta(),k5b:()=>[12650,2900,500],k5d:()=>vjNear(VJ_HOYO),k5e:()=>[VILLAGE.x,VILLAGE.y,250],
+ k6a:()=>[13300,5800,600],k6c:()=>[REG.vlago.x,REG.vlago.y,500],k6d:()=>hRival(0),k6e:()=>vjNear(VJ.act.filter(e=>e.k!=="volcan").map(e=>[e.x,e.y,300])),
+ k7a:()=>[REG.oasis.x,REG.oasis.y,200],k7c:()=>[REG.arenales.x,REG.arenales.y,230],k7d:()=>hRival(0),
+ k8a:()=>dark<.5?null:BS.luz?[BS.luz.x,BS.luz.y,80]:[REG.oasis.x,REG.oasis.y,700],
+ k9a:()=>[REG.islas[0].x,REG.islas[0].y,500],k9c:hCloud,k9d:()=>[VJ_CICLO[0],VJ_CICLO[1],600],
+ k10b:hForm,k10c:hCloud};
+function hMisCalc(){const c=curCap();if(c>NCAP)return null;
+  for(const m of misDe(c).filter(m=>!save.mis[m[1]]).slice(0,vw<=560?1:3)){const f=MIS_WHERE[m[1]];if(!f)continue;const p=f();if(p&&stLibre(p[0],p[1]))return p}return null}
 
 // peticiones de los vecinos
 const H_PLAZA=cell(3,5);
@@ -4585,7 +4670,8 @@ const PET=[
   failT:"Las ovejas se han refugiado bajo un árbol.",lateT:"Anochece y el rebaño vuelve al redil."}
 ];
 function petSpawn(force){const act=petQ.map(q=>q.T.id),cand=[];let tw=0;
-  for(const T of PET){if(force?T.id!==force:(act.includes(T.id)||T.id===hLast||!T.ok()))continue;const w=T.where();if(!w)continue;
+  for(const T of PET){if(force?T.id!==force:(act.includes(T.id)||T.id===hLast||!T.ok()))continue;const w=T.where();if(!w||!force&&!stLibre(w.x,w.y))continue;
+
     const k=1/(1+dist(w.x,w.y,P.x,P.y)/2500);cand.push([T,w,k]);tw+=k}
   if(!cand.length){petCd=10;return null}
   let r=Math.random()*tw,pk=cand[0];for(const e of cand){r-=e[2];if(r<=0){pk=e;break}}
@@ -4614,29 +4700,39 @@ function petPanel(){const box=$("petBox");if(!petQ.length){if(!box.hidden){box.h
     const pb=document.createElement("div");pb.className="pb";const b=document.createElement("i");b.style.width=(fr(q)*100)+"%";pb.appendChild(b);li.appendChild(pb);ul.appendChild(li)}}
 
 // historia: la vieja nube
+// h1…h10: al empezar cada capítulo; v1…v10: al completarlo (si el capítulo tiene jefe, su JEFES[id].carta va en lugar de v)
 const HIST={
- s1:["Hola, pequeña","Vaya, una nube recién nacida. Soy la vieja nube y llevo sobre este valle más inviernos de los que sabrías contar. Baja a beber, que con la tripa vacía no se llueve; la flecha dorada te dirá por dónde ir."],
- f1:["Ya eres nube","Ya bebes, ya llueves y ya tienes tu primera mejora: eres nube de verdad. Abajo empiezan a fijarse en ti y te pedirán favores; si les ayudas, aprenderás deprisa. Si haces justo lo contrario también se aprende… pero el valle tiene buena memoria."],
- s2:["Comer y beber","Una nube no crece sola: crece comiéndose a otras y bebiendo sin prisa. Recorre el valle, que tiene más rincones de los que parece. Y vigila a los cuervos, que van derechos a los sembrados."],
- f2:["Cuerpo de nube","Mírate, qué cuerpo de nube se te ha puesto. Ya conoces casi todo el valle, aunque dicen que mar adentro hay algo escondido en la niebla. Pero antes de eso toca aprender a tronar."],
- s3:["Cuidado con los rayos","Un rayo es cosa seria, pequeña: igual espanta una avioneta que quema medio bosque. Y no estás sola ahí arriba: hay nubes oscuras que querrán comerte. Aprende a ser tormenta sin ser desastre."],
- f3:["El valle te mira","Has pasado tu primera tormenta y sigues entera. Ahora el valle sabe quién eres y ya se ha formado una opinión. Lo que hagas a partir de aquí pesa."],
- s4:["Elige bando","Ayudar o fastidiar: las dos cosas se aprenden y las dos se pagan. Una nube buena tiene amigos abajo; una mala nube tiene cañones apuntándole. Ah, y mar adentro hay un náufrago que lleva demasiado tiempo esperando a alguien como tú."],
- f4:["Yo también fui pequeña","Has elegido camino y el valle no lo olvidará. Yo también fui pequeña, ¿sabes?, y también me equivoqué alguna vez. Lo que queda ya es cosa de leyendas."],
- s5:["Nada más que enseñarte","Ya no me queda nada que enseñarte, solo cosas que vivir: las cuatro estaciones, las siete formas, las tormentas grandes. Ve a por ellas. Yo te miro desde aquí arriba."],
- f5:["Lo has hecho todo","Lo has hecho todo, nube: lo bueno, lo regular y alguna que otra trastada. Antes de que sigas flotando, déjame contarte una última cosa."]};
+ h1:["Hola, pequeña","Vaya, una nube recién nacida. Soy la vieja nube. De momento tu cielo es este: el lago y el pueblo. Bebe, cómete alguna nubecilla y llueve donde haga falta. Más allá sopla un viento que no te dejará pasar… todavía."],
+ h2:["Cosquillas de tormenta","El viento del este se ha calmado: ya puedes ir a la ciudad, y al oeste, al aeródromo y a la granja. Cuando vayas cargada de agua y tengas tamaño 3 notarás un cosquilleo: es el rayo. Úsalo con cabeza, que igual espanta una avioneta que deja un barrio sin luz."],
+ v2:["La ciudad te conoce","En la ciudad ya saben quién eres y en el aeródromo miran al cielo con respeto. Al norte se levanta la niebla: empieza el bosque."],
+ h3:["El bosque","Se ha disipado la niebla del bosque. Aquí un rayo es peligroso: un árbol seco prende enseguida. Por eso te enseño el trueno: retumba, aturde a las rivales y espanta a cualquiera sin quemar nada."],
+ v3:["Huele a tierra mojada","Has aprendido a tronar sin quemar. Al sur, la bruma del mar se aparta: la costa te espera."],
+ h4:["Sal y viento","La bruma se ha retirado de la costa. En el mar el viento manda: aprende a darle un acelerón con la ráfaga y súbete a las corrientes. Dicen que mar adentro, entre la niebla, alguien lleva mucho tiempo esperando."],
+ v4:["Amiga del viento","Ya sabes jugar con el viento. Mira al noreste: la tormenta que cerraba el paso de montaña ha amainado."],
+ h5:["Arriba del todo","Detrás de las montañas hay cumbres nevadas todo el año. Allí tu lluvia cae como nieve, y si te concentras puedes cubrir de blanco un pueblo entero. Bebe en los agujeros del lago helado: arriba no hay ríos."],
+ v5:["Nieve en las cumbres","Has nevado sobre las cumbres y has vuelto entera. Al sureste, el humo de las fábricas se dispersa."],
+ h6:["Humo y chimeneas","La zona industrial nunca duerme. Aquí conviene pasar desapercibida: deja un rastro de niebla densa y ni las rivales ni la avioneta te encontrarán. Si ves humo a lo lejos, alguien te necesita."],
+ v6:["Como una sombra","Te has movido entre chimeneas como una sombra. Al sur, la arena se asienta: el desierto se abre."],
+ h7:["Sol de justicia","En el desierto te evaporas en un suspiro: bebe antes de salir y busca el oasis. Te enseño el granizo, piedras de hielo que rompen corazas. Con cuidado, que también rompe cosechas."],
+ v7:["Agua donde no llueve","Has llevado agua donde nunca llueve. Dicen que de noche, en el desierto, hay luces que bajan del cielo…"],
+ h8:["Luces en la arena","En mitad del desierto hay una valla y detrás pasan cosas raras. Para colarte te harán falta formas sigilosas: el cirro, que nadie ve, y la niebla, que se arrastra por el suelo."],
+ v8:["Lo que nadie debía ver","Has visto lo que nadie debía ver. Al sur del valle, el temporal del mar abierto se calma: las islas te esperan."],
+ h9:["Mar abierto","Al sur del valle hay islas, un volcán y agua caliente. Aquí aprenderás el tornado, un remolino que lo arrastra todo. Y si llegas a ser enorme, en alta mar se puede formar algo todavía mayor."],
+ v9:["De isla en isla","Has cruzado el mar de isla en isla. Ya no queda ninguna barrera: el mundo entero es tuyo."],
+ h10:["Todo el cielo","Ya no hay barreras. Recorre el mundo, vive todas las estaciones y descubre todas las formas. Dicen que un anticiclón eterno amenaza con secarlo todo… pero eso será otra historia."],
+ v10:["Lo has hecho todo","Lo has hecho todo, nube: lo bueno, lo regular y alguna que otra trastada. Antes de que sigas flotando, déjame contarte una última cosa."]};
 const EPI=[["Una nube buena","Cuando seas vieja como yo, en el pueblo dirán: «aquella nube nos regaba el huerto y se aguantaba las ganas en los recreos». No hay mayor honor para una nube. Yo me voy deshaciendo poco a poco, como todas; el cielo del valle es tuyo."],
  ["Una nube de cuidado","En el pueblo contarán que eras una nube de cuidado, de las que tiran rayos a los campanarios. Bueno, alguien tiene que dar que hablar, y los cuervos te adoran. Yo me voy deshaciendo poco a poco, como todas; el cielo del valle es tuyo."],
  ["Una nube y punto","No fuiste ni santa ni diablo: fuiste nube, que ya es mucho. Llovías cuando hacía falta y, a veces, cuando no. Yo me voy deshaciendo poco a poco, como todas; el cielo del valle es tuyo."]];
-function hNext(){const h=stH(),c=curCap();
-  for(let k=1;k<=5;k++){if(k<c){h.seen["s"+k]=1;if(!h.seen["f"+k])return"f"+k}else if(k===c&&!h.seen["s"+k])return"s"+k}
-  return c>5&&!h.seen.epi?"epi":null}
+function hNext(){const h=stH(),c=curCap();if(STB.abre&&STB.abre.t>=0&&STB.abre.t<4)return null; // mientras se abre la barrera, se mira
+  for(let k=1;k<=Math.min(c,NCAP);k++){if(!h.seen["h"+k])return"h"+k;if(k<c&&!h.seen["v"+k])return"v"+k}
+  return c>NCAP&&!h.seen.epi?"epi":null}
 function hShow(key){const h=stH();hCard=key;let eye,tt,stat="";
   if(key==="epi"){const k=save.karma,e=EPI[k>=15?0:k<=-15?1:2];eye="Epílogo";tt=e;
     stat="Peticiones cumplidas: "+h.ok+" · Trastadas: "+h.bad+" · Logros: "+ACH.filter(a=>save.ach[a[0]]).length+"/"+ACH.length}
-  else{const c=+key.slice(1);eye=key[0]==="s"?"Capítulo "+c+" · "+CAPS[c]:"Capítulo "+c+" completado";tt=HIST[key]}
+  else{const c=+key.slice(1);eye=key[0]==="h"?"Capítulo "+c+" · "+CAPS[c]:"Capítulo "+c+" completado";tt=key[0]==="h"?HIST[key]:stCartaFin(c)}
   $("histEye").textContent=eye;$("histTitle").textContent=tt[0];$("histTxt").textContent=tt[1];$("histStat").textContent=stat;$("histStat").hidden=!stat;
-  $("btnHist").textContent=key==="f5"?"Escuchar":"Seguir";
+  $("btnHist").textContent=key==="v"+NCAP?"Escuchar":"Seguir";
   const pn=$("histPanel");pn.hidden=false;paused=true;pointerDown=false;sCard();setTimeout(()=>{try{$("btnHist").focus({preventScroll:true})}catch(e){}},60)}
 $("btnHist").onclick=()=>{const h=stH();if(hCard){h.seen[hCard]=1;if(hCard==="epi")unlock("h_epilogo");persist()}
   const n=hNext();if(n)hShow(n);else{hCard=null;$("histPanel").hidden=true;paused=false}};
@@ -4665,7 +4761,7 @@ function historiaUpdate(dt,z,Rd,A,C){
     if(st===-1){petEnd(q,"gone");continue}
     if(T.keep&&!T.keep()){petEnd(q,"late");continue}
     if(q.t<=0)petEnd(q,"fail")}
-  petCd-=dt;if(petCd<=0&&petQ.length<2&&(save.ach.sorbo||save.mis.a1))petSpawn();
+  petCd-=dt;if(petCd<=0&&petQ.length<2&&(save.ach.sorbo||save.mis.a1)&&!JF.b)petSpawn(); // con un jefe en marcha, nadie pide nada
   petUiT-=dt;if(petUiT<=0){petUiT=.25;petPanel()}
 }
 
@@ -4917,7 +5013,7 @@ function funEvMk(k){const Rd=rad();
     for(let i=0;i<5;i++){const o=(i-2)*130,b=-Math.abs(i-2)*60,c=mkCloud(sx-sa*o+ca*b,sy+ca*o+sa*b,{m:1,age:2.6,life:90,fv:1});c.r=rnd(40,47);clouds.push(c);cl.push(c)}
     return{k,n:FEVN[k],ann:"Pasa un frente de nubes: ¡cómetelo!",t:42,t0:42,ca,sa,v:rnd(95,112),cl,ate:0,ic:"cloud"}}
   if(k==="fuego"){let best=null;for(let i=0;i<90;i++){const t=trees[(Math.random()*trees.length)|0];if(!t||t.st!==0)continue;const d=dist(t.x,t.y,P.x,P.y);
-      if(d>550&&d<1250){best=t;if(zoneAt(t.x,t.y)==="bosque")break}}
+      if(d>550&&d<1250&&stLibre(t.x,t.y)){best=t;if(zoneAt(t.x,t.y)==="bosque")break}}
     if(!best)return null;best.st=1;best.fire=rnd(34,40);best.wet=0;
     const pts=[[best.x+rnd(-80,80),best.y-900]];for(let i=1;i<7;i++){const q=i/7;pts.push([lerp(pts[0][0],best.x,q)+(Math.random()-.5)*50,lerp(pts[0][1],best.y,q)])}pts.push([best.x,best.y]);
     bolts.push({pts,t:.45,x:best.x,y:best.y});funMark(best.x,best.y,18);flash=Math.max(flash,.18);noiseShot(.15,"highpass",3000,800,.18,AU.sfx);noiseShot(2,"lowpass",300,45,.4,AU.sfx,.7,.1);
@@ -4928,11 +5024,11 @@ function funEvMk(k){const Rd=rad();
     else if(P.w<cap()*.35&&nw.d>500){const k=clamp(rnd(500,800)/nw.d,.3,.8);cx=lerp(P.x,nw.x,k)+rnd(-150,150);cy=lerp(P.y,nw.y,k)+rnd(-150,150);ann="Vapor de camino al agua: ¡bébetelo!"}
     else if(nw.d<1400&&nw.d>300){cx=nw.x;cy=nw.y}
     else{const a=Math.random()*TAU,r=rnd(800,1150);cx=clamp(P.x+Math.cos(a)*r,200,W-200);cy=clamp(P.y+Math.sin(a)*r,200,H-200)}
-    if(dist(cx,cy,P.x,P.y)<Rd+250)return null;const ms=[];
+    if(dist(cx,cy,P.x,P.y)<Rd+250||!stLibre(cx,cy))return null;const ms=[];
     for(let i=0;i<20;i++){const a=Math.random()*TAU,r=Math.sqrt(Math.random())*150,m={x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r*.8,t:rnd(40,46),ph:Math.random()*6,fb:1};motes.push(m);ms.push(m)}
     return{k,n:dawn&&ann[0]==="B"?"Bruma del amanecer":FEVN[k],ann,t:44,t0:44,x:cx,y:cy,ms,got:0,chk:0,ic:"mote"}}
   if(k==="herida"){const m=Math.max(1,P.m-1-(Math.random()<.5?1:0));if(m>=P.m)return null;const a=Math.random()*TAU,r=rnd(950,1200);
-    const q=regTierra(P.x+Math.cos(a)*r,P.y+Math.sin(a)*r),c={x:clamp(q[0],100,W-100),y:clamp(q[1],100,H-100),m,r:52+24*Math.sqrt(m),pf:mkPuffs(7),h:a,ph:Math.random()*6,stun:0,jg:1,fh:1};rivals.push(c);
+    const q=regTierra(P.x+Math.cos(a)*r,P.y+Math.sin(a)*r),c={x:clamp(q[0],100,W-100),y:clamp(q[1],100,H-100),m,r:52+24*Math.sqrt(m),pf:mkPuffs(7),h:a,ph:Math.random()*6,stun:0,jg:1,fh:1};if(!stLibre(c.x,c.y))return null;rivals.push(c);
     return{k,n:FEVN[k],ann:"Una rival herida huye: ¡dale caza!",t:45,t0:45,c,drip:0,ic:"prey"}}
   return null}
 function funEvStart(){const opts=[],add=(k,w)=>{if(k!==FUN.evLast)for(let i=0;i<w;i++)opts.push(k)};
@@ -4948,7 +5044,7 @@ function funEvPos(e){if(e.k==="frente"){let x=0,y=0,n=0;for(const c of e.cl)if(!
   if(e.k==="fuego"){let b=null,bd=1e9;for(const t of e.grp)if(t.st===1){const d=dist(t.x,t.y,P.x,P.y);if(d<bd){bd=d;b=t}}return b?[b.x,b.y]:[e.x,e.y]}
   if(e.k==="banco")return[e.x,e.y];if(e.k==="herida")return[e.c.x,e.c.y-e.c.r*.75-50];return null}
 function funEvUpdate(dt,Rd,A){const e=FUN.ev;
-  if(!e){if(!jefa){FUN.evT-=dt;if(FUN.evT<=0)funEvStart()}return}
+  if(!e){if(!jefa&&!JF.b){FUN.evT-=dt;if(FUN.evT<=0)funEvStart()}return}
   e.t-=dt;
   if(e.k==="frente"){let alive=0;for(const c of e.cl){if(c.fl)continue;const i=clouds.indexOf(c);
       if(i<0){c.fl=dist(c.x,c.y,P.x,P.y)<(Rd*.8+c.r*.5)*(fm().eat||1)+90?1:2;if(c.fl===1){e.ate++;if(e.ate<4)floats.push({x:P.x,y:P.y-A-Rd*.4,t:1.4,txt:e.ate+" de 4"})}continue}
@@ -5135,7 +5231,7 @@ queueMicrotask(()=>{const N=window.__nube;if(!N)return;N.fun={get ev(){return FU
 // vjCielo(vis) en draw() tras regMarCielo; vjMini en drawMini() antes del punto de la nube.
 function stVj(){if(!save.vj)save.vj={};const v=save.vj;if(!v.mis)v.mis={};if(!v.pis)v.pis={};if(!v.av)v.av={};if(v.fol===undefined)v.fol="";
   if(v.rides===undefined)v.rides=0;if(v.enc===undefined)v.enc=0;if(v.agua===undefined)v.agua=0;return v}
-const vjAbierto=()=>save.lvl>=REG.rutaLvl&&(curCap()>=2||save.lvl>=6);
+const vjAbierto=()=>curCap()>=5; // modo historia: el mundo grande empieza con el capítulo 5 (alta montaña)
 // rutas nuevas (las de antes no cambian de índice: REGS.cd usa la posición en la lista)
 REG.rutas.push(
   [6950,3250,12250,2950,{p:1,r:1500,a:"el valle",b:"la estación de esquí"}],      // puerta: junto al lago → estación de esquí
@@ -5176,6 +5272,7 @@ function vjDirector(dt){if(!started||!vjAbierto())return;VJ.dirT-=dt;if(VJ.dirT>
   if(zP!=="industria"&&!REGI.on&&!REGI.fires.length)op.push("fabrica");
   if(zP!=="nieve"&&stNv().ev!==save.day&&dark<.7&&dist(P.x,P.y,GL.x,GL.y)>5000&&(!K||K.st==="refugio"||K.st==="sube"||K.st==="cima"||K.st==="baja"))op.push("cordada");
   if(zP!=="desierto"&&!DES.ar&&dark<.3)op.push("arena");
+  const sitio={fabrica:[13300,5790],cordada:[REG.glaciar.x,REG.glaciar.y],arena:[18000,10000]};for(let i=op.length-1;i>=0;i--){const q=sitio[op[i]];if(!stLibre(q[0],q[1]))op.splice(i,1)} // solo en zonas abiertas
   if(!op.length){VJ.dirT=60;return}vjEnciende(op[(Math.random()*op.length)|0])}
 function vjEnciende(k){
   if(k==="fabrica"){VJ.rem={k,x:13300,y:5790,t:0,life:240}}
@@ -5237,26 +5334,25 @@ const VJM=[
   ["w9","Sigue las luces del desierto, de noche","Dicen que bajan del cielo y se esconden",()=>stB()?1:0,1,
     ()=>dark<.5?null:BS.luz?[BS.luz.x,BS.luz.y,80]:[REG.oasis.x,REG.oasis.y,700]]];
 const vjPend=()=>VJM.filter(m=>!stVj().mis[m[0]]);
-function vjMisWhere(){if(!vjAbierto()||!stH().seen.w_ini)return null;const v=stVj(),pend=vjPend();if(!pend.length)return null;
+// modo historia: estas misiones ya están repartidas en los capítulos 5–9 (MIS); VJM solo sigue contando para el logro «El mundo grande»
+function vjMisWhere(){return null;const v=stVj(),pend=vjPend();if(!pend.length)return null;
   const f=v.fol&&pend.find(m=>m[0]===v.fol);if(f){const p=f[5]();if(p)return p}
   // en el valle, la primera que tenga sitio; fuera, la más cercana (para no mandarte de vuelta al valle)
   const fuera=P.x>=W0||P.y>=H0;let best=null,bd=1e9;for(const m of fuera?pend:pend.slice(0,3)){const p=m[5]();if(!p)continue;if(!fuera)return p;const d=dist(p[0],p[1],P.x,P.y);if(d<bd){bd=d;best=p}}return best}
 // la flecha dorada: la misión del mundo grande si la sigues, si estás fuera del valle viejo o si la principal no tiene sitio
-{const h0=hMisCalc;hMisCalc=function(){const p=h0(),w=vjMisWhere();if(!w)return p;if(stVj().fol||!p||P.x>=W0||P.y>=H0)return w;return p}}
+
 function vjMis(){const v=stVj();if(!vjAbierto()||!stH().seen.w_ini)return;
   for(const m of VJM)if(!v.mis[m[0]]&&m[3]()>=m[4]){v.mis[m[0]]=1;if(v.fol===m[0])v.fol="";
-    if(VJ.ini){gain(25,P.x,P.y);toast("Misión cumplida · El mundo grande",m[1],"",blip.bind(null,9))}persist()}
+    persist()}
   VJ.ini=1;if(!vjPend().length)unlock("m_mundo");if(vjGuardia()>=3)unlock("m_guardia")}
-function vjMisDom(){const s=$("objMun");if(!s)return;const v=stVj(),on=vjAbierto()&&!!stH().seen.w_ini;s.hidden=!on;if(!on)return;
+function vjMisDom(){const s=$("objMun");if(!s)return;const v=stVj(),on=false;s.hidden=!on;if(!on)return; // modo historia: sin sección aparte en Objetivos
   const pend=vjPend(),sig=pend.map(m=>m[0]).join()+"|"+v.fol;if(sig===VJ.sig)return;VJ.sig=sig;const ul=$("munList");ul.textContent="";
   if(!pend.length){const li=document.createElement("li");li.textContent="Ya conoces todo el mundo grande.";ul.appendChild(li);return}
   for(const m of pend.slice(0,4)){const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",v.fol===m[0]?"true":"false");
     const tx=document.createElement("span");tx.append(m[1],Object.assign(document.createElement("small"),{textContent:m[2]}));
     b.append(tx,Object.assign(document.createElement("b"),{textContent:v.fol===m[0]?"siguiendo":"seguir"}));
     b.onclick=()=>{v.fol=v.fol===m[0]?"":m[0];VJ.sig="";vjMisDom();hMisT=0;persist()};li.appendChild(b);ul.appendChild(li)}}
-{const b0=buildMisAll;buildMisAll=function(){b0();if(!vjAbierto()||!stH().seen.w_ini)return;const box=$("misAll"),v=stVj(),done=VJM.filter(m=>v.mis[m[0]]).length;
-  const h=document.createElement("h3");h.textContent="Aparte · El mundo grande";h.appendChild(Object.assign(document.createElement("small"),{textContent:done+"/"+VJM.length}));box.appendChild(h);
-  const ul=document.createElement("ul");for(const m of VJM){const li=document.createElement("li"),ok=!!v.mis[m[0]];li.className=ok?"done":"";li.append(document.createElement("i"),Object.assign(document.createElement("span"),{textContent:m[1]}));ul.appendChild(li)}box.appendChild(ul)}}
+
 // ----- la vieja nube: tarjetas y pistas -----
 const VJT={w_ini:["El mundo grande","Más allá del valle","El valle se te ha quedado pequeño, ¿verdad? Al este hay cumbres nevadas y una fábrica que nunca duerme; más allá, un valle verde y un desierto donde, de noche, se ven luces que no son estrellas. Al sur, el mar y sus islas, y una de ellas humea. Del lago, de la ciudad y del río salen corrientes largas que te llevan: en el minimapa son los puntos azules. Y si a lo lejos ves una columna de humo o de luz, es que alguien te necesita."],
   w_fin:["El mundo grande","Nube de todas partes","Has bebido en la nieve, has cruzado el desierto y has visto humear el volcán. Yo nunca pasé de las montañas: me daba miedo el viento de fuera. Tú lo has convertido en camino. Ahora el cielo entero es tuyo, no solo el del valle."]};
@@ -5296,7 +5392,7 @@ function vjUpdate(dt,z,Rd,A,C){
   VJ.avT-=dt;VJ.chk-=dt;if(VJ.chk>0)return;VJ.chk=.5;
   // sucesos grandes activos; al empezar uno en otra región, un aviso (como mucho uno cada 40 s, cada tipo con su espera)
   const act=[],now={},zP=vjReg(P.x,P.y),v=stVj();
-  for(const k in VJE){const p=VJE[k].pos();if(!p)continue;now[k]=1;if(!VJ.prev[k])VJ.t0[k]=time;act.push({k,x:p[0],y:p[1],age:time-VJ.t0[k]});
+  for(const k in VJE){const p=VJE[k].pos();if(!p||!stLibre(p[0],p[1]))continue;now[k]=1; // lo que pasa tras una barrera no se anunciaif(!VJ.prev[k])VJ.t0[k]=time;act.push({k,x:p[0],y:p[1],age:time-VJ.t0[k]});
     if(!VJ.prev[k]&&started&&VJE[k].av&&VJ.avT<=0&&dist(p[0],p[1],P.x,P.y)>3600&&vjReg(p[0],p[1])!==zP&&time>(v.av[k]||0)&&vjAbierto()){
       VJ.avT=40;v.av[k]=time+VJE[k].cd;vjAviso(VJE[k].av(vjDir(p[0],p[1])));
       if(!v.pis.humo&&stH().seen.w_ini){v.pis.humo=1;toast("La vieja nube","Humo en el horizonte","Cuando pasa algo grande en otra región, se ve desde lejos: una columna de humo o de luz, y en el minimapa algo que palpita. Si vas, te lo agradecerán.")}}}
@@ -5409,12 +5505,636 @@ function vjMini(mx,my,k){const C=funCol(),pu=.5+.5*Math.sin(time*5);
       for(let a=0;a<4*Math.PI;a+=.35){const r=12*a/(4*Math.PI),aa=a-time*2;a?mc.lineTo(x+Math.cos(aa)*r,y+Math.sin(aa)*r):mc.moveTo(x,y)}mc.stroke();mc.globalAlpha=1}}}
 // logros, panel y acceso para las pruebas (cuando todo el script ha cargado)
 queueMicrotask(()=>{
-  ACH.push(["m_mundo","El mundo grande","Completa el capítulo aparte «El mundo grande»: todas las regiones, agua en la nieve, un suceso lejano y las luces del desierto."],
+  ACH.push(["m_mundo","El mundo grande","Visita todas las regiones, bebe agua en la nieve, atiende un suceso lejano y sigue las luces del desierto."],
     ["m_guardia","Nube de guardia","Atiende tres sucesos grandes distintos: fuego en la fábrica, cordada perdida, tormenta de arena, lava del volcán o ciclogénesis."]);
   RL_LIST.viajes.push("m_mundo","m_guardia");Object.assign(FUK,{saludo:"saludo",bandada:"bandada"});
   const s=document.createElement("section");s.id="objMun";s.hidden=true;s.innerHTML='<h3>El mundo grande</h3><ul id="munList"></ul><p>Toca una misión para que la flecha dorada te lleve hasta allí.</p>';
   const om=$("objMis");if(om)om.after(s);refreshAch();
   const N=window.__nube;if(N)N.vj={VJ,VJE,VJM,stVj,vjAbierto,vjEnciende,vjReg,vjGuardia,VJ_HOYO,vjCard,get act(){return VJ.act}}});
+
+/* ---------- Modo historia ---------- */
+// La partida se cuenta en 10 capítulos (docs/historia.md). Cada capítulo abre una zona (se disuelve la barrera natural
+// que la cerraba), da un poder nuevo, trae 3–5 misiones (MIS, en "Misiones y contadores") y acaba con un jefe hecho con
+// el molde común (JEFES, más abajo). Mientras un capítulo no tenga jefe (fase B), se completa al cumplir sus misiones.
+// Estado en save.story (stS): cap = capítulo actual (1–10; 11 = historia acabada), jef = jefes vencidos {id:1},
+// vis = trozos del mundo ya vistos (niebla del mapa grande), ir = destino de "Ir aquí", migr = partida adaptada.
+// · capAt0(x,y): en qué capítulo se abre cada punto (fijo). capAt usa una rejilla de 128 px (ST_CAP) para dibujar.
+// · stLibre(x,y): ese punto ya está abierto. Lo usan las barreras (te devuelven), rivales, peticiones, sucesos,
+//   avisos del valle y corrientes largas (solo salen si todo su recorrido está abierto).
+// · Poderes: CAPI[c].poder se da al abrir el capítulo c. Las mejoras de nivel (UPS) ya no enseñan acciones nuevas,
+//   solo mejoran las que tienes. El trueno (T) es nuevo: onda que aturde rivales y espanta a todo el mundo.
+// Ganchos (una línea en cada sitio): stUpdate(dt,z,Rd,A,C) al final de update() (barreras, jefe, niebla del mapa);
+// en draw(): stSuelo(vis) tras natArboles (avisos de los jefes en el suelo), stAire(vis) tras mecDraw (jefe, nubecitas,
+// trueno), stMuro() antes del velo de la noche (barreras) y stCielo() tras vjCielo (rótulos y flecha del jefe);
+// stMini(mx,my,k) en drawMini(). El mapa grande vive en la sección "Mapa grande".
+const NCAP=10;
+// [nombre, zona que se abre, poder (clave de UPS o "sigilo"), cómo se usa, jefe (id en JEFES si ya existe), nombre del jefe, barrera]
+const CAPI=[null,
+ {n:"El lago y el pueblo",zona:"el lago y el pueblo",poder:null,pn:"Llover, beber y comer nubes",jefe:"gloton",jn:"El Glotón",muro:"viento"},
+ {n:"La ciudad y el aeródromo",zona:"la ciudad, el aeródromo y la granja",poder:"rayo",pn:"Rayo",pt:"la tecla E o el botón Rayo (con tamaño 3 y agua)",jn:"La Escuadrilla Siembranubes",muro:"viento"},
+ {n:"El bosque",zona:"el bosque, el viñedo y los molinos",poder:"trueno",pn:"Trueno",pt:"la tecla T o el botón Trueno",jn:"La Humareda",muro:"niebla"},
+ {n:"La costa y el puerto",zona:"la costa, la playa, el puerto y la isla",poder:"rafaga",pn:"Ráfaga",pt:"Mayús o el botón Ráfaga",jn:"Galerna",muro:"bruma"},
+ {n:"La alta montaña",zona:"las montañas del valle y la alta montaña",poder:"nevada",pn:"Nevada",pt:"la tecla G o el botón Nevada",jn:"Cierza, la Ventisca",muro:"tormenta"},
+ {n:"La zona industrial",zona:"la zona industrial y el valle del deshielo",poder:"neblina",pn:"Niebla densa",pt:"la tecla F o el botón Niebla",jn:"La Fábrica",muro:"humo"},
+ {n:"El desierto",zona:"el desierto",poder:"granizo",pn:"Granizo",pt:"la tecla R o el botón Granizo",jn:"Siroca, la Calima",muro:"arena"},
+ {n:"La base secreta",zona:"la base secreta",poder:"sigilo",pn:"Formas sigilosas: cirro y niebla",pt:"el botón Forma de Objetivos",jn:"Proyecto Nube Cero",muro:"niebla"},
+ {n:"El mar y el archipiélago",zona:"el mar abierto y el archipiélago",poder:"tornado",pn:"Tornado",pt:"la tecla Q o el botón Tornado (con tamaño 6)",jn:"El Huracán Rival",muro:"viento"},
+ {n:"Todo el mundo",zona:"todo el mundo",poder:null,pn:"La Tormenta Perfecta (llegará pronto)",jn:"El Anticiclón Eterno",muro:null}];
+// barreras: nombre, color del velo, opacidad, y qué te dice al empujarte
+const MURO={viento:{n:"Muro de viento",c:[222,232,236],a:.42,e:"el viento te devuelve"},niebla:{n:"Banco de niebla",c:[212,219,220],a:.6,e:"la niebla no te deja pasar"},
+  bruma:{n:"Bruma marina",c:[190,210,218],a:.58,e:"la bruma te hace dar la vuelta"},tormenta:{n:"Paso con tormenta",c:[62,70,86],a:.62,e:"la tormenta te echa atrás"},
+  humo:{n:"Cortina de humo",c:[78,74,72],a:.6,e:"el humo te hace toser y volver"},arena:{n:"Muro de arena",c:[206,172,114],a:.6,e:"la arena te empuja"}};
+const ST={sv:null,visT:0,irT:0,abT:0};
+// logros del modo historia (como mucho tres; registrados en RL_LIST, sección "Ritmo de logros")
+ACH.push(["jf_gloton","Barriga vacía","Vence al Glotón y sácalo del valle."],["jf_ninguna","Ni una menos","Vence al Glotón sin que se coma ninguna nubecita."],
+  ["pw_trueno","Trueno sordo","Con un mismo trueno, espanta a los cuervos y aturde a una nube rival."]);
+let stObjVisto=false;
+// ----- estado y partidas de antes -----
+function stS(){if(save.story&&save.story.v)return save.story;
+  const S=save.story={v:1,cap:1,jef:{},vis:"",ir:null,migr:0},h=stH();
+  h.seen.w_ini=h.seen.w_fin=1; // las tarjetas del "mundo grande" ya van dentro de los capítulos
+  const vieja=Object.keys(save.ach).length>0||save.lvl>1||Object.keys(save.mis).length>0;
+  if(vieja){const c=stCapViejo();S.cap=c;S.migr=1;
+    for(let k=1;k<c;k++){for(const m of misDe(k))save.mis[m[1]]=1;h.seen["h"+k]=h.seen["v"+k]=1;if(CAPI[k].jefe)S.jef[CAPI[k].jefe]=1}
+    for(const m of misDe(c))if(m[3]()>=m[4])save.mis[m[1]]=1;
+    const M=(save.mec&&save.mec.won)||{};if(M[1])S.jef.siroca=1;if(M[2])S.jef.galerna=1;if(M[3])S.jef.cierza=1;if(M[0])S.jef.centella=1}
+  stPoderes(S.cap,true);
+  return S}
+// el capítulo de una partida de antes: lo más lejos que ya había llegado (poderes, sitios vistos o jefas vencidas)
+function stCapViejo(){const s=save.seen,a=save.ach,M=(save.mec&&save.mec.won)||{},w=save.mundo||{},l=w.lug||{};let c=1;
+  const sube=(k,ok)=>{if(ok&&k>c)c=k};
+  sube(2,s.ciudad||s.aerodromo||s.granja||s.feria||l.aerodromo||l.feria||up("rayo")||["a1","a2","a3","a4","a5","a6","a7"].every(k=>save.mis[k]));
+  sube(3,s.bosque||s.vinedo||l.vinedo);
+  sube(4,s.puerto||s.mar||s.playa||l.playa||a.isla||up("rafaga")||M[2]);
+  sube(5,s.montana||s.embalse||s.nieve||w.valle||up("nevada")||M[3]);
+  sube(6,s.industria||s.deshielo||up("neblina"));
+  sube(7,s.desierto||s.oasis||up("granizo")||M[1]);
+  sube(8,!!stB());
+  sube(9,s.archipielago||s.volcan||up("tornado"));
+  return c}
+function stPoderes(c,quiet){for(let k=2;k<=Math.min(c,NCAP);k++){const p=CAPI[k].poder;if(!p)continue;
+  if(p==="sigilo"){for(const f of ["cirro","niebla"])if(!save.forms[f]){if(quiet)save.forms[f]=1;else learn(f)}continue}
+  if(!up(p)){save.ups[p]=1;if(!quiet)toast("Poder nuevo",UPS[p].n,"Se usa con "+CAPI[k].pt+".",fanfare)}}}
+// ----- qué capítulo abre cada sitio -----
+const ST_A=[4700,3350],ST_B=[6400,4300];
+// capítulo 1: una cápsula alrededor del lago y el pueblo, con el borde algo irregular
+function stCh1(x,y){return segD(x,y,ST_A[0],ST_A[1],ST_B[0],ST_B[1])<1000+260*(natNoise(x/700+3,y/700+7)-.5)}
+const ST_AER={x:3100,y:2900,w:1000,h:1650}; // aeródromo con margen
+function capAt0(x,y){
+  if(x>=W0||y>=H0){if(seaD(x,y)>0||regIsla(x,y))return 9;const B=REG.base;if(x>B.x-350&&x<B.x+B.w+350&&y>B.y-350&&y<B.y+B.h+350)return 8;
+    const n=regN(x,y);if(regWDn(x,y,n)>.5)return 7;if(regWSn(x,y,n)>.5||x<W0+600&&y<4300)return 5;return 6}
+  if(inRect(x,y,ST_AER))return 2;
+  if(stCh1(x,y))return 1;
+  if(seaD(x,y)>-60)return 4;            // mar del valle, playa e isla perdida
+  if(x>=7000&&y>=3400)return 2;         // ciudad
+  if(x<4300&&y>=2800&&y<5600)return 2;  // granja y feria, junto al aeródromo
+  if(y>=4400)return 4;                  // río abajo, playa y puerto
+  if(x>=5600)return 5;                  // montañas, ovejas, embalse y valle escondido
+  return 3}                             // bosque, viñedo y molinos
+const ST_G=128,ST_NX=Math.ceil(W/ST_G),ST_NY=Math.ceil(H/ST_G),ST_CAP=new Int8Array(ST_NX*ST_NY);
+function capCell(i,j){if(i<0||j<0||i>=ST_NX||j>=ST_NY)return 99;const k=j*ST_NX+i;let v=ST_CAP[k];if(!v)v=ST_CAP[k]=capAt0(i*ST_G+ST_G/2,j*ST_G+ST_G/2);return v}
+const capAt=(x,y)=>capCell((x/ST_G)|0,(y/ST_G)|0);
+const stAbierto=()=>Math.min(stS().cap,NCAP);
+function stLibre(x,y){return capAt0(x,y)<=stAbierto()}
+// corrientes largas: la ruta i sale solo si sus dos extremos y el camino recto están abiertos (para el minimapa y el mapa)
+function stRutaVista(r){const c=stAbierto();if(r._ok&&r._ok[0]===c)return r._ok[1];let ok=true;
+  for(let i=0;i<=12&&ok;i++){const t=i/12;if(!stLibre(lerp(r[0],r[2],t),lerp(r[1],r[3],t)))ok=false}r._ok=[c,ok];return ok}
+// la puerta de viento abierta más cercana (para la misión de salir del valle en una corriente larga)
+function stPuerta(){let b=null,bd=1e9;for(const r of REG.rutas){if(!stRutaVista(r))continue;for(let e=0;e<2;e++){const x=r[e*2],y=r[e*2+1],d=dist(x,y,P.x,P.y);if(d<bd){bd=d;b=[x,y,300]}}}return b}
+// ----- avanzar en la historia -----
+const stCartaFin=c=>{const id=CAPI[c]&&CAPI[c].jefe,D=id&&JEFES[id];return D&&D.carta||HIST["v"+c]||["Capítulo completado",""]};
+function stMisionesHechas(c){const id=CAPI[c].jefe,D=id&&JEFES[id];
+  if(!D){stCompleta(c);return} // fase B: los capítulos que aún no tienen jefe se completan con sus misiones
+  if(!stS().jef[id])toast("Capítulo "+c,"Prepárate: "+D.n,jfListo(D)?"Ya estás lista. Llegará enseguida.":"Mira en Objetivos qué te falta.",chime)}
+function stCompleta(c){const S=stS();if(S.cap!==c)return;
+  if(c<=4)unlock("cap"+c);if(c===NCAP)unlock("cap5");gain(40*Math.min(c,6));
+  S.cap=c+1;misSig="";if(c<NCAP)STB.abre={c:c+1,t:-1}; // la barrera se disuelve al cerrar la tarjeta de la vieja nube
+  persist()}
+// cada medio segundo (desde checkProg): por si un capítulo quedó hecho sin pasar por la última misión (partidas adaptadas)
+function stProg(){const S=stS(),c=S.cap;if(c>NCAP)return;const id=CAPI[c].jefe,D=id&&JEFES[id];
+  if(misHechas(c)&&(!D||S.jef[id]))stCompleta(c)}
+// al abrirse un capítulo: poderes, aviso y la barrera que se deshace delante de ti
+function stAbreYa(c){const I=CAPI[c];stPoderes(c,false);
+  toast("Capítulo "+c,I.n,"Se abre "+I.zona+(I.poder?". Poder nuevo: "+I.pn:"")+".",fanfare);
+  feedback("large");FEEL.glow=1;whoosh();[523,659,784,1047,1319].forEach((f,i)=>tone("sine",f,f,.9,.07,AU.ui,.15+i*.12));
+  // el trozo de barrera más cercano: ahí se ve el destello
+  let bx=null,bd=1e9;const ci=(P.x/ST_G)|0,cj=(P.y/ST_G)|0;for(let j=cj-30;j<=cj+30;j++)for(let i=ci-30;i<=ci+30;i++)if(capCell(i,j)===c){const d=(i-ci)**2+(j-cj)**2;if(d<bd){bd=d;bx=[i*ST_G+ST_G/2,j*ST_G+ST_G/2]}}
+  STB.abre.p=bx;if(bx)for(let i=0;i<26;i++){const a=Math.random()*TAU,v=rnd(80,300);sparks.push({x:bx[0],y:bx[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-60,t:rnd(.6,1.4)})}
+  misSig="";stObjDom();persist()}
+
+/* barreras: te devuelven al último sitio abierto, se ven como velo y muro animado, y se disuelven al abrirse */
+const STB={lx:0,ly:0,ok:0,tT:-9,pegado:0,abre:null,visto:{},lab:null,mc:null,mg:null,mi:null};
+const stGuiando=()=>pointerDown||(joy.on&&joy.m>.12)||keys["w"]||keys["a"]||keys["s"]||keys["d"]||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"];
+function stBarrera(dt){
+  if(stLibre(P.x,P.y)){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=0;return}
+  if(!STB.ok||!stLibre(STB.lx,STB.ly)){P.x=P.tx=LAKE.x;P.y=P.ty=LAKE.y;P.vx=P.vy=0;STB.lx=P.x;STB.ly=P.y;STB.ok=1;cam.x=P.x;cam.y=P.y;return} // fuera del todo: al lago
+  const k=capAt0(P.x,P.y),M=MURO[CAPI[Math.min(k,NCAP)].muro]||MURO.viento,dx=P.x-STB.lx,dy=P.y-STB.ly,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
+  P.x=STB.lx-nx*3;P.y=STB.ly-ny*3;if(!stLibre(P.x,P.y)){P.x=STB.lx;P.y=STB.ly}
+  P.vx=-nx*170;P.vy=-ny*170;P.dash=0;MEC.pvx=MEC.pvy=0;
+  STB.pegado+=dt;if(STB.pegado>1.5&&!stGuiando()){P.tx=P.x-nx*60;P.ty=P.y-ny*60}
+  if(time-STB.tT>1.3){STB.tT=time;whoosh();FEEL.trauma=Math.min(1,FEEL.trauma+.18);floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:1.8,txt:M.e,bad:1});
+    for(let i=0;i<8;i++){const a=Math.atan2(ny,nx)+Math.PI+rnd(-.8,.8);puff(P.x+nx*rad(),P.y-alt()*.5+ny*rad()*.5,Math.cos(a)*90,Math.sin(a)*60,rad()*.16,.7)}
+    if(!STB.visto[k]){STB.visto[k]=1;toast("Barrera",M.n,"Por aquí no se pasa todavía: se abre en el capítulo "+k+", «"+CAPS[k]+"».",null,"")}}}
+// dibujo: velo suave sobre lo cerrado (una imagen de una celda por píxel, ampliada con suavizado) y muro animado en el borde
+const ST_SP={};const stSp=c=>ST_SP[c]||(ST_SP[c]=mkGlow(c.join(",")));
+function stMuro(){const cap=stAbierto(),ab=STB.abre;STB.lab=null;if(cap>=NCAP&&!ab)return;
+  const G=ST_G,i0=Math.max(0,Math.floor(X0/G)-2),j0=Math.max(0,Math.floor(Y0/G)-2),i1=Math.min(ST_NX-1,Math.ceil((X0+VW)/G)+2),j1=Math.min(ST_NY-1,Math.ceil((Y0+VH)/G)+2),nx=i1-i0+1,ny=j1-j0+1;
+  if(nx<1||ny<1)return;
+  if(!STB.mc||STB.mc.width<nx||STB.mc.height<ny){STB.mc=document.createElement("canvas");STB.mc.width=Math.max(nx,48);STB.mc.height=Math.max(ny,36);STB.mg=STB.mc.getContext("2d");STB.mi=STB.mg.createImageData(STB.mc.width,STB.mc.height)}
+  const cw=STB.mc.width,d=STB.mi.data;d.fill(0);
+  const alfa=k=>k>cap&&k<99?1:ab&&k===ab.c?(ab.t<0?1:clamp(1-ab.t/3,0,1)):0;
+  const fr=[];let any=0,best=1e18;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const ci=i0+i,cj=j0+j,k=capCell(ci,cj),a=alfa(k);if(a<=0)continue;any=1;
+    const M=MURO[CAPI[Math.min(k,NCAP)].muro]||MURO.niebla,o=(j*cw+i)*4;d[o]=M.c[0];d[o+1]=M.c[1];d[o+2]=M.c[2];d[o+3]=255*M.a*a;
+    let ox=0,oy=0,n=0;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]])if(alfa(capCell(ci+di,cj+dj))<a-.01){ox+=di;oy+=dj;n++}
+    if(n){fr.push([ci,cj,k,a,ox,oy]);const cx=ci*G+G/2,cy=cj*G+G/2,dd=(cx-P.x)**2+(cy-P.y)**2;if(k>cap&&dd<best){best=dd;STB.lab={x:cx,y:cy,k,d:Math.sqrt(dd)}}}}
+  if(!any)return;
+  STB.mg.putImageData(STB.mi,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(STB.mc,0,0,nx,ny,i0*G,j0*G,nx*G,ny*G);
+  // el muro: bocanadas que se mueven en el borde, y lo propio de cada barrera
+  const sl=[];
+  for(const f of fr){const [ci,cj,k,a,ox,oy]=f,cx=ci*G+G/2,cy=cj*G+G/2;if(cx<X0-300||cx>X0+VW+300||cy<Y0-300||cy>Y0+VH+300)continue;
+    const T=CAPI[Math.min(k,NCAP)].muro||"niebla",M=MURO[T]||MURO.niebla,h=natHash(ci,cj),op=ab&&k===ab.c&&ab.t>=0?ab.t:0,sk=stSp(M.c);
+    for(let q=0;q<2;q++){const ph=h*6.28+q*2.4,sp=T==="viento"?.9:T==="tormenta"?.5:.25;let px=cx-ox*30+Math.sin(time*sp+ph)*46,py=cy-oy*30+Math.cos(time*sp*.8+ph)*34-op*140,r=G*(1.05+.35*q+.2*Math.sin(time*.4+ph))*(1+op*.5);
+      ctx.globalAlpha=a*(T==="viento"?.45:.5);glow(sk,px,py,r)}
+    if(T==="viento"||T==="arena")sl.push([cx,cy,ox,oy,h,a,T]);
+    if(T==="tormenta"&&!op&&!cfg.calm){const fl=Math.sin(time*1.7+h*91)*Math.sin(time*.61+h*37);if(fl>.93){ctx.globalAlpha=a*(fl-.93)/.07;ctx.strokeStyle="#fff4c9";ctx.lineWidth=3;ctx.beginPath();
+        let lx=cx+(h-.5)*60,ly=cy-240;ctx.moveTo(lx,ly);for(let s=0;s<4;s++){lx+=Math.sin(h*17+s*3.1)*30;ly+=60;ctx.lineTo(lx,ly)}ctx.stroke()}}
+    if(op>0&&op<3){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=(1-op/3)*.45;glow(GA,cx,cy-op*60,G*1.2);ctx.globalCompositeOperation="source-over"}}
+  // rachas de viento (o de arena) que corren a lo largo del muro
+  if(sl.length){ctx.lineCap="round";for(const [cx,cy,ox,oy,h,a,T] of sl){const tx=-oy,ty=ox,tl=Math.hypot(tx,ty)||1;ctx.strokeStyle=T==="arena"?"rgba(150,112,60,1)":"rgba(246,250,252,1)";ctx.lineWidth=3;
+      for(let q=0;q<3;q++){const u=((time*(T==="arena"?.5:.8)+h*3+q*.33)%1),s=(u-.5)*G*1.6,lx=cx+tx/tl*s-ox*(10+q*16),ly=cy+ty/tl*s-oy*(10+q*16)+(q-1)*18;ctx.globalAlpha=a*.85*Math.sin(u*Math.PI);ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx+tx/tl*46,ly+ty/tl*46);ctx.stroke()}}ctx.lineCap="butt"}
+  ctx.globalAlpha=1}
+// rótulo de la barrera más cercana (en pantalla, encima de todo)
+function stRotulo(){const L=STB.lab;if(!L||L.d>950||hCard)return;const C=funCol(),M=MURO[CAPI[Math.min(L.k,NCAP)].muro]||MURO.niebla;
+  const zz=zoom,sx=(L.x-cam.x)*zz+vw/2,sy=(L.y-cam.y)*zz+vh/2,x=clamp(sx,90,vw-90),y=clamp(sy-30,60,vh-60),al=clamp((950-L.d)/300,0,1);if(sx<20||sx>vw-20||sy<40||sy>vh-20)return;
+  ctx.globalAlpha=al;funText(ctx,M.n,x,y,C.paper,C,13);funText(ctx,"se abre en el capítulo "+L.k,x,y+16,C.amber,C,11);ctx.globalAlpha=1}
+
+/* poder nuevo: el trueno (capítulo 3). Una onda que aturde a las rivales y espanta a pájaros, cuervos, gente y avionetas */
+UPS.trueno={n:"Trueno",d:"Acción nueva: una onda que aturde a las rivales y espanta a pájaros, cuervos, gente y avionetas. Cada nivel la agranda y acorta la espera.",max:3,act:1};
+const TRU={cd:0,ondas:[]};
+const truCost=()=>cap()*.12,truR=()=>rad()*2.3*(1+.2*(up("trueno")-1));
+function trueno(){if(!started||paused||!up("trueno")||TRU.cd>0)return;if(P.m<2)return mecFloat("necesitas tamaño 2",1);const c=truCost();if(P.w<c)return mecFloat("te falta agua",1);
+  P.w-=c;TRU.cd=14-3*(up("trueno")-1);const R=truR(),x=P.x,y=P.y,A=alt();TRU.ondas.push({x,y,R,t:0});cnt("trueno");
+  thunder(true);feedback("medium",x,y);FEEL.glow=Math.max(FEEL.glow,.5);
+  let nr=0,cuervos=false;
+  for(const c of rivals){const d=dist(c.x,c.y,x,y);if(d<R+c.r*.5){c.stun=Math.max(c.stun,3+up("trueno"));const k=Math.min(1,(R+c.r*.5-d)/(d||1))*.7;c.x=clamp(c.x+(c.x-x)*k,60,W-60);c.y=clamp(c.y+(c.y-y)*k,60,H-60);nr++;floats.push({x:c.x,y:c.y-c.r-60,t:1.6,txt:"¡aturdida!"})}}
+  if(nr)cnt("truenoRiv",nr);
+  const sp=seedPlane;if(sp&&!sp.flee&&dist(sp.x,sp.y,x,y-A)<R*1.6){sp.flee=1;cnt("planes");gain(20,sp.x,sp.y);floats.push({x:sp.x,y:sp.y-30,t:1.8,txt:"¡se asusta y se va!"})}
+  if((crows.st==="in"||crows.st==="eat")&&dist(crows.x,crows.y,x,y)<R+500){scareCrows();cuervos=true}
+  for(const f of flocks)if(dist(f.x,f.y,x,y)<R*1.6)f.sc=4;
+  const huye=(o,v)=>{const d=dist(o.x,o.y,x,y)||1;o.tx=clamp(o.x+(o.x-x)/d*v,40,W-40);o.ty=clamp(o.y+(o.y-y)/d*v,40,H-40);o.wait=0;o.wet=Math.max(o.wet,3)};
+  for(const arr of [people,kids,dogs,sheep,deer,cows])for(const o of arr)if(!o.fly&&Math.abs(o.x-x)<R&&dist(o.x,o.y,x,y)<R)huye(o,arr===people?220:160);
+  jfEvento("trueno",x,y,R);
+  if(nr&&cuervos)unlock("pw_trueno")}
+$("mecBtns").insertAdjacentHTML("afterbegin",'<button class="act" id="btnTrueno" type="button" hidden>Trueno<small id="truenoSub">tecla T</small></button>');
+$("btnTrueno").onclick=trueno;
+window.addEventListener("keydown",e=>{if(!started||paused||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==="t")trueno()});
+function truHud(){const c=truCost(),ok=TRU.cd<=0&&P.m>=2&&P.w>=c;mecAct("btnTrueno","truenoSub",up("trueno"),ok,false,TRU.cd>0?Math.ceil(TRU.cd)+" s":P.m<2?"tamaño 2":P.w<c?"más agua":"tecla T")}
+// contadores para las misiones que enseñan cada poder
+{const s0=mecSnow;mecSnow=function(){const a=MEC.snowT;s0();if(MEC.snowT>a)cnt("snow")};$("btnSnow").onclick=mecSnow}
+{const f0=mecFog;mecFog=function(){const a=MEC.fogT;f0();if(MEC.fogT>a)cnt("fogUse")};$("btnFog").onclick=mecFog}
+{const d0=dash;dash=function(){const a=P.dash;d0();if(P.dash>a)cnt("dash")};$("btnDash").onclick=dash}
+// el rayo avisa al jefe (para los puntos débiles que se ven con un rayo)
+{const s1=strike;strike=function(){const c0=ct("ray");s1();if(ct("ray")>c0){const b=bolts[bolts.length-1];jfEvento("rayo",b?b.x:P.x,b?b.y:P.y,rad()*1.3)}};$("btnRay").onclick=strike}
+
+/* ---------- molde común de jefes ----------
+   Un jefe es una entrada de JEFES con (lo que no se ponga, lo hace el molde):
+   id, cap (capítulo), n (nombre), t (título), col "r,g,b", aviso (texto al acercarse), h (cómo se vence, al aparecer),
+   prep: [[texto, ()=>bool, ()=>"progreso"?], …]  requisitos: el jefe no aparece hasta cumplirlos (salen en Objetivos),
+   arena {x,y,r}: si te vas muy lejos, espera ahí sin atacar.  fases {2:"texto", 3:"texto"}: aviso al cambiar de fase.
+   vida 100 → fase 2 a 66 y fase 3 a 30 (las marcas de la barra). La fase solo sube.
+   ini(b), fase(b,ph), update(b,dt,E) (E = {Rd,A,C,z,rcx,rcy}), suelo(b,vis) (bajo los árboles), draw(b,vis) (en el aire),
+   textoFase(b) (línea bajo la barra), flecha(b) → [x,y,r] adónde apunta la flecha dorada, prepDonde() → idem antes de que llegue,
+   debil {poder, pos(b) → [x,y,r] o null, golpe(b,dt,p)}: el punto débil solo se ve (b.dv) mientras ese poder le da:
+     lluvia, granizo, nevada, niebla (estás escondida), rafaga, tornado (continuos: dt real) · rayo, trueno (un golpe: dt = 1).
+   Ataques avisados: jfAviso(b,{k:"circulo"|"franja", x,y,r | x,y,a,l,w, t:segundos, golpe(o)}) pinta el aviso en el suelo y
+     a los t segundos llama a golpe; jfDentro(o,x,y) dice si un punto está en la zona.
+   Derrota sin muerte: b.pierde="texto" (o quedarte sin agua a su lado 4 s) → pierdes 1 de tamaño y agua, el jefe se va y
+     vuelve a los D.espera s (perder(b) para limpiar lo suyo). Victoria: b.hp<=0 o b.gana=1 → exp D.exp, tamaño D.tam,
+     premio(b), carta [título, texto] de la vieja nube y se abre el capítulo siguiente.
+   Ver CLAUDE.md, "Molde de jefes". */
+const JEFES={};
+const JF={b:null,cd:0,warn:0,ev:null,uiK:"",n:0};
+function jfDef(){const S=stS(),c=S.cap;if(c>NCAP)return null;const id=CAPI[c].jefe,D=id&&JEFES[id];return D&&!S.jef[id]&&misHechas(c)?D:null}
+const jfListo=D=>D.prep.every(r=>r[1]());
+function jfEvento(k,x,y,R){JF.ev={k,x,y,R,t:time}}
+function jfAviso(b,o){o.t0=o.t;b.av.push(o);tone("square",420,640,.25,.04,AU.sfx);tone("square",420,640,.25,.04,AU.sfx,.32);return o}
+function jfDentro(o,x,y){if(o.k==="franja"){const dx=x-o.x,dy=y-o.y,c=Math.cos(o.a),s=Math.sin(o.a),u=dx*c+dy*s,v=-dx*s+dy*c;return u>-o.w*.3&&u<o.l&&Math.abs(v)<o.w/2}return dist(x,y,o.x,o.y)<o.r}
+function jfPoder(k,p,E){
+  if(k==="lluvia")return P.rain&&dist(E.rcx,E.rcy,p[0],p[1])<E.Rd*.9+p[2];
+  if(k==="granizo")return !!MEC.hail&&dist(E.rcx,E.rcy,p[0],p[1])<E.Rd*1.2+p[2];
+  if(k==="nevada")return MEC.snowT>0&&!!MEC.snowP&&dist(MEC.snowP.x,MEC.snowP.y,p[0],p[1])<MEC.snowP.r+p[2];
+  if(k==="niebla")return !!MEC.hid;
+  if(k==="rafaga")return P.dash>0&&dist(P.x,P.y,p[0],p[1])<E.Rd+p[2];
+  if(k==="tornado")return !!tornado&&dist(tornado.x,tornado.y,p[0],p[1])<200+p[2];
+  const v=JF.ev;if(v&&v.k===k&&time-v.t<.2&&dist(v.x,v.y,p[0],p[1])<v.R+p[2]){JF.ev=null;return true}return false}
+function jfNuevo(D){const b={D,hp:100,ph:1,t:0,av:[],x:D.arena.x,y:D.arena.y,r:D.r||200,out:0,lowT:0,lejos:0,hitT:0,dv:0,pf:mkPuffs(11),ph0:Math.random()*6};
+  JF.b=b;D.ini(b);toast("Jefe",D.n+", "+D.t,D.h,sRoar);feedback("large",b.x,b.y);JF.n++;jfUI();return b}
+function jfUpdate(dt,z,Rd,A,C){const D=jfDef();JF.cd=Math.max(0,JF.cd-dt);let b=JF.b;
+  if(b&&b.out){b.out+=dt;if(b.out>3.5){JF.b=null;jfUI()}return}
+  if(!b){if(!D||JF.cd>0||hCard||!started)return;
+    if(!jfListo(D)){JF.warn=0;return}
+    if(!JF.warn){JF.warn=.001;toast("Aviso","Se acerca "+D.n,D.aviso||"",alarm)}
+    JF.warn+=dt;if(JF.warn<4)return;JF.warn=0;b=jfNuevo(D)}
+  if(D!==b.D){JF.b=null;jfUI();return}
+  b.t+=dt;b.hitT=Math.max(0,b.hitT-dt);
+  rivalT=Math.max(rivalT,2);seedT=Math.max(seedT,5); // durante el combate no vienen otras
+  const ph=Math.max(b.ph,b.hp>66?1:b.hp>30?2:3);
+  if(ph!==b.ph){b.ph=ph;b.av.length=0;if(D.fase)D.fase(b,ph);feedback("large",b.x,b.y);sRoar();if(D.fases&&D.fases[ph])toast("Aviso",D.n+" · fase "+ph,D.fases[ph],alarm)}
+  if(b.ph>=2)b.hp=Math.min(b.hp,b.ph===2?66:30);
+  for(let i=b.av.length-1;i>=0;i--){const o=b.av[i];o.t-=dt;if(o.t<=0){b.av.splice(i,1);if(o.golpe)o.golpe(o)}}
+  const E={Rd,A,C,z,rcx:P.x+windAt(P.x,P.y)[0]*.3,rcy:P.y+windAt(P.x,P.y)[1]*.3};
+  // si te vas lejos de su arena, te espera allí sin atacar
+  const ar=D.arena;if(ar&&dist(P.x,P.y,ar.x,ar.y)>ar.r+1500){b.lejos+=dt;b.av.length=0;const d=dist(b.x,b.y,ar.x,ar.y)||1;if(d>60){b.x+=(ar.x-b.x)/d*90*dt;b.y+=(ar.y-b.y)/d*90*dt}return}
+  b.lejos=0;D.update(b,dt,E);
+  b.dv=0;if(D.debil){const p=D.debil.pos(b);if(p&&jfPoder(D.debil.poder,p,E)){b.dv=1;b.hitT=Math.max(b.hitT,.15);D.debil.golpe(b,D.debil.poder==="rayo"||D.debil.poder==="trueno"?1:dt,p)}}
+  if(dist(P.x,P.y,b.x,b.y)<b.r+550&&P.w<=C*.015){b.lowT+=dt;if(b.lowT>4)b.pierde=b.pierde||"te ha dejado seca"}else b.lowT=0;
+  if(b.pierde)return jfPerder(b);
+  if(b.hp<=0||b.gana)return jfGanar(b)}
+function jfPerder(b){const D=b.D,S=stS(),m0=P.m;P.m=Math.max(1,P.m-1);P.w=cap()*.35;S.int=(S.int||0)+1;b.out=.001;b.lose=1;b.av.length=0;
+  toast("Aviso",D.n+" "+b.pierde,(m0>P.m?"Pierdes 1 de tamaño":"Te quedas casi sin agua")+", pero sigues flotando. Recupérate: volverá en un rato y podrás intentarlo otra vez.");
+  feedback("large",P.x,P.y);sRoar();if(D.perder)D.perder(b);JF.cd=D.espera||20;jfUI();persist()}
+function jfGanar(b){const D=b.D,S=stS();S.jef[D.id]=1;b.out=.001;b.win=1;b.av.length=0;b.hp=0;
+  const ad=grow(D.tam||2);P.w=cap();gain(D.exp||200,b.x,b.y);karma(3);
+  toast("Jefe vencido",D.n,growTxt(ad)+". "+(D.premioTxt||""),fanfare);feedback("large",b.x,b.y);thunder(true);FEEL.glow=1;
+  for(let i=0;i<30;i++){const a=Math.random()*TAU,v=rnd(80,320);sparks.push({x:b.x,y:b.y-b.r*.75-60,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7,t:rnd(.6,1.4)})}
+  if(D.premio)D.premio(b);jfUI();stCompleta(D.cap);persist()}
+// barra del jefe (reutiliza #bossBar de las jefas de estación)
+function jfUI(){const bb=$("bossBar"),b=JF.b;if(jefa)return;bb.hidden=!b||!!b.out;JF.uiK="";if(!b)return;$("bossName").textContent=b.D.n;$("bossTitle").textContent=b.D.t}
+function jfHud(){const b=JF.b,bb=$("bossBar");$("game").classList.toggle("joyOn",!JE.hidden);if(!b||b.out||bb.hidden||jefa)return;const txt=b.lejos>0?"Te espera en su sitio":b.D.textoFase?b.D.textoFase(b):"Fase "+b.ph;
+  const k=Math.ceil(b.hp)+"|"+txt+"|"+b.ph+"|"+b.dv;if(JF.uiK===k)return;JF.uiK=k;
+  $("bossHpF").style.width=clamp(b.hp,0,100)+"%";$("bossPh").textContent=txt;bb.classList.remove("shield");bb.classList.toggle("weak",b.ph===3||!!b.dv)}
+// dibujo: avisos en el suelo, el jefe en el aire y una flecha en el borde si no se ve
+function jfSuelo(vis){const b=JF.b;if(!b)return;const col="rgba("+b.D.col+",",el=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()};
+  if(b.D.suelo)b.D.suelo(b,vis);
+  for(const o of b.av){const p=1-o.t/o.t0,pu=.55+.45*Math.sin(time*18);
+    if(o.k==="franja"){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.fillStyle="rgba(181,88,63,"+(.1+.22*p)+")";ctx.fillRect(-o.w*.3,-o.w/2,(o.l+o.w*.3)*p,o.w);
+      ctx.strokeStyle="rgba(255,138,106,"+pu+")";ctx.lineWidth=4;ctx.strokeRect(-o.w*.3,-o.w/2,o.l+o.w*.3,o.w);ctx.restore()}
+    else{ctx.fillStyle="rgba(181,88,63,"+(.1+.22*p)+")";el(o.x,o.y,o.r*p);ctx.strokeStyle="rgba(255,138,106,"+pu+")";ctx.lineWidth=4;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,TAU);ctx.stroke()}}}
+function jfAire(vis){const b=JF.b;if(!b)return;b.D.draw(b,vis);
+  if(b.dv&&b.D.debil){const p=b.D.debil.pos(b);if(p){const C=funCol(),cy=p[1]-b.r*.75-60;ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.5+.3*Math.sin(time*9);glow(GA,p[0],cy,p[2]*1.6);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+    ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.fillStyle=C.amber;ctx.fillText("¡punto débil!",p[0],cy-p[2]-24/zoom)}}}
+function jfFlechaBorde(){const b=JF.b;if(!b||b.out||hCard)return;const C=funCol(),zz=zoom,cy=b.y-b.r*.75-60,sx=(b.x-cam.x)*zz+vw/2,sy=(cy-cam.y)*zz+vh/2;
+  if(sx>-20&&sx<vw+20&&sy>-20&&sy<vh+20)return;const q=hEdge(sx,sy),a=q[2];
+  ctx.globalAlpha=.75+.25*Math.sin(time*6);ctx.fillStyle=C.rust;ctx.beginPath();ctx.moveTo(q[0]+Math.cos(a)*18,q[1]+Math.sin(a)*18);ctx.lineTo(q[0]+Math.cos(a+2.4)*12,q[1]+Math.sin(a+2.4)*12);ctx.lineTo(q[0]+Math.cos(a-2.4)*12,q[1]+Math.sin(a-2.4)*12);ctx.fill();
+  ctx.globalAlpha=1;funText(ctx,b.D.n,clamp(q[0]-Math.cos(a)*40,60,vw-60),clamp(q[1]-Math.sin(a)*30,14,vh-14),"#ff8a6a",C,12)}
+// estado para el panel Objetivos y la lista de misiones
+function jfEstado(){const S=stS(),c=S.cap;if(c>NCAP)return null;const I=CAPI[c],id=I.jefe,D=id&&JEFES[id];
+  if(!D)return{sig:"x"+c,linea:"Cumple las misiones del capítulo.",n:I.jn,prep:[],nota:"Este jefe llega en una próxima versión: de momento el capítulo se completa con sus misiones."};
+  if(S.jef[id])return{sig:"w",linea:D.n+" ya está vencido.",n:D.n,prep:[],nota:"Vencido."};
+  const prep=D.prep.map(r=>[r[0]+(r[2]&&!r[1]()?" ("+r[2]()+")":""),!!r[1]()]),b=JF.b,ok=prep.every(r=>r[1]);
+  const nota=b&&!b.out?"¡Está aquí! "+D.h:ok?(JF.cd>0?"Se ha ido a recuperarse: vuelve en "+Math.ceil(JF.cd)+" s.":"Ya estás lista: llegará enseguida."):"Para que aparezca:";
+  return{sig:prep.map(r=>r[0]+r[1]).join()+"|"+nota.slice(0,30),linea:b&&!b.out?D.n+": "+(D.textoFase?D.textoFase(b):"¡a por él!"):ok?D.n+" está al llegar":"Prepárate para "+D.n+": "+prep.filter(r=>!r[1]).map(r=>r[0].toLowerCase()).join(" · "),n:D.n,prep,nota}}
+
+/* jefe del capítulo 1: El Glotón. Una nube enorme que se traga a las nubecitas del valle y que no se puede comer.
+   Fases 1 y 2: le ganas rescatando nubecitas (pásales por encima, te siguen hasta 3, y llévalas al refugio del campanario);
+   cada una que salvas le quita fuerza y cada una que se come se la da. Aspira (aviso: círculo) y, enfadado, embiste (franja).
+   Fase 3: hambriento, encoge. Su punto débil (la barriga vacía) solo se ve con la lluvia: llueve encima y lo empujas
+   lejos de ti; hay que sacarlo del valle por el portillo del norte (la barra es lo lejos que le queda). Cada nubecita
+   que se come le devuelve fuerza; si se come 10 en un mismo combate, o te deja seca a su lado, gana él y vuelve al rato. */
+const GLO={ref:{x:CHURCH.x,y:CHURCH.y+20,r:230},port:null,max:10};
+function gloPortillo(){if(GLO.port)return GLO.port;let x=5300,y=3300;while(y>1200&&stCh1(x,y))y-=20;GLO.port={x,y:y+150,r:170,yb:y};return GLO.port}
+function gloSitio(b){for(let k=0;k<60;k++){const a=Math.random()*TAU,r=rnd(250,1200),x=5400+Math.cos(a)*r*1.3,y=3750+Math.sin(a)*r*.8;
+    if(stCh1(x,y)&&!WATER[zoneAt(x,y)]&&dist(x,y,GLO.ref.x,GLO.ref.y)>520&&dist(x,y,b.x,b.y)>520&&dist(x,y,P.x,P.y)>300)return[x,y]}return[5000,4100]}
+function gloOla(b,n,txt){for(let i=0;i<n;i++){const [x,y]=gloSitio(b);b.nub.push({x,y,tx:x,ty:y,st:"libre",t:rnd(0,2),ph:Math.random()*6,pf:mkPuffs(5),e:0})}
+  if(txt)floats.push({x:P.x,y:P.y-alt()-rad()*.8,t:2.6,txt})}
+// contra el muro: prueba a resbalar por el borde (hacia el portillo); si no puede, vuelve a donde estaba
+function gloMuro(b,po){const vx=b.x-b.okx,vy=b.y-b.oky,l=Math.hypot(vx,vy);let best=null,bd=1e18;
+  if(l>.01)for(const a of [.5,-.5,1,-1,1.4,-1.4]){const c=Math.cos(a),s=Math.sin(a),x=b.okx+(vx*c-vy*s)*.8,y=b.oky+(vx*s+vy*c)*.8;if(!stCh1(x,y)&&dist(x,y,po.x,po.y)>=380)continue;const d=dist(x,y,po.x,po.y);if(d<bd){bd=d;best=[x,y]}}
+  if(best){b.x=best[0];b.y=best[1]}else{b.x=b.okx;b.y=b.oky}b.okx=b.x;b.oky=b.y}
+function gloAspira(b,o,C){b.mouth=1;noiseShot(1.2,"bandpass",300,1400,.35,AU.sfx,.8);
+  if(jfDentro(o,P.x,P.y)){const d=dist(P.x,P.y,b.x,b.y)||1;MEC.pvx+=(b.x-P.x)/d*480;MEC.pvy+=(b.y-P.y)/d*480;P.w=Math.max(0,P.w-C*.12);gloSuelta(b);mecFloat("¡te aspira!",1);feedback("medium",P.x,P.y)}
+  for(const n of b.nub)if(n.st==="libre"&&jfDentro(o,n.x,n.y)){n.x+=(b.x-n.x)*.45;n.y+=(b.y-n.y)*.45}}
+const gloSiguen=b=>b.nub.filter(n=>n.st==="sigue");
+function gloSuelta(b){for(const n of b.nub)if(n.st==="sigue"){n.st="libre";n.t=.6;const a=Math.random()*TAU;n.tx=n.x+Math.cos(a)*160;n.ty=n.y+Math.sin(a)*120}}
+JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",col:"150,120,175",r:190,espera:18,exp:220,tam:2,
+  arena:{x:5450,y:3800,r:2600},
+  aviso:"Una nube enorme entra por el portillo del norte. Viene a por las nubecitas del valle.",
+  h:"No se puede comer. Rescata a las nubecitas antes que él: pásales por encima y llévalas al campanario del pueblo.",
+  prep:[["Cumple las misiones del capítulo",()=>misHechas(1)],["Alcanza tamaño 3",()=>P.m>=3,()=>"tienes "+P.m]],
+  prepDonde:()=>P.m<3?hCloud():null,
+  fases:{2:"¡Se enfada y embiste en línea recta! Sal de la franja roja y sigue rescatando nubecitas.",
+    3:"¡Está hambriento y encoge! Su punto débil solo se ve con la lluvia: llueve encima y empújalo hasta el portillo del norte."},
+  premioTxt:"Las nubecitas vuelven a jugar sobre el lago.",
+  carta:["Barriga vacía","¡Se fue el Glotón! Llevaba inviernos tragándose las nubecitas del valle y nadie se atrevía a plantarle cara. Mira al este: el viento que cerraba el paso se ha calmado. Allí está la ciudad, y al oeste, el aeródromo."],
+  ini(b){const p=gloPortillo();b.x=p.x;b.y=p.y;b.nub=[];b.com=0;b.sal=0;b.atk=6;b.mouth=0;b.k=0;b.dash=null;b.rT=190;b.lx=b.x;b.ly=b.y;b.dP=0;b.toque=0;
+    gloOla(b,6)},
+  fase(b,ph){if(ph===2){b.atk=3;gloOla(b,2,"El viento trae más nubecitas")}
+    if(ph===3){b.rT=115;b.dash=null;b.atk=5;for(const n of b.nub)if(n.st==="libre"||n.st==="sigue"){n.st="vuela"}
+      const p=gloPortillo();b.d0=Math.max(600,dist(b.x,b.y,p.x,p.y));b.hp=30;floats.push({x:P.x,y:P.y-alt()-rad()*.8,t:3,txt:"las nubecitas corren solas al refugio"})}},
+  update(b,dt,E){const {Rd,C}=E,R=GLO.ref,po=gloPortillo(),ph=b.ph;
+    b.r+=(b.rT-b.r)*Math.min(1,dt*.8);b.mouth=Math.max(0,b.mouth-dt*1.5);
+    if(b.okx===undefined){b.okx=b.x;b.oky=b.y}if(stCh1(b.x,b.y)||dist(b.x,b.y,po.x,po.y)<380){b.okx=b.x;b.oky=b.y}else gloMuro(b,po); // el empujón de la lluvia llega después
+    const dP=dist(P.x,P.y,b.x,b.y)||1;b.lx=b.x;b.ly=b.y;
+    // nubecitas
+    let nSig=0;for(const n of b.nub)if(n.st==="sigue")n.k=nSig++;
+    for(const n of b.nub){n.ph+=dt;
+      if(n.st==="libre"){const dg=dist(n.x,n.y,b.x,b.y)||1;n.t-=dt;
+        if(dg<430){n.x+=(n.x-b.x)/dg*52*dt;n.y+=(n.y-b.y)/dg*52*dt;n.miedo=1}
+        else{n.miedo=0;if(n.t<=0){n.t=rnd(2.5,5);const a=Math.random()*TAU;n.tx=n.x+Math.cos(a)*180;n.ty=n.y+Math.sin(a)*130}const d=dist(n.x,n.y,n.tx,n.ty);if(d>4){n.x+=(n.tx-n.x)/d*22*dt;n.y+=(n.ty-n.y)/d*22*dt}}
+        if(!stCh1(n.x,n.y)){n.x-= (n.x-5400)*.02;n.y-=(n.y-3750)*.02}
+        if(nSig<3&&dist(n.x,n.y,P.x,P.y)<Rd*.9+40){n.st="sigue";n.k=nSig++;floats.push({x:n.x,y:n.y-90,t:1.4,txt:"¡voy contigo!"});tone("sine",880,1320,.18,.05,AU.ui)}}
+      else if(n.st==="sigue"){const a=time*1.2+n.k*TAU/3,tx=P.x+Math.cos(a)*(Rd+28),ty=P.y+Math.sin(a)*(Rd*.55+20);n.x+=(tx-n.x)*Math.min(1,dt*4);n.y+=(ty-n.y)*Math.min(1,dt*4)}
+      else if(n.st==="vuela"||n.st==="salvada"){const a=time*.5+n.ph*3,tx=R.x+Math.cos(a)*R.r*.6,ty=R.y+Math.sin(a)*R.r*.4,d=dist(n.x,n.y,tx,ty)||1,v=n.st==="vuela"?160:40;
+        if(d>4){n.x+=(tx-n.x)/d*Math.min(d,v*dt);n.y+=(ty-n.y)/d*Math.min(d,v*dt)}if(n.st==="vuela"&&d<R.r)n.st="salvada"}
+      else if(n.st==="comida")n.e+=dt}
+    b.nub=b.nub.filter(n=>n.st!=="comida"||n.e<1);
+    // llevarlas al refugio
+    if(nSig&&dist(P.x,P.y,R.x,R.y)<R.r+Rd*.4){let k=0;for(const n of b.nub)if(n.st==="sigue"){n.st="salvada";k++}
+      b.sal+=k;b.hp-=k*(ph===1?10:11);gain(8*k,R.x,R.y);sOk();feedback("small",R.x,R.y);floats.push({x:R.x,y:R.y-120,t:2.2,txt:k>1?"¡"+k+" nubecitas a salvo!":"¡a salvo!"})}
+    if(ph<3){
+      // se come lo que pilla (también las que te siguen)
+      for(const n of b.nub)if((n.st==="libre"||n.st==="sigue")&&dist(n.x,n.y,b.x,b.y)<b.r*.55+26){const era=n.st==="sigue";n.st="comida";n.e=0;b.com++;b.hp=Math.min(ph===2?66:100,b.hp+5);b.rT=Math.min(240,b.rT+6);b.mouth=1;
+        b.dig=3;floats.push({x:n.x,y:n.y-100,t:1.8,txt:era?"¡te la ha quitado!":"¡ñam!",bad:1});tone("sine",160,70,.35,.12,AU.sfx);if(b.com>=GLO.max)b.pierde="se ha puesto las botas"}
+      // quedan pocas: el viento trae más
+      if(!b.nub.some(n=>n.st==="libre"||n.st==="sigue"))gloOla(b,4,"El viento trae más nubecitas");
+      // va a por la nubecita más cercana; si no hay, ronda a la nube
+      b.dig=Math.max(0,(b.dig||0)-dt);
+      if(b.dash){const q=b.dash;q.t-=dt;b.x+=q.vx*dt;b.y+=q.vy*dt;if(q.t<=0)b.dash=null}
+      else if(b.dig>0){} // haciendo la digestión: se queda quieto un momento
+      else{let tg=null,td=1e9;for(const n of b.nub)if(n.st==="libre"||n.st==="sigue"){const d=dist(n.x,n.y,b.x,b.y);if(d<td){td=d;tg=n}}
+        const tx=tg?tg.x:P.x,ty=tg?tg.y:P.y,d=dist(tx,ty,b.x,b.y)||1,v=(ph===1?60:80)*(tg?1:.5);if(d>20){b.x+=(tx-b.x)/d*v*dt;b.y+=(ty-b.y)/d*v*dt}}
+      // al refugio no puede entrar
+      const dr=dist(b.x,b.y,R.x,R.y)||1;if(dr<R.r+b.r*.55){b.x=R.x+(b.x-R.x)/dr*(R.r+b.r*.55);b.y=R.y+(b.y-R.y)/dr*(R.r+b.r*.55)}
+      if(!stCh1(b.x,b.y)){gloMuro(b,po);if(b.dash)b.dash=null}
+      // ataques avisados: aspira (círculo) y, enfadado, embiste (franja)
+      b.atk-=dt;if(b.atk<=0&&!b.dash&&!b.av.length){b.k++;
+        if(ph===2&&b.k%2===0){const a=Math.atan2(P.y-b.y,P.x-b.x),l=Math.min(900,dP+250);
+          jfAviso(b,{k:"franja",x:b.x,y:b.y,a,l,w:b.r*1.3,t:1.4,golpe:o=>{b.dash={vx:Math.cos(o.a)*700,vy:Math.sin(o.a)*700,t:o.l/700};b.mouth=1;whoosh();
+            if(jfDentro(o,P.x,P.y)){P.w=Math.max(0,P.w-C*.15);gloSuelta(b);MEC.pvx+=Math.cos(o.a)*420;MEC.pvy+=Math.sin(o.a)*420;mecFloat("¡embestida!",1);feedback("medium",P.x,P.y)}}});b.atk=5.5}
+        else{const r=b.r*2.25;jfAviso(b,{k:"circulo",x:b.x,y:b.y,r,t:1.6,sigue:1,golpe:o=>gloAspira(b,o,C)});b.atk=ph===1?9:6.5}}}
+    else{ // fase 3: hambriento, se deja empujar por la lluvia hasta el portillo
+      const dl=dist(b.x,b.y,LAKE.x,LAKE.y)||1;b.x+=(LAKE.x-b.x)/dl*30*dt;b.y+=(LAKE.y-b.y)/dl*30*dt;
+      const dp=dist(b.x,b.y,po.x,po.y);
+      if(!stCh1(b.x,b.y)&&dp>380)gloMuro(b,po);
+      b.hp=Math.max(.5,30*clamp(dp/b.d0,0,1));if(dp<po.r)b.gana=1;
+      b.atk-=dt;if(b.atk<=0&&!b.av.length){jfAviso(b,{k:"circulo",x:b.x,y:b.y,r:b.r*2.6,t:1.6,sigue:1,golpe:o=>gloAspira(b,o,C)});b.atk=6.5}}
+    // el aviso del aspirón le sigue
+    for(const o of b.av)if(o.sigue){o.x=b.x;o.y=b.y;b.mouth=Math.max(b.mouth,.5*(1-o.t/o.t0))}
+    // tocarlo: te bebe el agua y te aparta (no se puede comer)
+    if(dP<Rd*.5+b.r*.5){P.w=Math.max(0,P.w-C*.06*dt);const k=160*dt;P.x+=(P.x-b.x)/dP*k;P.y+=(P.y-b.y)/dP*k;FEEL.trauma=Math.max(FEEL.trauma,.25);
+      if(gloSiguen(b).length&&ph<3)gloSuelta(b);if(time-b.toque>3){b.toque=time;mecFloat(JF.comer?"te bebe el agua":"¡no se puede comer! te bebe el agua",1);JF.comer=1}}
+    if(ph<3&&P.rain&&dist(E.rcx,E.rcy,b.x,b.y)<Rd+b.r*.5&&time-(b.llT||-9)>6){b.llT=time;mecFloat("aún está lleno: primero rescata nubecitas",1,b.x,b.y-b.r)}},
+  debil:{poder:"lluvia",pos:b=>b.ph===3?[b.x,b.y,b.r*.5]:null,
+    golpe(b,dt){const d=dist(b.x,b.y,P.x,P.y)||1;b.x+=(b.x-P.x)/d*165*dt;b.y+=(b.y-P.y)/d*165*dt;b.mouth=Math.max(b.mouth,.3);if(Math.random()<dt*.8)floats.push({x:b.x,y:b.y-b.r*1.6-60,t:1.2,txt:"¡fuera!"})}},
+  flecha(b){if(b.ph===3)return[b.x,b.y,b.r];if(gloSiguen(b).length)return[GLO.ref.x,GLO.ref.y,GLO.ref.r];let t=null,td=1e9;for(const n of b.nub)if(n.st==="libre"){const d=dist(n.x,n.y,b.x,b.y);if(d<td){td=d;t=n}}return t?[t.x,t.y,40]:null},
+  textoFase(b){const s=gloSiguen(b).length,w=b.nub.filter(n=>n.st==="salvada").length;
+    if(b.ph===3)return"Fase 3 · "+(b.dv?"¡así! empújalo con la lluvia":"llueve sobre él y empújalo al portillo del norte");
+    return"Fase "+b.ph+" · "+(s?"lleva "+(s>1?"las "+s+" nubecitas":"la nubecita")+" al campanario":"rescata nubecitas")+" · a salvo "+w+" · comidas "+b.com+"/"+GLO.max},
+  perder(b){b.nub.length=0},
+  premio(b){if(!b.com)unlock("jf_ninguna");unlock("jf_gloton")},
+  suelo(b,vis){const R=GLO.ref,po=gloPortillo(),pu=.5+.5*Math.sin(time*3),C=funCol();
+    if(vis(R.x,R.y,R.r+100)){ctx.strokeStyle="rgba("+C.waterR+","+(.45+.3*pu)+")";ctx.lineWidth=4;ctx.setLineDash([16,12]);ctx.lineDashOffset=-time*20;ctx.beginPath();ctx.ellipse(R.x,R.y,R.r,R.r*.75,0,0,TAU);ctx.stroke();ctx.setLineDash([])}
+    if(b.ph===3&&!b.out){ctx.strokeStyle="rgba("+C.amberR+",.55)";ctx.lineWidth=4;ctx.setLineDash([10,16]);ctx.lineDashOffset=time*30;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(po.x,po.y);ctx.stroke();ctx.setLineDash([])}
+    if(vis(po.x,po.y,300)){ctx.fillStyle="rgba("+C.amberR+","+(b.ph===3?.22+.15*pu:.1)+")";ctx.beginPath();ctx.ellipse(po.x,po.y,po.r,po.r*.6,0,0,TAU);ctx.fill();
+      ctx.strokeStyle="rgba("+C.amberR+","+(b.ph===3?.9:.4)+")";ctx.lineWidth=5;ctx.lineCap="round";ctx.beginPath();for(let i=0;i<3;i++){const y=po.y-30-i*40-((time*40)%40);ctx.moveTo(po.x-34,y+22);ctx.lineTo(po.x,y);ctx.lineTo(po.x+34,y+22)}ctx.stroke();ctx.lineCap="butt"}},
+  draw(b,vis){const al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),cy=b.y-b.r*.75-60,el=(x,y,rx,ry)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()},C=funCol();
+    // nubecitas: sombra, nube y carita
+    for(const n of b.nub){if(!vis(n.x,n.y,120))continue;const a=n.st==="comida"?Math.max(0,1-n.e):1,ny=n.y-60+Math.sin(n.ph*2.2)*5,r=24;ctx.globalAlpha=.22*a;ctx.fillStyle="#060c10";el(n.x,n.y,r,r*.55);
+      if(n.st==="libre"){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=(.25+.2*Math.sin(time*4+n.ph))*a;glow(GW,n.x,ny,r*2.2);ctx.globalCompositeOperation="source-over"}
+      ctx.globalAlpha=.95*a;drawCloud(n.x+(n.st==="comida"?(b.x-n.x)*n.e:0),ny+(n.st==="comida"?(cy-ny)*n.e:0),r*(n.st==="comida"?1-n.e*.7:1),n.pf,0);
+      ctx.fillStyle="#1b2226";const ex=n.x-5,ey=ny-2,big=n.miedo&&n.st==="libre"?2.6:1.7;el(ex,ey,big,big);el(ex+10,ey,big,big);
+      if(n.miedo&&n.st==="libre"){ctx.font="800 "+Math.round(16/zoom*.7+6)+"px Alegreya,Georgia,serif";ctx.textAlign="center";ctx.fillStyle="#ff8a6a";ctx.fillText("!",n.x,ny-r-8)}
+      else{ctx.strokeStyle="#1b2226";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(n.x,ey+4,3.5,.2,Math.PI-.2);ctx.stroke()}}
+    ctx.globalAlpha=1;
+    // sombra y cuerpo del Glotón
+    ctx.globalAlpha=.3*al;ctx.fillStyle="#060c10";puffPath(b.x,b.y,b.r,b.pf,.85);ctx.fill();
+    // aspirando: rayas que van hacia la boca
+    for(const o of b.av)if(o.k==="circulo"){const p=1-o.t/o.t0;ctx.strokeStyle="rgba(236,230,216,"+(.5*p)+")";ctx.lineWidth=3;ctx.beginPath();
+      for(let i=0;i<14;i++){const a=i*TAU/14+time*.6,r0=o.r*(1-((time*1.3+i*.37)%1)),x=b.x+Math.cos(a)*r0,y=cy+b.r*.25+Math.sin(a)*r0*.6;ctx.moveTo(x,y);ctx.lineTo(x+(b.x-x)*.12,y+(cy+b.r*.25-y)*.12)}ctx.stroke()}
+    ctx.globalAlpha=.96*al;ctx.save();ctx.translate(b.x,cy);const sq=1+.06*Math.sin(time*2.4+b.ph0)+.12*b.mouth;ctx.scale(sq,2-sq);drawCloud(0,0,b.r,b.pf,.62);ctx.fillStyle="rgba(140,96,180,.28)";puffPath(0,0,b.r,b.pf,1);ctx.fill();ctx.restore();
+    ctx.globalCompositeOperation="lighter";ctx.globalAlpha=(.28+.15*Math.sin(time*3+b.ph0))*al;glow(mkGloG(),b.x,cy,b.r*1.4);if(b.hitT>0){ctx.globalAlpha=Math.min(1,b.hitT*3)*al;glow(GW,b.x,cy,b.r)}ctx.globalCompositeOperation="source-over";
+    // cara: ojos, mofletes y una boca enorme
+    const er=b.r*.1,ex=b.r*.26,ey=cy-b.r*.12,tri=b.ph===3;ctx.globalAlpha=al;ctx.fillStyle="#f7f2e6";el(b.x-ex,ey,er*1.3,er*(tri?1:1.3));el(b.x+ex,ey,er*1.3,er*(tri?1:1.3));
+    ctx.fillStyle="#1b2226";const lk=Math.atan2(P.y-b.y,P.x-b.x);el(b.x-ex+Math.cos(lk)*er*.4,ey+Math.sin(lk)*er*.3+(tri?er*.3:0),er*.6,er*.6);el(b.x+ex+Math.cos(lk)*er*.4,ey+Math.sin(lk)*er*.3+(tri?er*.3:0),er*.6,er*.6);
+    if(tri){ctx.strokeStyle="#3a3340";ctx.lineWidth=b.r*.035;ctx.beginPath();ctx.moveTo(b.x-ex-er*1.4,ey-er*1.6);ctx.lineTo(b.x-ex+er,ey-er*1.1);ctx.moveTo(b.x+ex+er*1.4,ey-er*1.6);ctx.lineTo(b.x+ex-er,ey-er*1.1);ctx.stroke()}
+    ctx.fillStyle="rgba(214,120,140,.45)";el(b.x-ex*1.7,ey+er*1.6,er*1.1,er*.6);el(b.x+ex*1.7,ey+er*1.6,er*1.1,er*.6);
+    const mo=.25+.75*b.mouth;ctx.fillStyle="#2a1f2c";el(b.x,cy+b.r*.2,b.r*.26*(.8+.4*mo),b.r*.05+b.r*.16*mo);if(mo>.4){ctx.fillStyle="#b5583f";el(b.x,cy+b.r*.2+b.r*.1*mo,b.r*.12,b.r*.05*mo)}
+    // barriga vacía (punto débil): solo se ve con la lluvia encima
+    if(b.dv){ctx.strokeStyle="rgba(226,169,75,.95)";ctx.lineWidth=4;ctx.beginPath();for(let a=0;a<4*Math.PI;a+=.25){const r=b.r*.35*a/(4*Math.PI),aa=a+time*5;a?ctx.lineTo(b.x+Math.cos(aa)*r,cy+b.r*.45+Math.sin(aa)*r*.5):ctx.moveTo(b.x,cy+b.r*.45)}ctx.stroke()}
+    ctx.font="800 "+Math.round(20/zoom*.8+10)+"px Alegreya,Georgia,serif";ctx.textAlign="center";ctx.fillStyle="#d8c2ef";ctx.fillText(b.D.n,b.x,cy-b.r*1.05);
+    ctx.globalAlpha=1;
+    // refugio: rótulo encima del campanario
+    const R=GLO.ref;if(vis(R.x,R.y,R.r)&&!b.out){ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=C.water;ctx.fillText("Refugio",R.x,R.y-R.r*.75-14/zoom)}}};
+let GLO_G=null;const mkGloG=()=>GLO_G||(GLO_G=mkGlow("170,130,210"));
+
+/* lo ya visto, para la niebla del mapa grande: celdas de 400 px, guardadas en save.story.vis (hexadecimal, 4 por letra) */
+const NV_C=400,NV_X=Math.ceil(W/NV_C),NV_Y=Math.ceil(H/NV_C),ST_VIS=new Uint8Array(NV_X*NV_Y);
+function stVisLoad(){ST_VIS.fill(0);const S=stS(),s=S.vis||"";for(let i=0;i<s.length;i++){const v=parseInt(s[i],16)||0;for(let k=0;k<4;k++)if(v>>k&1&&i*4+k<ST_VIS.length)ST_VIS[i*4+k]=1}
+  if(!s.length&&S.migr){const cap=stAbierto(),zs=EXPL.filter(k=>save.seen[k]).length; // partidas de antes: lo abierto que ya conocían
+    for(let j=0;j<NV_Y;j++)for(let i=0;i<NV_X;i++){const x=i*NV_C+NV_C/2,y=j*NV_C+NV_C/2;if(capAt0(x,y)>cap)continue;
+      if(x<W0&&y<H0){if(zs>=5||save.seen[zoneAt(x,y)])ST_VIS[j*NV_X+i]=1}else{const r=vjReg(x,y);if(save.seen[r==="mar"?"archipielago":r])ST_VIS[j*NV_X+i]=1}}}
+  stVisMarca(P.x,P.y,true)}
+function stVisMarca(x,y,force){const R=1150;let nuevo=force;
+  for(let j=Math.max(0,((y-R)/NV_C)|0);j<=Math.min(NV_Y-1,((y+R)/NV_C)|0);j++)for(let i=Math.max(0,((x-R)/NV_C)|0);i<=Math.min(NV_X-1,((x+R)/NV_C)|0);i++){
+    const k=j*NV_X+i;if(!ST_VIS[k]&&dist(i*NV_C+NV_C/2,j*NV_C+NV_C/2,x,y)<R){ST_VIS[k]=1;nuevo=true}}
+  if(!nuevo)return;let s="";for(let i=0;i<ST_VIS.length;i+=4)s+=(ST_VIS[i]|ST_VIS[i+1]<<1|ST_VIS[i+2]<<2|ST_VIS[i+3]<<3).toString(16);stS().vis=s;MAPA.nv=-1}
+
+/* actualización: una llamada al final de update() */
+function stUpdate(dt,z,Rd,A,C){
+  if(ST.sv!==save){ST.sv=save;JF.b=null;JF.cd=0;JF.warn=0;STB.ok=0;STB.abre=null;STB.visto={};TRU.ondas.length=0;TRU.cd=0;GLO.port=null;stVisLoad();misSig="";jfUI()} // partida nueva o cargada
+  TRU.cd=Math.max(0,TRU.cd-dt);for(const o of TRU.ondas)o.t+=dt;if(TRU.ondas.length)TRU.ondas=TRU.ondas.filter(o=>o.t<1.2);
+  truHud();jfHud();
+  if(!started)return;
+  const ab=STB.abre;if(ab){if(ab.t<0){if(!hCard&&stH().seen["v"+(ab.c-1)]&&!document.querySelector("#game .overlay:not([hidden])")){ab.t=0;stAbreYa(ab.c)}}else{ab.t+=dt;if(ab.t>6)STB.abre=null}}
+  jfUpdate(dt,z,Rd,A,C);
+  ST.visT-=dt;if(ST.visT<=0){ST.visT=.5;stVisMarca(P.x,P.y)}
+  const S=stS();if(S.ir&&dist(P.x,P.y,S.ir.x,S.ir.y)<320){floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.2,txt:"¡has llegado!"});chime();S.ir=null;hMisT=0}
+  stBarrera(dt)}
+/* dibujo */
+function stSuelo(vis){jfSuelo(vis)}
+function stAire(vis){
+  for(const o of TRU.ondas){const k=o.t/1.2,r=o.R*(.2+.8*(1-(1-k)*(1-k)));ctx.strokeStyle="rgba(236,240,250,1)";ctx.globalAlpha=(1-k)*.8;ctx.lineWidth=10*(1-k)+2;
+    ctx.beginPath();ctx.ellipse(o.x,o.y,r,r*.6,0,0,TAU);ctx.stroke();ctx.globalAlpha=(1-k)*.45;ctx.beginPath();ctx.ellipse(o.x,o.y-alt()*.6,r*.8,r*.45,0,0,TAU);ctx.stroke()}
+  ctx.globalAlpha=1;jfAire(vis)}
+function stCielo(){if(!started)return;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);stRotulo();jfFlechaBorde();ctx.restore()}
+// zonas cerradas en pequeño (una celda de 128 px por píxel): minimapa y mapa grande
+const STM={c:null,cap:-1,lab:null};
+function stCerradas(){const cap=stAbierto();if(STM.c&&STM.cap===cap)return STM.c;if(!STM.c){STM.c=document.createElement("canvas");STM.c.width=ST_NX;STM.c.height=ST_NY}
+  const g=STM.c.getContext("2d"),im=g.createImageData(ST_NX,ST_NY),d=im.data;
+  for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)>cap){const o=(j*ST_NX+i)*4;d[o]=13;d[o+1]=24;d[o+2]=28;d[o+3]=150}
+  g.putImageData(im,0,0);STM.cap=cap;STM.lab=null;return STM.c}
+// rótulos de las zonas cerradas: un candado por trozo grande de cada capítulo
+function stCerradasRot(){const cap=stAbierto();if(STM.lab&&STM.cap===cap)return STM.lab;stCerradas();const seen=new Uint8Array(ST_NX*ST_NY),out=[];
+  for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++){const k0=capCell(i,j);if(k0<=cap||k0>NCAP||seen[j*ST_NX+i])continue;let n=0,sx=0,sy=0;const q=[[i,j]];seen[j*ST_NX+i]=1;
+    while(q.length){const [a,b]=q.pop();n++;sx+=a;sy+=b;for(const [da,db] of [[1,0],[-1,0],[0,1],[0,-1]]){const c=a+da,e=b+db;if(c<0||e<0||c>=ST_NX||e>=ST_NY||seen[e*ST_NX+c]||capCell(c,e)!==k0)continue;seen[e*ST_NX+c]=1;q.push([c,e])}}
+    if(n>=40)out.push({k:k0,x:(sx/n+.5)*ST_G,y:(sy/n+.5)*ST_G,n})}
+  STM.lab=out;return out}
+function stMini(mx,my,k){mc.imageSmoothingEnabled=true;mc.drawImage(stCerradas(),mx(0),my(0),W*k,H*k);
+  const b=JF.b;if(b&&!b.out){const x=mx(b.x),y=my(b.y);mc.fillStyle="#b5583f";mc.beginPath();mc.arc(x,y,5,0,TAU);mc.fill();mc.strokeStyle="#0d181c";mc.lineWidth=1.5;mc.stroke()}
+  const S=stS();if(S.ir){const x=mx(S.ir.x),y=my(S.ir.y);mc.strokeStyle="#e2a94b";mc.lineWidth=2;mc.beginPath();mc.moveTo(x,y);mc.lineTo(x,y-11);mc.stroke();mc.fillStyle="#e2a94b";mc.beginPath();mc.moveTo(x,y-11);mc.lineTo(x+8,y-8);mc.lineTo(x,y-5);mc.fill()}}
+
+/* panel Objetivos: poder del capítulo, jefe y lo que falta para que aparezca */
+function stObjDom(){const box=$("objCapB");if(!box)return;const S=stS(),c=S.cap;box.textContent="";
+  const p=(cls,txt)=>{const e=document.createElement("p");if(cls)e.className=cls;if(txt)e.textContent=txt;box.appendChild(e);return e};
+  if(c>NCAP){p("oc-p","Has completado los diez capítulos. El cielo entero es tuyo.");return}
+  const I=CAPI[c],pp=p("oc-p");pp.append(Object.assign(document.createElement("b"),{textContent:"Poder: "}),I.poder?I.pn+" · con "+I.pt:I.pn);
+  const J=jfEstado();if(J){const d=document.createElement("div");d.className="oc-j";d.append(Object.assign(document.createElement("strong"),{textContent:"Jefe: "+J.n}),Object.assign(document.createElement("small"),{textContent:J.nota}));
+    if(J.prep.length){const ul=document.createElement("ul");for(const r of J.prep){const li=document.createElement("li");li.className=r[1]?"ok":"";li.textContent=r[0];ul.appendChild(li)}d.appendChild(ul)}box.appendChild(d)}
+  if(S.ir){const q=p("oc-ir","Destino: "+S.ir.n+" ");const b=document.createElement("button");b.type="button";b.textContent="Quitar destino";b.onclick=()=>{S.ir=null;hMisT=0;stObjDom()};q.appendChild(b)}}
+// la flecha dorada: destino de "Ir aquí", el jefe (o lo que pida su combate) o lo que falta para que llegue
+{const h0=hMisCalc;hMisCalc=function(){const S=stS();if(S.ir)return[S.ir.x,S.ir.y,140];
+  const b=JF.b;if(b&&!b.out){const p=b.D.flecha?b.D.flecha(b):null;return p||[b.x,b.y,b.r]}
+  const D=jfDef();if(D&&!jfListo(D)&&D.prepDonde){const p=D.prepDonde();if(p)return p}
+  return h0()}}
+// partidas adaptadas: una tarjeta que explica el cambio, una sola vez
+{const n0=hNext;hNext=function(){const S=stS(),h=stH();if(S.migr&&!h.seen.mod)return"mod";return n0()}}
+{const s0=hShow;hShow=function(key){if(key!=="mod")return s0(key);const c=Math.min(curCap(),NCAP);hCard=key;
+  $("histEye").textContent="Novedad";$("histTitle").textContent="El cielo por capítulos";
+  $("histTxt").textContent="Ahora tu vida de nube se cuenta en diez capítulos. Por lo lejos que has llegado, sigues en el capítulo "+c+", «"+CAPS[c]+"», y conservas tus poderes, tu tamaño y tus logros. Cada capítulo abre una zona, enseña un poder y acaba con un jefe. Toca el minimapa (o pulsa M) para ver el mapa entero.";
+  $("histStat").hidden=true;$("btnHist").textContent="Seguir";$("histPanel").hidden=false;paused=true;pointerDown=false;sCard();setTimeout(()=>{try{$("btnHist").focus({preventScroll:true})}catch(e){}},60)}}
+// para pruebas: saltar al capítulo c (como si hubieras vencido todo lo anterior)
+function stSaltar(c){const S=stS(),h=stH();c=clamp(c,1,NCAP+1);for(let k=1;k<c&&k<=NCAP;k++){for(const m of misDe(k))save.mis[m[1]]=1;h.seen["h"+k]=h.seen["v"+k]=1;if(CAPI[k].jefe)S.jef[CAPI[k].jefe]=1}
+  S.cap=c;stPoderes(c,true);STB.abre=null;JF.b=null;jfUI();misSig="";persist()}
+queueMicrotask(()=>{const N=window.__nube;if(N)N.story={stS,CAPI,NCAP,JEFES,JF,GLO,TRU,STB,capAt0,capAt,stLibre,stSaltar,stCompleta,jfDef,jfListo,misHechas,trueno,gloPortillo,stCh1,
+  get b(){return JF.b},hNext:()=>hNext(),stObjDom}});
+
+/* ---------- Mapa grande ---------- */
+// Se abre tocando el minimapa, con la tecla M o desde Objetivos, y pausa el juego. Arrastrar mueve el mapa; pellizcar,
+// la rueda o los botones + y − lo amplían; ◎ vuelve a tu nube. Leyenda con capas que se encienden y se apagan
+// (cfg.mapLey, se recuerda en este aparato): regiones, lugares descubiertos, misiones, jefes, corrientes, sucesos y
+// peticiones. Lo no visitado sale tapado por nubes (save.story.vis) y las zonas cerradas, rayadas con su capítulo.
+// Tocar un sitio dice qué es; "Ir aquí" pone la flecha dorada (stS().ir). El dibujo del mundo (MAPA.bg) se hace una vez,
+// la primera vez que se abre. Mientras está abierto, draw() pinta solo el mapa (mapaDraw).
+const MAPA={on:false,z:.05,cx:W0/2,cy:H0/2,bg:null,ptr:new Map(),drag:null,pinch:null,sel:null,mk:[],nv:-1,fog:null,hat:null,hcap:-1};
+const MAPA_S=.08;
+if(!cfg.mapLey)cfg.mapLey={reg:1,lug:1,mis:1,jef:1,cor:1,suc:1,pet:1};
+const MLEY=[["reg","Regiones"],["lug","Lugares"],["mis","Misiones"],["jef","Jefes"],["cor","Corrientes"],["suc","Sucesos"],["pet","Peticiones"]];
+// sitios con nombre: [clave de save.seen (o función), nombre, x, y, qué es]
+const MLUG=[["lago","El lago",LAKE.x,LAKE.y,"Agua para beber. Aquí naciste."],["pueblo","El pueblo",VILLAGE.x,VILLAGE.y,"Mercado por la mañana y verbena en verano."],
+  ["ciudad","La ciudad",CITY.x+CITY.w/2,CITY.y+CITY.h/2,"Parque, estadio, colegio y una subestación eléctrica."],["granja","La granja",FARM.x+FARM.w/2,FARM.y+FARM.h/2,"Campos que riegas con tu lluvia."],
+  ["bosque","El bosque",FORESTS[0].x,FORESTS[0].y,"Árboles, camping y algún que otro incendio."],["montana","Las montañas",MOUNT.x,MOUNT.y,"El pico más alto y las ovejas."],
+  ["puerto","El puerto",PORT.x,PORT.y,"Pescadores y barcas."],[()=>!!save.found,"La isla perdida",ISL.x,ISL.y,"Un náufrago espera ayuda."],
+  ["embalse","El embalse",6930,2360,"Llénalo de lluvia y se abren las compuertas."],["aerodromo","El aeródromo",3600,3725,"De aquí salen las avionetas."],
+  ["feria","La feria",3500,5450,"Abre al caer la tarde."],["playa","La playa",5150,6150,"En verano se llena de bañistas."],["vinedo","El viñedo",4725,1850,"Riégalo y llegará la vendimia."],
+  [()=>!!stW().valle,"El valle escondido",9880,430,"Almendros que esperan tu lluvia."],
+  ["nieve","Estación de esquí",12650,2800,"Pistas que piden nieve."],["hielo","Lago helado",REG.lagoHelado.x,REG.lagoHelado.y,"Agujeros de pesca: se bebe por ellos."],
+  ["glaciar","El glaciar",REG.glaciar.x,REG.glaciar.y,"Hielo que baja despacio."],["industria","La fábrica",13300,5800,"Chimeneas que nunca duermen."],
+  ["deshielo","Valle del Deshielo",REG.vlago.x,REG.vlago.y,"Bosque y lago verdes entre la nieve y la arena."],["desierto","Arenales",REG.arenales.x,REG.arenales.y,"Un pueblo con un pozo casi seco."],
+  ["oasis","El oasis",REG.oasis.x,REG.oasis.y,"Agua en mitad del desierto."],["salar","El salar",REG.salar.x,REG.salar.y,"Un lago que se secó."],
+  [()=>!!stB(),"La base secreta",REG.base.x+REG.base.w/2,REG.base.y+REG.base.h/2,"Aquí pasan cosas raras."],
+  ["archipielago","La Isla Grande",REG.islas[0].x,REG.islas[0].y,"Pueblo, aljibe y faro."],["volcan","El volcán",REG.islas[1].x,REG.islas[1].y,"Humea, y a veces despierta."]];
+const MREG=[["Valle",5200,3900,"valle"],["Alta montaña",15500,2000,"nieve"],["Zona industrial",13400,6600,"industria"],["Valle del Deshielo",18300,4700,"deshielo"],
+  ["Desierto",16000,11200,"desierto"],["Mar abierto",4800,8400,"mar"],["Archipiélago",4500,11800,"archipielago"]];
+function mapaFondo(){if(MAPA.bg)return MAPA.bg;const c=document.createElement("canvas");c.width=Math.round(W*MAPA_S);c.height=Math.round(H*MAPA_S);const g=c.getContext("2d");
+  g.fillStyle="#1b3d4b";g.fillRect(0,0,c.width,c.height);g.scale(MAPA_S,MAPA_S);paint(g,ALL,true);return MAPA.bg=c}
+// nubes sobre lo no visitado (una celda de 400 px por píxel, suavizada al ampliar)
+// (se pinta la niebla entera y se le abren claros redondos y suaves donde ya has estado: bordes como de nube)
+function mapaNiebla(){if(MAPA.fog&&MAPA.nv===1)return MAPA.fog;const K=8,c=MAPA.fog||(MAPA.fog=document.createElement("canvas"));c.width=NV_X*K;c.height=NV_Y*K;const g=c.getContext("2d");
+  g.fillStyle="rgba(196,204,202,.9)";g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation="destination-out";
+  for(let j=0;j<NV_Y;j++)for(let i=0;i<NV_X;i++){if(!ST_VIS[j*NV_X+i])continue;const x=(i+.5)*K,y=(j+.5)*K,r=K*(1.05+.25*natHash(i,j)),gr=g.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,"rgba(0,0,0,1)");gr.addColorStop(.55,"rgba(0,0,0,.95)");gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
+  g.globalCompositeOperation="source-over";MAPA.nv=1;return c}
+// zonas cerradas: oscuras y rayadas, con el borde suave
+function mapaRayado(){const cap=stAbierto();if(MAPA.hat&&MAPA.hcap===cap)return MAPA.hat;const K=4,c=MAPA.hat||document.createElement("canvas");c.width=ST_NX*K;c.height=ST_NY*K;const g=c.getContext("2d");
+  g.clearRect(0,0,c.width,c.height);g.fillStyle="rgba(13,24,28,.55)";g.beginPath();for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)>cap){const x=(i+.5)*K,y=(j+.5)*K;g.moveTo(x+K*.8,y);g.arc(x,y,K*.8,0,TAU)}g.fill();
+  g.globalCompositeOperation="source-atop";g.strokeStyle="rgba(226,169,75,.35)";g.lineWidth=1.4;g.beginPath();
+  for(let s=-c.height;s<c.width;s+=7){g.moveTo(s,c.height);g.lineTo(s+c.height,0)}g.stroke();g.globalCompositeOperation="source-over";MAPA.hat=c;MAPA.hcap=cap;return c}
+const mapaZmin=()=>Math.min(vw/W,vh/H)*.92,MAPA_ZMAX=.22;
+function mapaLimita(){MAPA.z=clamp(MAPA.z,mapaZmin(),MAPA_ZMAX);const hw=vw/2/MAPA.z,hh=vh/2/MAPA.z;MAPA.cx=W<hw*2?W/2:clamp(MAPA.cx,hw,W-hw);MAPA.cy=H<hh*2?H/2:clamp(MAPA.cy,hh,H-hh)}
+function mapaZoomEn(sx,sy,f){const z0=MAPA.z,wx=MAPA.cx+(sx-vw/2)/z0,wy=MAPA.cy+(sy-vh/2)/z0;MAPA.z=clamp(z0*f,mapaZmin(),MAPA_ZMAX);MAPA.cx=wx-(sx-vw/2)/MAPA.z;MAPA.cy=wy-(sy-vh/2)/MAPA.z;mapaLimita()}
+// iconos de la leyenda (SVG, para los botones) y del mapa (canvas)
+const MICO={reg:'<path d="M2 12l4-7 3 4 2-2 3 5z" fill="currentColor"/>',lug:'<path d="M8 1l3 7-3 7-3-7z" fill="currentColor"/>',mis:'<path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.1 4.1 13.3 5 9 1.7 6l4.4-.5z" fill="currentColor"/>',
+  jef:'<path d="M2 12V5l3 3 3-5 3 5 3-3v7z" fill="currentColor"/>',cor:'<path d="M1 6c3-3 5 3 8 0s4-1 6-1M1 11c3-3 5 3 8 0s4-1 6-1" stroke="currentColor" stroke-width="1.8" fill="none"/>',
+  suc:'<circle cx="8" cy="8" r="3.4" fill="currentColor"/><circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.4" fill="none"/>',pet:'<path d="M2 3h12v8H7l-3 3v-3H2z" fill="currentColor"/>'};
+function mapaIcono(g,k,x,y,s,col){const C=funCol();g.save();g.translate(x,y);g.fillStyle=C.ink;g.globalAlpha=.85;g.beginPath();g.arc(0,0,s+3,0,TAU);g.fill();g.globalAlpha=1;g.fillStyle=col;g.strokeStyle=col;
+  if(k==="lug"){g.beginPath();g.moveTo(0,-s);g.lineTo(s*.6,0);g.lineTo(0,s);g.lineTo(-s*.6,0);g.fill()}
+  else if(k==="mis"){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.45:s;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill()}
+  else if(k==="jef"){g.beginPath();g.moveTo(-s,s*.6);g.lineTo(-s,-s*.3);g.lineTo(-s*.45,s*.05);g.lineTo(0,-s*.75);g.lineTo(s*.45,s*.05);g.lineTo(s,-s*.3);g.lineTo(s,s*.6);g.fill()}
+  else if(k==="ir"){g.lineWidth=2;g.beginPath();g.moveTo(-s*.4,s);g.lineTo(-s*.4,-s);g.stroke();g.beginPath();g.moveTo(-s*.4,-s);g.lineTo(s*.8,-s*.55);g.lineTo(-s*.4,-s*.1);g.fill()}
+  else if(k==="lock"){g.fillRect(-s*.6,-s*.1,s*1.2,s*.95);g.lineWidth=2;g.beginPath();g.arc(0,-s*.1,s*.45,Math.PI,0);g.stroke()}
+  else{g.beginPath();g.arc(0,0,s*.55,0,TAU);g.fill()}
+  g.restore()}
+function mapaDraw(){const cv=$("mapCv");if(!cv)return;const w=vw,h=vh,W2=Math.round(w*dpr),H2=Math.round(h*dpr);if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2}
+  const g=cv.getContext("2d"),C=funCol(),z=MAPA.z,ox=w/2-MAPA.cx*z,oy=h/2-MAPA.cy*z,toS=(x,y)=>[ox+x*z,oy+y*z],L=cfg.mapLey,S=stS(),cap=stAbierto(),pu=.5+.5*Math.sin(performance.now()/260);
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle="#1b3d4b";g.fillRect(0,0,w,h);
+  g.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy);g.imageSmoothingEnabled=true;g.drawImage(mapaFondo(),0,0,W,H);
+  g.drawImage(mapaRayado(),0,0,W,H);g.drawImage(mapaNiebla(),0,0,W,H);
+  g.setTransform(dpr,0,0,dpr,0,0);const mk=MAPA.mk=[],inV=(x,y,m)=>x>-m&&x<w+m&&y>-m&&y<h+m;
+  const txt=(t,x,y,col,sz)=>{g.font="700 "+(sz||12)+"px 'Alegreya Sans',sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=3.5;g.strokeStyle=C.ink;g.strokeText(t,x,y);g.fillStyle=col;g.fillText(t,x,y)};
+  const visto=(x,y)=>{const i=clamp((x/NV_C)|0,0,NV_X-1),j=clamp((y/NV_C)|0,0,NV_Y-1);return!!ST_VIS[j*NV_X+i]};
+  // corrientes largas abiertas y corrientes que hay ahora
+  if(L.cor){g.lineCap="round";for(const r of REG.rutas){if(!stRutaVista(r))continue;const [ax,ay]=toS(r[0],r[1]),[bx,by]=toS(r[2],r[3]);g.strokeStyle="rgba("+C.waterR+",.75)";g.lineWidth=2.5;g.setLineDash([8,7]);g.lineDashOffset=-performance.now()/60;
+      g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.setLineDash([]);for(const [x,y,o] of [[ax,ay,r[4]&&r[4].a],[bx,by,r[4]&&r[4].b]]){g.fillStyle=C.water;g.beginPath();g.arc(x,y,4.5,0,TAU);g.fill()}
+      mk.push({x:(ax+bx)/2,y:(ay+by)/2,wx:r[0],wy:r[1],t:"Corriente larga",s:"De "+((r[4]&&r[4].a)||FUTO[zoneAt(r[0],r[1])]||"aquí")+" a "+((r[4]&&r[4].b)||FUTO[zoneAt(r[2],r[3])]||"otra región")+". Acércate a un extremo y déjate llevar.",ir:1})}
+    for(const j of FUN.jets){if(funFade(j)<.2)continue;g.strokeStyle="rgba("+C.paperR+",.6)";g.lineWidth=2;g.beginPath();for(let i=0;i<FJN;i+=2){const [x,y]=toS(j.pts[i][0],j.pts[i][1]);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.lineCap="butt"}
+  // regiones
+  if(L.reg)for(const [n,x,y] of MREG){const [sx,sy]=toS(x,y);if(!inV(sx,sy,80))continue;const v=visto(x,y);txt(v?n:"?",sx,sy,v?"rgba(236,230,216,.8)":"rgba(236,230,216,.55)",v?15:18)}
+  // zonas cerradas: candado y capítulo
+  for(const q of stCerradasRot()){const [sx,sy]=toS(q.x,q.y);if(!inV(sx,sy,60))continue;mapaIcono(g,"lock",sx,sy-14,7,C.amber);txt("Capítulo "+q.k,sx,sy+6,C.amber,12);
+    mk.push({x:sx,y:sy-6,wx:q.x,wy:q.y,t:(MURO[CAPI[q.k].muro]||MURO.niebla).n,s:"Zona cerrada: se abre en el capítulo "+q.k+", «"+CAPS[q.k]+"».",ir:0})}
+  // lugares descubiertos
+  if(L.lug)for(const [k,n,x,y,dsc] of MLUG){if(!(typeof k==="function"?k():save.seen[k]))continue;const [sx,sy]=toS(x,y);if(!inV(sx,sy,40))continue;mapaIcono(g,"lug",sx,sy,6,C.paper);
+    if(z>.03)txt(n,sx,sy+15,C.paper,11);mk.push({x:sx,y:sy,wx:x,wy:y,t:n,s:dsc,ir:1})}
+  // misiones del capítulo con sitio
+  if(L.mis&&S.cap<=NCAP)for(const m of misDe(S.cap)){if(save.mis[m[1]])continue;const f=MIS_WHERE[m[1]],p=f&&f();if(!p||!stLibre(p[0],p[1]))continue;const [sx,sy]=toS(p[0],p[1]);
+    mapaIcono(g,"mis",sx,sy,7,C.amber);mk.push({x:sx,y:sy,wx:p[0],wy:p[1],t:"Misión",s:m[2],ir:1})}
+  // jefe: dónde está, o dónde aparecerá
+  if(L.jef){const b=JF.b,D=jfDef();if(b&&!b.out){const [sx,sy]=toS(b.x,b.y);g.globalAlpha=.5+.5*pu;mapaIcono(g,"jef",sx,sy,8,C.rust);g.globalAlpha=1;txt(b.D.n,sx,sy-20,"#ff8a6a",12);mk.push({x:sx,y:sy,wx:b.x,wy:b.y,t:b.D.n,s:"Jefe del capítulo. "+b.D.h,ir:1})}
+    else if(D&&D.arena){const [sx,sy]=toS(D.arena.x,D.arena.y);mapaIcono(g,"jef",sx,sy,7,C.dim);mk.push({x:sx,y:sy,wx:D.arena.x,wy:D.arena.y,t:D.n,s:jfListo(D)?"Llegará enseguida.":"Aparecerá por aquí cuando estés preparada (mira Objetivos).",ir:0})}}
+  // sucesos activos
+  if(L.suc){const ev=VJ.act.map(e=>[e.x,e.y,VJE[e.k].n,VJE[e.k].c]);const fe=FUN.ev&&funEvPos(FUN.ev);if(fe)ev.push([fe[0],fe[1],FUN.ev.n,"amber"]);
+    for(const [x,y,n,c] of ev){if(!stLibre(x,y))continue;const [sx,sy]=toS(x,y),col=C[c]||C.amber;g.strokeStyle=col;g.lineWidth=2;g.globalAlpha=1-pu;g.beginPath();g.arc(sx,sy,6+10*pu,0,TAU);g.stroke();g.globalAlpha=1;
+      g.fillStyle=col;g.beginPath();g.arc(sx,sy,5,0,TAU);g.fill();mk.push({x:sx,y:sy,wx:x,wy:y,t:n,s:"Está pasando ahora.",ir:1})}}
+  // peticiones
+  if(L.pet&&!HC){const cs=getComputedStyle(document.documentElement),v=(n,d)=>cs.getPropertyValue(n).trim()||d;HC={ink:v("--ink","#0d181c"),paper:v("--paper","#e7dcc2"),dim:v("--paper-dim","#9aa79f"),amber:v("--amber","#e2a94b"),water:v("--water","#5fb0c0"),rust:v("--rust","#b5583f"),line:v("--line","#2f474d")}}
+  if(L.pet)for(const q of petQ){const [sx,sy]=toS(q.x,q.y);g.fillStyle=C.paper;g.beginPath();g.arc(sx,sy,11,0,TAU);g.fill();hIcon(g,q.T.ic,sx,sy,7);mk.push({x:sx,y:sy,wx:q.x,wy:q.y,t:q.T.who,s:q.T.ask+" · "+Math.ceil(q.t)+" s",ir:1})}
+  // destino y tu nube
+  if(S.ir){const [sx,sy]=toS(S.ir.x,S.ir.y);mapaIcono(g,"ir",sx,sy,8,C.amber);txt(S.ir.n,sx,sy-20,C.amber,12)}
+  {const [sx,sy]=toS(P.x,P.y);g.fillStyle=C.amber;g.beginPath();g.arc(sx,sy,7,0,TAU);g.fill();g.strokeStyle=C.ink;g.lineWidth=2.5;g.stroke();
+    g.globalAlpha=1-pu;g.strokeStyle=C.amber;g.beginPath();g.arc(sx,sy,9+12*pu,0,TAU);g.stroke();g.globalAlpha=1;txt("Tú",sx,sy+19,C.amber,11)}
+  // lo seleccionado
+  const s=MAPA.sel;if(s){const [sx,sy]=toS(s.wx,s.wy);g.strokeStyle=C.paper;g.lineWidth=2;g.setLineDash([4,4]);g.beginPath();g.arc(sx,sy,16,0,TAU);g.stroke();g.setLineDash([])}}
+function mapaElegir(sx,sy){let best=null,bd=26*26;for(const m of MAPA.mk){const d=(m.x-sx)**2+(m.y-sy)**2;if(d<bd){bd=d;best=m}}
+  const wx=MAPA.cx+(sx-vw/2)/MAPA.z,wy=MAPA.cy+(sy-vh/2)/MAPA.z;
+  if(!best){const k=capAt0(wx,wy),z=zoneAt(wx,wy),i=clamp((wx/NV_C)|0,0,NV_X-1),j=clamp((wy/NV_C)|0,0,NV_Y-1);
+    if(wx<0||wy<0||wx>W||wy>H){MAPA.sel=null;mapaInfo();return}
+    best={wx,wy,t:ST_VIS[j*NV_X+i]?ZNAME[z]||"Este sitio":"Sin explorar",s:k>stAbierto()?"Zona cerrada: se abre en el capítulo "+Math.min(k,NCAP)+".":"",ir:1}}
+  if(best.ir&&!stLibre(best.wx,best.wy)){best=Object.assign({},best,{ir:0});if(!best.s)best.s="Zona cerrada."}
+  MAPA.sel=best;mapaInfo()}
+function mapaInfo(){const s=MAPA.sel,box=$("mapInfo");if(!s){box.hidden=true;return}box.hidden=false;$("mapInfoT").textContent=s.t;
+  const d=dist(P.x,P.y,s.wx,s.wy)/1000;$("mapInfoS").textContent=(s.s?s.s+" ":"")+(d>.3?"A "+d.toFixed(1).replace(".",",")+" km.":"Estás aquí.");$("mapIr").hidden=!s.ir||d<=.3}
+function mapaAbrir(){if(!started||MAPA.on)return;const t=topOverlay();if(t&&t.id!=="objPanel")return;if(t)t.hidden=true;
+  MAPA.on=true;$("mapPanel").hidden=false;paused=true;pointerDown=false;if(joy.on)joyEnd();MAPA.sel=null;mapaInfo();
+  MAPA.z=clamp(Math.min(vw/7200,vh/5000),mapaZmin(),MAPA_ZMAX);MAPA.cx=P.x;MAPA.cy=P.y;mapaLimita();$("mapCap").textContent=curCap()<=NCAP?"Capítulo "+curCap()+" · "+CAPS[curCap()]:"Historia completa";
+  $("mapLeyL").hidden=vw<=560;$("mapLeyB").setAttribute("aria-expanded",String(vw>560));setTimeout(()=>$("btnMapClose").focus(),0)}
+function mapaCerrar(){if(!MAPA.on)return;MAPA.on=false;MAPA.ptr.clear();MAPA.drag=MAPA.pinch=null;$("mapPanel").hidden=true;paused=!!topOverlay()}
+function mapaTecla(){if(MAPA.on)mapaCerrar();else if(!topOverlay()||topOverlay().id==="objPanel")mapaAbrir()}
+// el panel y sus mandos
+{const ov=document.createElement("div");ov.className="overlay";ov.id="mapPanel";ov.hidden=true;ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-labelledby","mapH");
+  ov.innerHTML='<canvas id="mapCv" aria-label="Mapa del mundo"></canvas><header id="mapTop"><div><h2 id="mapH">Mapa</h2><small id="mapCap"></small></div><button id="btnMapClose" type="button">Volver al cielo</button></header>'+
+    '<aside id="mapLey"><button id="mapLeyB" type="button" aria-expanded="true" aria-controls="mapLeyL">Leyenda</button><ul id="mapLeyL"></ul></aside>'+
+    '<div id="mapZoom"><button id="mapMas" type="button" aria-label="Acercar">+</button><button id="mapMenos" type="button" aria-label="Alejar">−</button><button id="mapYo" type="button" aria-label="Ir a mi nube">◎</button></div>'+
+    '<div id="mapInfo" hidden><div><strong id="mapInfoT"></strong><span id="mapInfoS"></span></div><button class="cta" id="mapIr" type="button">Ir aquí</button><button id="mapInfoX" type="button" aria-label="Cerrar">×</button></div>';
+  $("game").appendChild(ov);
+  const ul=$("mapLeyL");for(const [k,n] of MLEY){const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.dataset.k=k;b.setAttribute("aria-pressed",cfg.mapLey[k]?"true":"false");
+    b.innerHTML='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">'+MICO[k]+'</svg><span></span>';b.querySelector("span").textContent=n;
+    b.onclick=()=>{cfg.mapLey[k]=cfg.mapLey[k]?0:1;b.setAttribute("aria-pressed",cfg.mapLey[k]?"true":"false");saveCfg()};li.appendChild(b);ul.appendChild(li)}
+  $("mapLeyB").onclick=()=>{const l=$("mapLeyL");l.hidden=!l.hidden;$("mapLeyB").setAttribute("aria-expanded",String(!l.hidden))};
+  $("btnMapClose").onclick=mapaCerrar;$("mapInfoX").onclick=()=>{MAPA.sel=null;mapaInfo()};
+  $("mapMas").onclick=()=>mapaZoomEn(vw/2,vh/2,1.5);$("mapMenos").onclick=()=>mapaZoomEn(vw/2,vh/2,1/1.5);$("mapYo").onclick=()=>{MAPA.cx=P.x;MAPA.cy=P.y;mapaLimita()};
+  $("mapIr").onclick=()=>{const s=MAPA.sel;if(!s||!stLibre(s.wx,s.wy))return;stS().ir={x:s.wx,y:s.wy,n:s.t};hMisT=0;persist();mapaCerrar();toast("Destino",s.t,"La flecha dorada te lleva.",chime)};
+  const cv=$("mapCv"),rel=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=rel(e);MAPA.ptr.set(e.pointerId,p);
+    if(MAPA.ptr.size===1)MAPA.drag={x:p[0],y:p[1],cx:MAPA.cx,cy:MAPA.cy,mv:0};
+    else if(MAPA.ptr.size===2){const [a,b]=[...MAPA.ptr.values()];MAPA.pinch={d:dist(a[0],a[1],b[0],b[1])||1,z:MAPA.z,wx:MAPA.cx+((a[0]+b[0])/2-vw/2)/MAPA.z,wy:MAPA.cy+((a[1]+b[1])/2-vh/2)/MAPA.z};MAPA.drag=null}});
+  cv.addEventListener("pointermove",e=>{if(!MAPA.ptr.has(e.pointerId))return;const p=rel(e);MAPA.ptr.set(e.pointerId,p);
+    if(MAPA.pinch&&MAPA.ptr.size>=2){const [a,b]=[...MAPA.ptr.values()],P2=MAPA.pinch,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;MAPA.z=clamp(P2.z*dist(a[0],a[1],b[0],b[1])/P2.d,mapaZmin(),MAPA_ZMAX);MAPA.cx=P2.wx-(mx-vw/2)/MAPA.z;MAPA.cy=P2.wy-(my-vh/2)/MAPA.z;mapaLimita()}
+    else if(MAPA.drag){const D=MAPA.drag,dx=p[0]-D.x,dy=p[1]-D.y;D.mv=Math.max(D.mv,Math.abs(dx)+Math.abs(dy));if(D.mv>6){MAPA.cx=D.cx-dx/MAPA.z;MAPA.cy=D.cy-dy/MAPA.z;mapaLimita()}}});
+  const fin=e=>{if(!MAPA.ptr.has(e.pointerId))return;const p=rel(e),D=MAPA.drag;MAPA.ptr.delete(e.pointerId);
+    if(D&&D.mv<=6&&!MAPA.pinch&&e.type==="pointerup")mapaElegir(p[0],p[1]);
+    if(MAPA.ptr.size===1){const q=[...MAPA.ptr.values()][0];MAPA.drag={x:q[0],y:q[1],cx:MAPA.cx,cy:MAPA.cy,mv:99};MAPA.pinch=null}else if(!MAPA.ptr.size){MAPA.drag=null;MAPA.pinch=null}};
+  cv.addEventListener("pointerup",fin);cv.addEventListener("pointercancel",fin);
+  cv.addEventListener("wheel",e=>{e.preventDefault();const p=rel(e);mapaZoomEn(p[0],p[1],Math.exp(-e.deltaY*.0016))},{passive:false});
+  window.addEventListener("keydown",e=>{if(!MAPA.on)return;const k=e.key.toLowerCase(),st=90/MAPA.z;
+    if(k==="+"||k==="="){mapaZoomEn(vw/2,vh/2,1.4)}else if(k==="-"){mapaZoomEn(vw/2,vh/2,1/1.4)}
+    else if(k==="arrowleft"||k==="a")MAPA.cx-=st;else if(k==="arrowright"||k==="d")MAPA.cx+=st;else if(k==="arrowup"||k==="w")MAPA.cy-=st;else if(k==="arrowdown"||k==="s")MAPA.cy+=st;else return;
+    mapaLimita();e.preventDefault();e.stopImmediatePropagation()},true);
+  const mn=$("mini");mn.removeAttribute("aria-hidden");mn.setAttribute("role","button");mn.setAttribute("aria-label","Abrir el mapa (M)");mn.tabIndex=0;mn.title="Mapa (M)";
+  mn.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();mapaAbrir()}})}
+// mientras el mapa está abierto, se pinta solo el mapa
+{const d0=draw;draw=function(dt){if(MAPA.on){mapaDraw();return}d0(dt)}}
+queueMicrotask(()=>{const N=window.__nube;if(N)N.mapa={MAPA,mapaAbrir,mapaCerrar,mapaElegir,mapaZoomEn,get sel(){return MAPA.sel}}});
 
 /* ---------- Acciones ---------- */
 function toggleRain(){if(P.rain)stopRain();else if(fm().noRain)floats.push({x:P.x,y:P.y-alt(),t:2,txt:"demasiado alta para llover",bad:1});else if(P.w>1){P.rain=true;P.streak=0}}
@@ -5609,6 +6329,7 @@ function update(dt){
   for(const f of floats){f.t-=dt;f.y-=dt*(f.vap?40:22)}floats=floats.filter(f=>f.t>0);
   P.w=clamp(P.w,0,C);saveT+=dt;if(saveT>8&&started){saveT=0;persist()}
   historiaUpdate(dt,z,Rd,A,C);
+  stUpdate(dt,z,Rd,A,C); // Modo historia: jefe, barreras (te devuelven: va después de todo lo que mueve la nube) y niebla del mapa
   // cámara: se aleja un poco cuando la nube es grande
   zoom+=(zbase*lerp(1.35,.65,cfg.cam)*clamp(156/(Rd+80),.34,1)-zoom)*Math.min(1,dt*1.2);
   cam.x+=(P.x-cam.x)*Math.min(1,dt*3);cam.y+=(P.y-A*.45-cam.y)*Math.min(1,dt*3);
@@ -6332,6 +7053,7 @@ function draw(dt){
   if(crows.st==="eat"){ctx.fillStyle="#14181a";for(let i=0;i<7;i++){const hx=crows.x+Math.sin(i*2.4)*46+Math.sin(time*3+i)*3,hy=crows.y+Math.cos(i*1.7)*36+Math.abs(Math.sin(time*6+i))*-3;ctx.beginPath();ctx.ellipse(hx,hy,5,3.2,i,0,TAU);ctx.fill()}}
   // árboles
   natArboles(vis);
+  stSuelo(vis); // Modo historia: avisos de los jefes en el suelo, refugio
   historiaDraw();
   // objetivo
   if(dist(P.x,P.y,P.tx,P.ty)>24){ctx.strokeStyle="rgba(231,220,194,.55)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(P.tx,P.ty,9+2*Math.sin(time*4),0,TAU);ctx.stroke()}
@@ -6373,6 +7095,7 @@ function draw(dt){
   // nubes
   for(const c of clouds)if(vis(c.x,c.y,200)){const sc=Math.min(1,c.age/3),fo=c.fixed?1:clamp((c.life+4-c.age)/4,0,1);ctx.globalAlpha=.9*sc*fo;drawCloud(c.x,c.y,c.r*(.4+.6*sc),c.pf,0)}
   mecDraw();
+  stAire(vis); // Modo historia: jefe, nubecitas y ondas del trueno
   // nubes rivales: oscuras, con ojos; el número dice si son más grandes que tú
   for(const c of rivals)if(vis(c.x,c.y,360)){const cy=c.y-c.r*.75-50,big=c.m>P.m;ctx.globalAlpha=.94;drawCloud(c.x,cy,c.r,c.pf,.97);
     ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.25+.2*Math.sin(time*5+c.ph);glow(GR,c.x,cy,c.r*1.15);
@@ -6387,6 +7110,7 @@ function draw(dt){
   if(FEEL.glow>0){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=FEEL.glow*(cfg.calm?.3:.75);glow(GW,P.x,P.y-A,Rd*1.25);ctx.globalCompositeOperation="source-over"}
   drawStormGlow();
   ctx.globalAlpha=1;
+  stMuro(); // Modo historia: barreras (velo y muro), antes del velo de la noche
   if(plane&&vis(plane.x,plane.y,200)){ctx.save();ctx.translate(plane.x+50,plane.y+110);ctx.rotate(plane.a);ctx.fillStyle="rgba(6,12,16,.25)";planeShape();ctx.restore();
     ctx.save();ctx.translate(plane.x,plane.y);ctx.rotate(plane.a);ctx.fillStyle="#d8d2c2";planeShape();ctx.fillStyle="#b5583f";ctx.fillRect(-26,-3,8,6);ctx.restore()}
   // noche: velo azul y luces
@@ -6418,6 +7142,8 @@ function draw(dt){
   regBaseCielo(vis);
   regMarCielo(vis);
   vjCielo(vis); // Mapa conectado: columnas de los sucesos grandes, encuentros de viaje y flecha del suceso más cercano
+  stCielo(); // Modo historia: rótulo de la barrera cercana y flecha del jefe
+
   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   funDraw();
   // viento visible
@@ -6446,9 +7172,9 @@ function planeShape(){poly([[34,0],[22,-5],[4,-5],[-8,-34],[-16,-34],[-8,-5],[-2
 // escala de antes. Se cambia tocando el minimapa o con la tecla M (se recuerda en cfg.miniCerca).
 const mini=$("mini"),mc=mini.getContext("2d"),miniBg=document.createElement("canvas");miniBg.width=Math.round(W*MK);miniBg.height=Math.round(H*MK);
 (function(){const g=miniBg.getContext("2d");g.scale(MK,MK);paint(g,ALL,true)})();
-function miniToggle(){cfg.miniCerca=!cfg.miniCerca;saveCfg()}
-mini.addEventListener("click",miniToggle);window.addEventListener("keydown",e=>{if(started&&e.key.toLowerCase()==="m"&&!e.repeat)miniToggle()});
-function drawMini(){const near=!!cfg.miniCerca,k=near?MK:248/W,ox=near?clamp(P.x*MK-124,0,miniBg.width-248):0,oy=near?clamp(P.y*MK-91,0,miniBg.height-182):0;
+// el minimapa enseña siempre la vista cercana; tocarlo (o la tecla M) abre el mapa grande (sección "Mapa grande")
+mini.addEventListener("click",()=>mapaAbrir());window.addEventListener("keydown",e=>{if(started&&e.key.toLowerCase()==="m"&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)mapaTecla()});
+function drawMini(){const near=true,k=near?MK:248/W,ox=near?clamp(P.x*MK-124,0,miniBg.width-248):0,oy=near?clamp(P.y*MK-91,0,miniBg.height-182):0;
   if(near)mc.drawImage(miniBg,ox,oy,248,182,0,0,248,182);else mc.drawImage(miniBg,0,0,miniBg.width,miniBg.height,0,0,248,182);
   const mx=x=>x*k-ox,my=y=>y*k-oy,ds=near?1:.7;mc.fillStyle="rgba(236,230,216,.7)";
   for(const c of clouds)mc.fillRect(mx(c.x)-1.5*ds,my(c.y)-1.5*ds,3*ds,3*ds);
@@ -6459,6 +7185,7 @@ function drawMini(){const near=!!cfg.miniCerca,k=near?MK:248/W,ox=near?clamp(P.x
   if(dark>0){mc.fillStyle="rgba(7,12,34,"+dark*.45+")";mc.fillRect(0,0,248,182)}
   mc.strokeStyle="rgba(231,220,194,.5)";mc.lineWidth=1.5;mc.strokeRect(mx(X0),my(Y0),VW*k,VH*k);
   vjMini(mx,my,k);
+  stMini(mx,my,k); // Modo historia: zonas cerradas, jefe y destino
   mc.fillStyle="#e2a94b";mc.beginPath();mc.arc(mx(P.x),my(P.y),5*(near?1:.8),0,TAU);mc.fill();mc.strokeStyle="#0d181c";mc.lineWidth=2;mc.stroke()}
 
 /* ---------- Jugabilidad ---------- */
@@ -6467,7 +7194,7 @@ function drawMini(){const near=!!cfg.miniCerca,k=near?MK:248/W,ox=near?clamp(P.x
 if(cfg.tips===undefined)cfg.tips=true;
 function stJ(){if(!save.jug){save.jug={tips:{},ok:0,ev:0,dodge:0,playT:0};
     // quien ya ha jugado bastante no necesita los consejos básicos
-    if(Object.keys(save.ach).length>=12)for(const k of ["mover","vapor","comer","sed","llover","campo","mejora","misiones"])save.jug.tips[k]=1}
+    if(Object.keys(save.ach).length>=12)for(const k of ["mover","comer","sed","beber","llover","objetivos"])save.jug.tips[k]=1}
   return save.jug}
 ACH.push(["sinevap","Ni una gota perdida","Vive un día entero, de amanecer a amanecer, sin evaporarte."],
  ["alborde","Por los pelos","Llega al agua casi seca y vuelve a llenarte."],
@@ -6488,26 +7215,16 @@ const nearBy=(arr,r,f)=>arr.some(o=>Math.abs(o.x-P.x)<r&&Math.abs(o.y-P.y)<r&&(!
 const bigNear=r=>rivals.some(c=>c.m>P.m&&dist(c.x,c.y,P.x,P.y)<r);
 let jz="prado",jC=100;
 // [id, cuándo aparece, texto, cuándo se da por seguido (o null), segundos máximos]
+// Modo historia: un mini tutorial de cinco consejos (moverse, beber, comer nubes, llover y abrir Objetivos) y un aviso de
+// sed por si te quedas sin agua. Lo demás (rivales, avioneta, vapor, poderes, formas…) se descubre jugando: lo enseñan las
+// misiones de cada capítulo.
 const TIPS=[
- ["seco",()=>!WATER[jz]&&P.w<=0&&P.m<=3,()=>"¡Sin agua! Si sigues así, <b>encoges</b> hasta evaporarte. Bebe ya: el agua está "+dirTo(nearWater().x,nearWater().y)+".",()=>P.w>3||WATER[jz],7],
- ["rival",()=>bigNear(900),()=>"Esa nube con <b>▲ en rojo</b> es más grande que tú: <b>huye</b> o te robará tamaño.",()=>!bigNear(1300),7],
- ["avioneta",()=>!!seedPlane&&!seedPlane.hit&&!seedPlane.flee,()=>"La avioneta gira despacio: <b>apártate de lado</b> en el último momento"+(up("rafaga")?" (la Ráfaga ayuda)":"")+(stormy()?" o dale con un rayo.":"."),()=>!seedPlane,8],
  ["mover",()=>J.t>2.5,()=>cfg.ctrl==="joy"?"Arrastra el <b>joystick</b> para flotar: cuanto más lejos, más deprisa.":COARSE?"<b>Toca el mapa</b> donde quieras ir. Mantén el dedo y te sigue.":"<b>Haz clic</b> donde quieras ir, o mantén pulsado. También valen <b>WASD</b> y las flechas.",()=>J.moved>1.2,9],
  ["sed",()=>!WATER[jz]&&P.w<jC*.25,()=>"Te queda poca agua y el sol te seca. Ve a <b>beber</b>: el agua más cercana está "+dirTo(nearWater().x,nearWater().y)+".",()=>WATER[jz],9],
  ["beber",()=>WATER[jz]&&P.w<jC*.9&&!P.rain,()=>"Así se bebe: quédate encima del agua hasta llenar la barra azul.",()=>P.w>=jC*.85,7],
- ["vapor",()=>nearBy(motes,260),()=>"Esos <b>brillos blancos</b> son vapor: pasa por encima. Dan agua y experiencia.",()=>save.motes>=J.m0+3,7],
  ["comer",()=>nearBy(clouds,520,c=>c.age>1.5&&!c.fixed),()=>"Las nubes blancas se comen: <b>pásales por encima</b> para fundirte y crecer.",()=>ct("eat")>=J.e0+1,8],
  ["llover",()=>hasA("sorbo")&&!hasA("gotas")&&P.w>jC*.5&&!WATER[jz],()=>"Ya vas cargada. "+(touchy()?"Pulsa el botón <b>Llover</b>":"Pulsa <b>espacio</b> o el botón Llover")+" y mira qué pasa abajo.",()=>P.rain,8],
- ["campo",()=>!P.rain&&P.w>jC*.25&&fields.some(f=>f.st===1&&inRect(P.x,P.y,{x:f.x-60,y:f.y-60,w:f.w+120,h:f.h+120})),()=>"Ese campo está <b>sembrado</b>: llueve encima hasta que madure.",()=>P.rain,8],
- ["mejora",()=>pendLv>0,()=>"¡Has subido de nivel! Abre <b>Mejoras</b>, arriba a la derecha, y elige una.",()=>!pendLv,9],
- ["misiones",()=>J.t>45,()=>"Arriba a la izquierda tienes tus <b>misiones</b>: te dicen qué probar ahora.",null,7],
- ["presa",()=>rivals.some(c=>c.m<P.m&&dist(c.x,c.y,P.x,P.y)<800),()=>"Esa nube con <b>▼ en verde</b> es más pequeña: pásale por encima y te la comes.",()=>ct("rivE")>J.r0,7],
- ["rayoMejora",()=>curCap()===3&&!up("rayo")&&pendLv>0,()=>"Tu misión pide el <b>rayo</b>: búscalo al abrir Mejoras.",()=>up("rayo")>0,8],
- ["rayo",()=>up("rayo")&&stormy()&&!ct("ray"),()=>"Vas cargada de tormenta: lanza un rayo con "+(touchy()?"el botón <b>Rayo</b>.":"la tecla <b>E</b>."),()=>ct("ray")>0,8],
- ["fuego",()=>curCap()===3&&!save.mis.c4&&up("rayo")&&!trees.some(t=>t.st===1)&&J.t>30,()=>"Para apagar fuegos primero tiene que haberlos: un <b>rayo en el bosque</b> y luego lluvia.",null,8],
- ["forma",()=>nForms()>1&&save.form==="cumulo",()=>"Tienes una forma nueva. Cámbiala con el botón <b>Forma</b>, a la izquierda.",()=>save.form!=="cumulo",8],
- ["noche",()=>dark>.7,()=>"De noche el sol no te evapora: buen momento para viajar lejos.",null,6],
- ["pausa",()=>!COARSE&&J.t>150,()=>"Pulsa <b>Esc</b> o <b>P</b> para pausar y ver todos los controles.",null,6]
+ ["objetivos",()=>J.t>30&&!stObjVisto,()=>"Toca <b>Objetivos</b>, arriba a la izquierda"+(touchy()?"":" (o pulsa <b>O</b>)")+": ahí están tus misiones y el jefe del capítulo.",()=>stObjVisto,9]
 ];
 const J={t:0,moved:0,m0:0,e0:0,r0:0,tip:null,tipT:0,gap:2.6,okT:0,chk:0,plane:null,dry:false,day:save.day,dayT:0,dayBad:false};
 const TIP=$("jugTip");
@@ -6561,7 +7278,7 @@ const PP=$("pausePanel");let jBack=false;
 const topOverlay=()=>{const l=[...document.querySelectorAll("#game .overlay")].filter(o=>!o.hidden&&o.id!=="intro");return l[l.length-1]||null};
 function jugPause(on){
   if(on){if(!started)return;paused=true;if(J.tip)tipHide();
-    $("pauseStat").innerHTML="Nivel <b>"+save.lvl+"</b> · Tamaño <b>"+P.m+"</b> · "+(curCap()<=5?"Capítulo <b>"+curCap()+"</b>":"Vida completa")+" · Día <b>"+(save.day+1)+"</b>";
+    $("pauseStat").innerHTML="Nivel <b>"+save.lvl+"</b> · Tamaño <b>"+P.m+"</b> · "+(curCap()<=NCAP?"Capítulo <b>"+curCap()+"</b>":"Historia completa")+" · Día <b>"+(save.day+1)+"</b>";
     $("pAchN").textContent=$("achCount").textContent;PP.hidden=false;setTimeout(()=>$("pResume").focus(),0)}
   else{PP.hidden=true;$("pHelpBox").hidden=true;$("pHelp").setAttribute("aria-expanded","false");paused=!!topOverlay()&&topOverlay().id!=="pausePanel"}}
 function fromPause(id,open){jBack=true;PP.hidden=true;open();paused=true;const o=$(id),b=o&&o.querySelector("header button");if(b)setTimeout(()=>b.focus(),0)}
@@ -7057,20 +7774,21 @@ if(cfg.edgeAll===undefined)cfg.edgeAll=false;
   ob.innerHTML='<span>Objetivos</span><b id="objBadge" hidden></b>';$("stat").after(ob);
   const ov=document.createElement("div");ov.className="overlay";ov.id="objPanel";ov.hidden=true;
   ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="objH"><header><h2 id="objH">Objetivos</h2><button id="btnObjClose" type="button">Volver al cielo</button></header>'+
-    '<div id="objBody"><section id="objMis"><h3>Misiones</h3></section><section id="objPet"><h3>Peticiones de los vecinos</h3><p id="objNoPet">Ahora mismo nadie te pide nada.</p></section>'+
-    '<div id="objBtns"><button class="pbtn" id="objAll" type="button">Todas las misiones</button><button class="pbtn" id="objForm" type="button">Forma de nube: <b id="objFormTxt"></b></button></div></div></div>';
+    '<div id="objBody"><section id="objMis"><h3>Misiones</h3></section><section id="objCapI"><h3>Este capítulo</h3><div id="objCapB"></div></section><section id="objPet"><h3>Peticiones de los vecinos</h3><p id="objNoPet">Ahora mismo nadie te pide nada.</p></section>'+
+    '<div id="objBtns"><button class="pbtn" id="objMapa" type="button">Mapa (M)</button><button class="pbtn" id="objAll" type="button">Todas las misiones</button><button class="pbtn" id="objForm" type="button">Forma de nube: <b id="objFormTxt"></b></button></div></div></div>';
   $("game").appendChild(ov);
   const mis=$("mis"),pet=$("petBox");$("objMis").appendChild(mis);$("objPet").appendChild(pet);
   mis.querySelector("#misHead").removeAttribute("aria-label");
   let seenMis=Object.keys(save.mis||{}).length,seenPet=0;
   const reOverlay=()=>{const l=[...document.querySelectorAll("#game .overlay")].filter(o=>!o.hidden&&o.id!=="intro");return l.length>0};
   const objOpen=()=>{if(!started)return;$("objFormTxt").textContent=(FORMS.find(f=>f[0]===save.form)||FORMS[0])[1];
-    misSig="";refreshMis();ov.hidden=false;paused=true;ob.classList.remove("new");seenMis=Object.keys(save.mis).length;seenPet=petQ.length;setTimeout(()=>$("btnObjClose").focus(),0)};
+    misSig="";refreshMis();stObjDom();stObjVisto=true;ov.hidden=false;paused=true;ob.classList.remove("new");seenMis=Object.keys(save.mis).length;seenPet=petQ.length;setTimeout(()=>$("btnObjClose").focus(),0)};
   const objClose=()=>{ov.hidden=true;paused=reOverlay()};
   ob.onclick=objOpen;$("btnObjClose").onclick=objClose;
   $("misHead").addEventListener("click",()=>{ov.hidden=true});
   $("objAll").onclick=()=>{ov.hidden=true;buildMisAll();$("misPanel").hidden=false;paused=true};
   $("objForm").onclick=()=>{ov.hidden=true;refreshForms();$("formPanel").hidden=false;paused=true};
+  $("objMapa").onclick=()=>mapaAbrir(); // Modo historia: el mapa grande también se abre desde aquí
   $("btnFormClose").addEventListener("click",()=>{paused=reOverlay()});
   window.addEventListener("keydown",e=>{if(!started||e.repeat||!e.key)return;const k=e.key.toLowerCase();if(k==="o"&&!reOverlay()){e.preventDefault();objOpen()}});
   setInterval(()=>{const n=petQ.length,b=$("objBadge");b.hidden=!n;b.textContent=n;$("objNoPet").hidden=n>0;
