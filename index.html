@@ -5803,7 +5803,7 @@ function gloMuro(b,po){const vx=b.x-b.okx,vy=b.y-b.oky,l=Math.hypot(vx,vy);let b
   if(l>.01)for(const a of [.5,-.5,1,-1,1.4,-1.4]){const c=Math.cos(a),s=Math.sin(a),x=b.okx+(vx*c-vy*s)*.8,y=b.oky+(vx*s+vy*c)*.8;if(!stCh1(x,y)&&dist(x,y,po.x,po.y)>=380)continue;const d=dist(x,y,po.x,po.y);if(d<bd){bd=d;best=[x,y]}}
   if(best){b.x=best[0];b.y=best[1]}else{b.x=b.okx;b.y=b.oky}b.okx=b.x;b.oky=b.y}
 function gloAspira(b,o,C){b.mouth=1;noiseShot(1.2,"bandpass",300,1400,.35,AU.sfx,.8);
-  if(jfDentro(o,P.x,P.y)){const d=dist(P.x,P.y,b.x,b.y)||1;MEC.pvx+=(b.x-P.x)/d*480;MEC.pvy+=(b.y-P.y)/d*480;P.w=Math.max(0,P.w-C*.12);gloSuelta(b);mecFloat("¡te aspira!",1);feedback("medium",P.x,P.y)}
+  if(jfDentro(o,P.x,P.y)){const d=dist(P.x,P.y,b.x,b.y)||1;MEC.pvx+=(b.x-P.x)/d*480;MEC.pvy+=(b.y-P.y)/d*480;P.w=Math.max(0,P.w-C*.08);gloSuelta(b);mecFloat("¡te aspira!",1);feedback("medium",P.x,P.y)}
   for(const n of b.nub)if(n.st==="libre"&&jfDentro(o,n.x,n.y)){n.x+=(b.x-n.x)*.45;n.y+=(b.y-n.y)*.45}}
 const gloSiguen=b=>b.nub.filter(n=>n.st==="sigue");
 function gloSuelta(b){for(const n of b.nub)if(n.st==="sigue"){n.st="libre";n.t=.6;const a=Math.random()*TAU;n.tx=n.x+Math.cos(a)*160;n.ty=n.y+Math.sin(a)*120}}
@@ -5843,8 +5843,8 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
     if(nSig&&dist(P.x,P.y,R.x,R.y)<R.r+Rd*.4){let k=0;for(const n of b.nub)if(n.st==="sigue"){n.st="salvada";k++}
       b.sal+=k;b.hp-=k*(ph===1?10:11);gain(8*k,R.x,R.y);sOk();feedback("small",R.x,R.y);floats.push({x:R.x,y:R.y-120,t:2.2,txt:k>1?"¡"+k+" nubecitas a salvo!":"¡a salvo!"})}
     if(ph<3){
-      // se come lo que pilla (también las que te siguen)
-      for(const n of b.nub)if((n.st==="libre"||n.st==="sigue")&&dist(n.x,n.y,b.x,b.y)<b.r*.55+26){const era=n.st==="sigue";n.st="comida";n.e=0;b.com++;b.hp=Math.min(ph===2?66:100,b.hp+5);b.rT=Math.min(240,b.rT+6);b.mouth=1;
+      // se come lo que pilla (también las que te siguen); embistiendo lleva la boca cerrada
+      if(!b.dash)for(const n of b.nub)if((n.st==="libre"||n.st==="sigue")&&dist(n.x,n.y,b.x,b.y)<b.r*.55+26){const era=n.st==="sigue";n.st="comida";n.e=0;b.com++;b.hp=Math.min(ph===2?66:100,b.hp+(ph===2?3:5));b.rT=Math.min(240,b.rT+6);b.mouth=1;
         b.dig=3;floats.push({x:n.x,y:n.y-100,t:1.8,txt:era?"¡te la ha quitado!":"¡ñam!",bad:1});tone("sine",160,70,.35,.12,AU.sfx);if(b.com>=GLO.max)b.pierde="se ha puesto las botas"}
       // quedan pocas: el viento trae más
       if(!b.nub.some(n=>n.st==="libre"||n.st==="sigue"))gloOla(b,4,"El viento trae más nubecitas");
@@ -5861,7 +5861,7 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
       b.atk-=dt;if(b.atk<=0&&!b.dash&&!b.av.length){b.k++;
         if(ph===2&&b.k%2===0){const a=Math.atan2(P.y-b.y,P.x-b.x),l=Math.min(900,dP+250);
           jfAviso(b,{k:"franja",x:b.x,y:b.y,a,l,w:b.r*1.3,t:1.4,golpe:o=>{b.dash={vx:Math.cos(o.a)*700,vy:Math.sin(o.a)*700,t:o.l/700};b.mouth=1;whoosh();
-            if(jfDentro(o,P.x,P.y)){P.w=Math.max(0,P.w-C*.15);gloSuelta(b);MEC.pvx+=Math.cos(o.a)*420;MEC.pvy+=Math.sin(o.a)*420;mecFloat("¡embestida!",1);feedback("medium",P.x,P.y)}}});b.atk=5.5}
+            if(jfDentro(o,P.x,P.y)){P.w=Math.max(0,P.w-C*.1);gloSuelta(b);MEC.pvx+=Math.cos(o.a)*420;MEC.pvy+=Math.sin(o.a)*420;mecFloat("¡embestida!",1);feedback("medium",P.x,P.y)}}});b.atk=5.5}
         else{const r=b.r*2.25;jfAviso(b,{k:"circulo",x:b.x,y:b.y,r,t:1.6,sigue:1,golpe:o=>gloAspira(b,o,C)});b.atk=ph===1?9:6.5}}}
     else{ // fase 3: hambriento, se deja empujar por la lluvia hasta el portillo
       const dl=dist(b.x,b.y,LAKE.x,LAKE.y)||1;b.x+=(LAKE.x-b.x)/dl*30*dt;b.y+=(LAKE.y-b.y)/dl*30*dt;
@@ -6014,7 +6014,7 @@ const MLUG=[["lago","El lago",LAKE.x,LAKE.y,"Agua para beber. Aquí naciste."],[
   ["oasis","El oasis",REG.oasis.x,REG.oasis.y,"Agua en mitad del desierto."],["salar","El salar",REG.salar.x,REG.salar.y,"Un lago que se secó."],
   [()=>!!stB(),"La base secreta",REG.base.x+REG.base.w/2,REG.base.y+REG.base.h/2,"Aquí pasan cosas raras."],
   ["archipielago","La Isla Grande",REG.islas[0].x,REG.islas[0].y,"Pueblo, aljibe y faro."],["volcan","El volcán",REG.islas[1].x,REG.islas[1].y,"Humea, y a veces despierta."]];
-const MREG=[["Valle",5200,3900,"valle"],["Alta montaña",15500,2000,"nieve"],["Zona industrial",13400,6600,"industria"],["Valle del Deshielo",18300,4700,"deshielo"],
+const MREG=[["Valle",5900,4900,"valle"],["Alta montaña",15500,2000,"nieve"],["Zona industrial",13400,6600,"industria"],["Valle del Deshielo",18300,4700,"deshielo"],
   ["Desierto",16000,11200,"desierto"],["Mar abierto",4800,8400,"mar"],["Archipiélago",4500,11800,"archipielago"]];
 function mapaFondo(){if(MAPA.bg)return MAPA.bg;const c=document.createElement("canvas");c.width=Math.round(W*MAPA_S);c.height=Math.round(H*MAPA_S);const g=c.getContext("2d");
   g.fillStyle="#1b3d4b";g.fillRect(0,0,c.width,c.height);g.scale(MAPA_S,MAPA_S);paint(g,ALL,true);return MAPA.bg=c}
@@ -6061,14 +6061,14 @@ function mapaDraw(){const cv=$("mapCv");if(!cv)return;const w=vw,h=vh,W2=Math.ro
   // regiones
   if(L.reg)for(const [n,x,y] of MREG){const [sx,sy]=toS(x,y);if(!inV(sx,sy,80))continue;const v=visto(x,y);txt(v?n:"?",sx,sy,v?"rgba(236,230,216,.8)":"rgba(236,230,216,.55)",v?15:18)}
   // zonas cerradas: candado y capítulo
-  for(const q of stCerradasRot()){const [sx,sy]=toS(q.x,q.y);if(!inV(sx,sy,60))continue;mapaIcono(g,"lock",sx,sy-14,7,C.amber);txt("Capítulo "+q.k,sx,sy+6,C.amber,12);
+  for(const q of stCerradasRot()){let [sx,sy]=toS(q.x,q.y);if(!inV(sx,sy,60))continue;sx=clamp(sx,44,w-44);sy=clamp(sy,90,h-30);mapaIcono(g,"lock",sx,sy-14,7,C.amber);txt("Capítulo "+q.k,sx,sy+6,C.amber,12);
     mk.push({x:sx,y:sy-6,wx:q.x,wy:q.y,t:(MURO[CAPI[q.k].muro]||MURO.niebla).n,s:"Zona cerrada: se abre en el capítulo "+q.k+", «"+CAPS[q.k]+"».",ir:0})}
   // lugares descubiertos
   if(L.lug)for(const [k,n,x,y,dsc] of MLUG){if(!(typeof k==="function"?k():save.seen[k]))continue;const [sx,sy]=toS(x,y);if(!inV(sx,sy,40))continue;mapaIcono(g,"lug",sx,sy,6,C.paper);
     if(z>.03)txt(n,sx,sy+15,C.paper,11);mk.push({x:sx,y:sy,wx:x,wy:y,t:n,s:dsc,ir:1})}
   // misiones del capítulo con sitio
   if(L.mis&&S.cap<=NCAP)for(const m of misDe(S.cap)){if(save.mis[m[1]])continue;const f=MIS_WHERE[m[1]],p=f&&f();if(!p||!stLibre(p[0],p[1]))continue;const [sx,sy]=toS(p[0],p[1]);
-    mapaIcono(g,"mis",sx,sy,7,C.amber);mk.push({x:sx,y:sy,wx:p[0],wy:p[1],t:"Misión",s:m[2],ir:1})}
+    mapaIcono(g,"mis",sx,sy,7,C.amber);mk.push({x:sx,y:sy,wx:p[0],wy:p[1],t:m[2],s:"Misión del capítulo "+S.cap+".",ir:1,mis:1})}
   // jefe: dónde está, o dónde aparecerá
   if(L.jef){const b=JF.b,D=jfDef();if(b&&!b.out){const [sx,sy]=toS(b.x,b.y);g.globalAlpha=.5+.5*pu;mapaIcono(g,"jef",sx,sy,8,C.rust);g.globalAlpha=1;txt(b.D.n,sx,sy-20,"#ff8a6a",12);mk.push({x:sx,y:sy,wx:b.x,wy:b.y,t:b.D.n,s:"Jefe del capítulo. "+b.D.h,ir:1})}
     else if(D&&D.arena){const [sx,sy]=toS(D.arena.x,D.arena.y);mapaIcono(g,"jef",sx,sy,7,C.dim);mk.push({x:sx,y:sy,wx:D.arena.x,wy:D.arena.y,t:D.n,s:jfListo(D)?"Llegará enseguida.":"Aparecerá por aquí cuando estés preparada (mira Objetivos).",ir:0})}}
@@ -7246,6 +7246,7 @@ function tipFrame(dt){
     if(J.okT>0){J.okT-=dt;if(J.okT<=0)tipHide();return}
     if(t[3]&&J.tipT>1.2&&t[3]()){TIP.classList.add("ok");J.okT=1.1;const s=stJ();s.ok++;if(s.ok>=5)unlock("aplicada");return}
     if(J.tipT>t[4])tipHide();return}
+  if(JF.b&&!JF.b.out)return; // en pleno combate con un jefe, sin consejos
   J.gap-=dt;if(J.gap>0)return;J.chk-=dt;if(J.chk>0)return;J.chk=.3;
   const seen=stJ().tips;for(const c of TIPS)if(!seen[c[0]]&&c[1]()){if(c[3]&&c[3]()){seen[c[0]]=1;continue}tipShow(c);break}}
 function jugUpdate(dt){
