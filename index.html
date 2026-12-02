@@ -1421,7 +1421,7 @@ function regJet(x0,y0,x1,y1){const L=dist(x0,y0,x1,y1),a=Math.atan2(y1-y0,x1-x0)
     const r=j.pts[i];bx0=Math.min(bx0,r[0]);by0=Math.min(by0,r[1]);bx1=Math.max(bx1,r[0]);by1=Math.max(by1,r[1]);
     if(i<FJN-1){const nn=j.pts[i+1];j.l2.push((nn[0]-r[0])**2+(nn[1]-r[1])**2||1)}}
   j.bb=[bx0-j.hw,by0-j.hw,bx1+j.hw,by1+j.hw];j.to=FUTO[zoneAt(x1,y1)]||"otra región";return j}
-function regRutas(dt){REGS.rt-=dt;if(REGS.rt>0||curCap()<4)return;REGS.rt=1.2; // modo historia: corrientes largas desde el capítulo 4, solo entre zonas abiertas
+function regRutas(dt){REGS.rt-=dt;if(REGS.rt>0||curCap()<4||REG.rutaLvl>50)return;REGS.rt=1.2; // modo historia: corrientes largas desde el capítulo 4, solo entre zonas abiertas
   for(let i=0;i<REG.rutas.length;i++){const r=REG.rutas[i],o=r[4]||{};if(o.p&&!vjAbierto()||!stRutaVista(r))continue;for(let e=0;e<2;e++){const id=i*2+e,sx=e?r[2]:r[0],sy=e?r[3]:r[1];
     if(dist(P.x,P.y,sx,sy)>(o.r||1100)||(REGS.cd[id]||0)>time||FUN.jets.some(j=>j.ruta!==undefined&&(j.ruta>>1)===i))continue; // ni dos a la vez en la misma ruta: la de vuelta te devolvía al llegar
     let j=null;for(let t=0;t<4&&!j;t++){j=regJet(sx,sy,e?r[0]:r[2],e?r[1]:r[3]);if(!j.pts.every(p=>stLibre(p[0],p[1])))j=null}if(!j)continue; // que no cruce una barrera
@@ -5673,7 +5673,7 @@ function stRotulo(){const L=STB.lab;if(!L||L.d>950||hCard)return;const C=funCol(
 UPS.trueno={n:"Trueno",d:"Acción nueva: una onda que aturde a las rivales y espanta a pájaros, cuervos, gente y avionetas. Cada nivel la agranda y acorta la espera.",max:3,act:1};
 const TRU={cd:0,ondas:[]};
 const truCost=()=>cap()*.12,truR=()=>rad()*2.3*(1+.2*(up("trueno")-1));
-function trueno(){if(!started||paused||!up("trueno")||TRU.cd>0)return;if(P.m<2)return mecFloat("necesitas tamaño 2",1);const c=truCost();if(P.w<c)return mecFloat("te falta agua",1);
+function trueno(){if(!started||!up("trueno")||TRU.cd>0)return;if(P.m<2)return mecFloat("necesitas tamaño 2",1);const c=truCost();if(P.w<c)return mecFloat("te falta agua",1);
   P.w-=c;TRU.cd=14-3*(up("trueno")-1);const R=truR(),x=P.x,y=P.y,A=alt();TRU.ondas.push({x,y,R,t:0});cnt("trueno");
   thunder(true);feedback("medium",x,y);FEEL.glow=Math.max(FEEL.glow,.5);
   let nr=0,cuervos=false;

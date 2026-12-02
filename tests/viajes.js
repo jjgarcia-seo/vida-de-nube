@@ -37,6 +37,7 @@ async function viaje(browser, sitio, modo, errors) {
   const r = await page.evaluate(([S0, modo]) => {
     const N = window.__nube, P = N.P, S = N.save, F = N.fun, dt = 1 / 30, R = N.REG.rutas;
     const plan = modo === "recta" ? [] : R.length > 8 ? S0.despues : S0.antes;
+    if (N.story) N.story.stSaltar(10); // modo historia: todo abierto
     S.lvl = 6; P.m = 6; P.x = P.tx = N.LAKE.x + 700; P.y = P.ty = N.LAKE.y; // ya con el mundo grande abierto
     if (modo === "recta") { const j0 = F.jets.length; F.jets.length = 0; N.REG.rutaLvl = 99; }
     const T = S0.t, d = (a, b, c, e) => Math.hypot(a - c, b - e);
