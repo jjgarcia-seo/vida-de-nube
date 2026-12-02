@@ -119,7 +119,7 @@ débil, la derrota sin muerte con reintento, la recompensa, la tarjeta y abrir e
    - Punto débil: `debil:{poder, pos(b)→[x,y,r] o null, golpe(b,dt,p)}`. Solo se ve (y `b.dv`=1) mientras ese poder le da:
      `lluvia`, `granizo`, `nevada`, `niebla` (escondida), `rafaga`, `tornado` (continuos, `dt` real) o `rayo`, `trueno`
      (un golpe, `dt`=1; llegan por `jfEvento`).
-   - Derrota sin muerte: pon `b.pierde="texto"` (también pasa sola si te quedas sin agua a su lado 4 s): pierdes 1 de tamaño
+   - Derrota sin muerte: pon `b.pierde="texto"` (también pasa sola si te quedas sin agua pegada a él 7 s): pierdes 1 de tamaño
      y agua, el jefe se va y vuelve a los `espera` s (`perder(b)` limpia lo suyo).
    - Victoria: `b.hp<=0` o `b.gana=1` → `exp` y `tam` de premio, `premio(b)` (logros…), `premioTxt`, y la tarjeta
      `carta:[título, texto]` de la vieja nube; al cerrarla se disuelve la barrera del capítulo siguiente.

@@ -5709,7 +5709,7 @@ function truHud(){const c=truCost(),ok=TRU.cd<=0&&P.m>=2&&P.w>=c;mecAct("btnTrue
      lluvia, granizo, nevada, niebla (estás escondida), rafaga, tornado (continuos: dt real) · rayo, trueno (un golpe: dt = 1).
    Ataques avisados: jfAviso(b,{k:"circulo"|"franja", x,y,r | x,y,a,l,w, t:segundos, golpe(o)}) pinta el aviso en el suelo y
      a los t segundos llama a golpe; jfDentro(o,x,y) dice si un punto está en la zona.
-   Derrota sin muerte: b.pierde="texto" (o quedarte sin agua a su lado 4 s) → pierdes 1 de tamaño y agua, el jefe se va y
+   Derrota sin muerte: b.pierde="texto" (o quedarte sin agua pegada a él 7 s) → pierdes 1 de tamaño y agua, el jefe se va y
      vuelve a los D.espera s (perder(b) para limpiar lo suyo). Victoria: b.hp<=0 o b.gana=1 → exp D.exp, tamaño D.tam,
      premio(b), carta [título, texto] de la vieja nube y se abre el capítulo siguiente.
    Ver CLAUDE.md, "Molde de jefes". */
@@ -5748,7 +5748,7 @@ function jfUpdate(dt,z,Rd,A,C){const D=jfDef();JF.cd=Math.max(0,JF.cd-dt);let b=
   const ar=D.arena;if(ar&&dist(P.x,P.y,ar.x,ar.y)>ar.r+1500){b.lejos+=dt;b.av.length=0;const d=dist(b.x,b.y,ar.x,ar.y)||1;if(d>60){b.x+=(ar.x-b.x)/d*90*dt;b.y+=(ar.y-b.y)/d*90*dt}return}
   b.lejos=0;D.update(b,dt,E);
   b.dv=0;if(D.debil){const p=D.debil.pos(b);if(p&&jfPoder(D.debil.poder,p,E)){b.dv=1;b.hitT=Math.max(b.hitT,.15);D.debil.golpe(b,D.debil.poder==="rayo"||D.debil.poder==="trueno"?1:dt,p)}}
-  if(dist(P.x,P.y,b.x,b.y)<b.r+550&&P.w<=C*.015){b.lowT+=dt;if(b.lowT>4)b.pierde=b.pierde||"te ha dejado seca"}else b.lowT=0;
+  if(dist(P.x,P.y,b.x,b.y)<b.r+350&&P.w<=C*.015){b.lowT+=dt;if(b.lowT>7)b.pierde=b.pierde||"te ha dejado seca"}else b.lowT=Math.max(0,b.lowT-dt);
   if(b.pierde)return jfPerder(b);
   if(b.hp<=0||b.gana)return jfGanar(b)}
 function jfPerder(b){const D=b.D,S=stS(),m0=P.m;P.m=Math.max(1,P.m-1);P.w=cap()*.35;S.int=(S.int||0)+1;b.out=.001;b.lose=1;b.av.length=0;
@@ -5772,7 +5772,7 @@ function jfSuelo(vis){const b=JF.b;if(!b)return;const col="rgba("+b.D.col+",",el
       ctx.strokeStyle="rgba(255,138,106,"+pu+")";ctx.lineWidth=4;ctx.strokeRect(-o.w*.3,-o.w/2,o.l+o.w*.3,o.w);ctx.restore()}
     else{ctx.fillStyle="rgba(181,88,63,"+(.1+.22*p)+")";el(o.x,o.y,o.r*p);ctx.strokeStyle="rgba(255,138,106,"+pu+")";ctx.lineWidth=4;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,TAU);ctx.stroke()}}}
 function jfAire(vis){const b=JF.b;if(!b)return;b.D.draw(b,vis);
-  if(b.dv&&b.D.debil){const p=b.D.debil.pos(b);if(p){const C=funCol(),cy=p[1]-b.r*.75-60;ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.5+.3*Math.sin(time*9);glow(GA,p[0],cy,p[2]*1.6);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+  if(b.dv&&!b.out&&b.D.debil){const p=b.D.debil.pos(b);if(p){const C=funCol(),cy=p[1]-b.r*.75-60;ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.5+.3*Math.sin(time*9);glow(GA,p[0],cy,p[2]*1.6);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
     ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.fillStyle=C.amber;ctx.fillText("¡punto débil!",p[0],cy-p[2]-24/zoom)}}}
 function jfFlechaBorde(){const b=JF.b;if(!b||b.out||hCard)return;const C=funCol(),zz=zoom,cy=b.y-b.r*.75-60,sx=(b.x-cam.x)*zz+vw/2,sy=(cy-cam.y)*zz+vh/2;
   if(sx>-20&&sx<vw+20&&sy>-20&&sy<vh+20)return;const q=hEdge(sx,sy),a=q[2];
