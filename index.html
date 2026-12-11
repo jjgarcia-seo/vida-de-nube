@@ -5595,6 +5595,7 @@ function capAt0(x,y){
     const n=regN(x,y);if(regWDn(x,y,n)>.5)return 7;if(regWSn(x,y,n)>.5||x<W0+600&&y<4300)return 5;return 6}
   if(inRect(x,y,ST_AER)||inRect(x,y,ST_FER))return 2;
   if(stCh1z(x,y))return 1;
+  if(x<3100&&((x-2200)/2000)**2+((y-1700)/1550)**2<1)return 3; // la linde del bosque, al norte de la granja
   if(seaD(x,y)>-60)return 4;            // mar del valle, playa e isla perdida
   if(x>=7000&&y>=3400)return 2;         // ciudad
   if(x<4300&&y>=2800&&y<5600)return 2;  // alrededor del aeródromo y de la feria
@@ -5605,7 +5606,9 @@ const ST_G=128,ST_NX=Math.ceil(W/ST_G),ST_NY=Math.ceil(H/ST_G),ST_CAP=new Int8Ar
 function capCell(i,j){if(i<0||j<0||i>=ST_NX||j>=ST_NY)return 99;const k=j*ST_NX+i;let v=ST_CAP[k];if(!v)v=ST_CAP[k]=capAt0(i*ST_G+ST_G/2,j*ST_G+ST_G/2);return v}
 const capAt=(x,y)=>capCell((x/ST_G)|0,(y/ST_G)|0);
 const stAbierto=()=>Math.min(stS().cap,NCAP);
-function stLibre(x,y){return capAt0(x,y)<=stAbierto()}
+// abierto de verdad: según el borde fino (capAt0) y según la rejilla con la que se pinta el velo (capAt); así lo que se ve
+// tapado por la barrera nunca es zona abierta, ni para la nube ni para lo que nace o se anuncia
+function stLibre(x,y){const c=stAbierto();return capAt0(x,y)<=c&&capAt(x,y)<=c}
 // corrientes largas: la ruta i sale solo si sus dos extremos y el camino recto están abiertos (para el minimapa y el mapa)
 function stRutaVista(r){const c=stAbierto();if(r._ok&&r._ok[0]===c)return r._ok[1];let ok=true;
   for(let i=0;i<=12&&ok;i++){const t=i/12;if(!stLibre(lerp(r[0],r[2],t),lerp(r[1],r[3],t)))ok=false}r._ok=[c,ok];return ok}
@@ -6066,18 +6069,24 @@ function stVisMarca(x,y,force){const R=1150;let nuevo=force;
 const stLibreR=(x,y)=>capAt(x,y)<=stAbierto();
 function stSitioLibre(){for(let k=0;k<16;k++){const x=clamp(P.x+rnd(-W0/2,W0/2),80,W-80),y=clamp(P.y+rnd(-H0/2,H0/2),80,H-80);
     if(stLibreR(x,y)&&!inView(x,y,250)&&!WATER[zoneAt(x,y)])return[x,y]}return null}
-// cuántas nubes sueltas caben: las de siempre (42) por la parte abierta de la caja del valle alrededor de la nube
+// cuántas nubes sueltas caben: las de siempre (42) por la parte abierta de la caja del valle alrededor de la nube, y algo
+// menos (×0,75): antes muchas quedaban tras las barreras y no se podían comer, y con todas a mano se crecía demasiado deprisa
 function stNubesMeta(){ST.metT=(ST.metT||0)-1;if(ST.metT>0&&ST.met)return ST.met;ST.metT=25;let n=0;
-  for(let j=0;j<15;j++)for(let i=0;i<20;i++)if(stLibreR(P.x+(i/19-.5)*W0,P.y+(j/14-.5)*H0))n++;return ST.met=Math.max(10,Math.round(42*n/300))}
-function stLimpia(dt){ST.limT=(ST.limT||0)-dt;if(ST.limT>0)return;ST.limT=.2;if(stAbierto()>=NCAP)return;
+  for(let j=0;j<15;j++)for(let i=0;i<20;i++)if(stLibreR(P.x+(i/19-.5)*W0,P.y+(j/14-.5)*H0))n++;return ST.met=Math.max(6,Math.round(42*.75*n/300))}
+function stLimpia(dt){if(stAbierto()>=NCAP)return;
+  // en cada paso: nubes, vapor y rivales (son pocos y la rejilla está en caché)
   let vivas=0;for(const c of clouds)if(!c.fixed&&!c.stFin&&c.stC)vivas++;const meta=stNubesMeta();
   for(let i=clouds.length-1;i>=0;i--){const c=clouds[i];if(c.fixed||c.stFin)continue;const ok=stLibreR(c.x,c.y);
-    // recién nacida (o del principio): tras una barrera se muda a lo abierto si caben más; si no, ni llega a verse
-    if(!c.stC){c.stC=1;if((!ok||vivas>=meta)&&!c.fv&&!c.pre&&c.life>100&&!inView(c.x,c.y,200)){const q=!ok&&vivas<meta&&stSitioLibre();if(q){c.x=q[0];c.y=q[1];vivas++;continue}if(!ok||vivas>=meta){clouds.splice(i,1);continue}}vivas++}
+    // recién nacida (aún no se ve: crece desde cero) o del principio: tras una barrera se muda a lo abierto si caben más
+    // (las que ya hay en la parte abierta: las 42 de siempre por la fracción abierta del valle); si no caben, ni llega a verse
+    if(!c.stC){c.stC=1;if(!c.fv&&!c.pre&&c.life>100&&(c.age<.6||!inView(c.x,c.y,200))){if(vivas>=meta){clouds.splice(i,1);continue}
+        if(!ok){const q=stSitioLibre();if(!q){clouds.splice(i,1);continue}c.x=q[0];c.y=q[1];c.age=0}vivas++;continue}vivas++}
     if(ok)continue;c.stFin=1;c.life=Math.min(c.life,c.age-.5); // se deshace en unos segundos (el dibujo ya la desvanece)
-    if(inView(c.x,c.y,100))for(let i=0;i<5;i++){const a=Math.random()*TAU;puff(c.x+Math.cos(a)*c.r*.5,c.y+Math.sin(a)*c.r*.3,Math.cos(a)*60,Math.sin(a)*30-20,c.r*.25,.9)}}
+    if(inView(c.x,c.y,100))for(let k=0;k<5;k++){const a=Math.random()*TAU;puff(c.x+Math.cos(a)*c.r*.5,c.y+Math.sin(a)*c.r*.3,Math.cos(a)*60,Math.sin(a)*30-20,c.r*.25,.9)}}
   for(let i=motes.length-1;i>=0;i--){const m=motes[i];if(!stLibreR(m.x,m.y))motes.splice(i,1)}
-  for(const c of rivals){if(stLibreR(c.x,c.y)){c.stx=c.x;c.sty=c.y;continue}if(c.stx!==undefined){c.x=c.stx;c.y=c.sty}c.h+=Math.PI}
+  for(let i=rivals.length-1;i>=0;i--){const c=rivals[i];if(stLibreR(c.x,c.y)){c.stx=c.x;c.sty=c.y;continue}if(c.stx===undefined){rivals.splice(i,1);continue}c.x=c.stx;c.y=c.sty;c.h+=Math.PI}
+  // cada 0,2 s: bandadas; cada segundo: fuego
+  ST.limT=(ST.limT||0)-dt;if(ST.limT>0)return;ST.limT=.2;
   for(const f of flocks)if(!stLibreR(f.x,f.y)){const a=Math.atan2(P.y-f.y,P.x-f.x);let d=a-f.h;d=Math.atan2(Math.sin(d),Math.cos(d));f.h+=clamp(d,-.25,.25)}
   ST.arbT=(ST.arbT||0)-1;if(ST.arbT<=0){ST.arbT=5;for(const t of trees)if(t.st===1&&!stLibreR(t.x,t.y)){t.st=0;t.fire=0;t.wet=4}}}
 /* actualización: una llamada al final de update() */
@@ -6136,7 +6145,7 @@ function stObjDom(){const box=$("objCapB");if(!box)return;const S=stS(),c=S.cap;
 // para pruebas: saltar al capítulo c (como si hubieras vencido todo lo anterior)
 function stSaltar(c){const S=stS(),h=stH();c=clamp(c,1,NCAP+1);for(let k=1;k<c&&k<=NCAP;k++){for(const m of misDe(k))save.mis[m[1]]=1;h.seen["h"+k]=h.seen["v"+k]=1;if(CAPI[k].jefe)S.jef[CAPI[k].jefe]=1}
   S.cap=c;stPoderes(c,true);STB.abre=null;JF.b=null;jfUI();misSig="";persist()}
-queueMicrotask(()=>{const N=window.__nube;if(N)N.story={stS,CAPI,NCAP,JEFES,JF,GLO,TRU,STB,capAt0,capAt,stLibre,stSaltar,stCompleta,jfDef,jfListo,misHechas,trueno,gloPortillo,stCh1,stCh1z,stRumbo,stRecta,PRE,preP,preHecha,PRQ,RIN,rinN,
+queueMicrotask(()=>{const N=window.__nube;if(N)N.story={stS,CAPI,NCAP,JEFES,JF,GLO,TRU,STB,capAt0,capAt,stLibre,stSaltar,stCompleta,jfDef,jfListo,misHechas,trueno,gloPortillo,stCh1,stCh1z,stRumbo,stRecta,stLibreR,MUNDO,PRE,preP,preHecha,PRQ,RIN,rinN,
   get b(){return JF.b},hNext:()=>hNext(),stObjDom}});
 
 /* ---------- Mapa grande ---------- */
@@ -7357,7 +7366,7 @@ ACH.push(["sinevap","Ni una gota perdida","Vive un día entero, de amanecer a am
 const touchy=()=>COARSE||cfg.ctrl==="joy";
 const DIRS=["al este","al sureste","al sur","al suroeste","al oeste","al noroeste","al norte","al noreste"];
 function nearWater(){let bx=LAKE.x,by=LAKE.y,bd=dist(P.x,P.y,bx,by)-LAKE.r*.8;
-  const tryP=(x,y,r)=>{const d=dist(P.x,P.y,x,y)-(r||0);if(d<bd){bd=d;bx=x;by=y}};
+  const tryP=(x,y,r)=>{if(!stLibre(x,y))return;const d=dist(P.x,P.y,x,y)-(r||0);if(d<bd){bd=d;bx=x;by=y}}; // modo historia: solo agua a la que se puede llegar
   for(const p of PONDS)tryP(p.x,p.y,p.r);for(const R2 of [RIV_A,RIV_B])for(const q of R2)tryP(q[0],q[1]);{const q=nearSea(P.x,P.y,80);tryP(q[0],q[1])}regAgua(tryP);
   return{x:bx,y:by,d:bd}}
 function dirTo(x,y){const a=Math.atan2(y-P.y,x-P.x);return DIRS[((Math.round(a/(TAU/8))%8)+8)%8]}
