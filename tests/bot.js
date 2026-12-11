@@ -12,12 +12,15 @@
 // tamaño 3) y se enfrenta al Glotón: rescata nubecitas, esquiva los avisos del suelo y en la fase 3 se pone al otro lado
 // del portillo y llueve. Al final imprime cuándo llegó el jefe, cuántas veces perdió y cuándo se abrió el capítulo 2.
 // Solo va a sitios abiertos (las barreras devuelven a la nube).
+// Con BOT_CAP=3 empieza en el capítulo 3 (tamaño 4): estorninos, rescoldos y bocanadas, rival, ciervos al prado a truenos,
+// agua, y la Humareda (apaga los focos de arriba abajo del viento, la dispersa con el trueno si tapa un foco y la remata
+// con un trueno cuando se queda sin alimento). El novato a veces empieza por el foco equivocado.
 const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");
 const HTML = process.env.BOT_HTML || path.resolve(__dirname, "..", "index.html");
 const NEEDS = JSON.parse(fs.readFileSync(HTML, "utf8").match(/const NEED=(\[[^\]]*\])/)[1]);
-const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = process.argv[4] === "novato";
+const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = process.argv[4] === "novato", CAP0 = +(process.env.BOT_CAP || 1);
 
 (async () => {
   const browser = await chromium.launch();
@@ -36,7 +39,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   await page.waitForTimeout(300);
 
   // estado del bot dentro de la página
-  await page.evaluate(([nov, needs]) => {
+  await page.evaluate(([nov, needs, cap0]) => {
     const N = window.__nube;
     // que el bucle real no avance mientras el bot simula (si hay menú de pausa, lo usamos)
     if (N.pause) N.pause(true);
@@ -50,7 +53,9 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
       lvSeen: N.save.lvl, capSeen: N.curCap(), achSeen: Object.keys(N.save.ach).length, rainT: 0, dryT: 0, mode: "", modes: {},
       nov, see: nov ? 1000 : 1e9, wander: null, NEED: needs, boss: { n: 0, fases: [], pierde: [] }
     };
-  }, [NOVATO, NEEDS]);
+    // empezar en un capítulo más adelante (como si se hubiera jugado lo anterior)
+    if (cap0 > 1 && N.story) { N.story.stSaltar(cap0); N.P.m = Math.max(N.P.m, cap0 + 1); N.P.w = 100 * N.P.m; window.__bot.capSeen = N.curCap(); }
+  }, [NOVATO, NEEDS, CAP0]);
 
   const result = [];
   for (let minute = 0; minute < MIN; minute++) {
@@ -87,6 +92,16 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
       function pilotoJefe(b, C, Rd) {
         for (const o of b.av) { const den = o.k === "franja" ? (() => { const dx = P.x - o.x, dy = P.y - o.y, c = Math.cos(o.a), s = Math.sin(o.a), u = dx * c + dy * s, v = -dx * s + dy * c; return u > -o.w * .3 && u < o.l && Math.abs(v) < o.w / 2 + Rd * .6; })() : d(P.x, P.y, o.x, o.y) < o.r + Rd * .5;
           if (den) { setRain(false); if (o.k === "franja") { const nx = -Math.sin(o.a), ny = Math.cos(o.a), sd = ((P.x - o.x) * nx + (P.y - o.y) * ny) > 0 ? 1 : -1; P.tx = P.x + nx * sd * 500; P.ty = P.y + ny * sd * 500; } else { const l = d(P.x, P.y, o.x, o.y) || 1; P.tx = P.x + (P.x - o.x) / l * 600; P.ty = P.y + (P.y - o.y) / l * 600; } B.boss.esq = (B.boss.esq || 0) + 1; return "jefe"; } }
+        if (b.D.id === "humareda") {
+          const lit = b.fo.filter(f => f.on), H3 = N.h3, cerca = d(P.x, P.y, b.x, b.y);
+          if (!b.fed) { setRain(false); P.tx = b.x; P.ty = b.y; if (cerca < 380) ST.trueno(); return "jefe"; }
+          if (!lit.length) { setRain(false); return "jefe"; }
+          const pr = f => f.x * Math.cos(b.wa) + f.y * Math.sin(b.wa);
+          let f = (b.ph === 3 && lit.find(f => f.md)) || lit.reduce((m, f) => pr(f) < pr(m) ? f : m);
+          if (B.nov && !b.err) { if (!B.humMal || B.humMal.b !== b) B.humMal = { b, f: Math.random() < .5 ? lit.reduce((m, q) => d(q.x, q.y, P.x, P.y) < d(m.x, m.y, P.x, P.y) ? q : m) : null }; if (B.humMal.f && B.humMal.f.on) f = B.humMal.f; }
+          const tapa = b.disp <= 0 && d(f.x, f.y, b.x, b.y) < b.r * .5 + Rd * .8 + 60;
+          if (tapa) { setRain(false); if (ST.TRU.cd <= 0) { P.tx = b.x; P.ty = b.y; if (cerca < 380) ST.trueno(); } else { const l = cerca || 1; P.tx = b.x + (P.x - b.x) / l * (b.r + Rd + 120); P.ty = b.y + (P.y - b.y) / l * (b.r + Rd + 120); } return "jefe"; }
+          P.tx = f.x; P.ty = f.y; const sobre = b.disp <= 0 && cerca < Rd * .8 + b.r * .5 + 40; setRain(d(P.x, P.y, f.x, f.y) < Rd * .5 && !sobre); return "jefe"; }
         if (b.D.id !== "gloton") return null;
         const Rf = ST.GLO.ref;
         if (b.ph < 3) { setRain(false);
@@ -124,21 +139,27 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         if (jb && !jb.out) { const m = pilotoJefe(jb, C, R); if (m) return m; }
         // 4) misiones que piden ir a un sitio: llover en pueblo/ciudad/bosque/puerto, espantar cuervos, el aeródromo
         const mis = id => N.curCap() === +id.slice(1, id.length - 1) && !S.mis[id];
-        const K = N.crows;
-        if (mis("k3c") && (K.st === "in" || K.st === "eat") && P.w > C * .3) { P.tx = K.x; P.ty = K.y; if (d(K.x, K.y, P.x, P.y) < 400) ST.trueno(); setRain(d(K.x, K.y, P.x, P.y) < 250); return "mision"; }
-        if (mis("k3a") && P.m >= 2 && P.w > C * .3) ST.trueno();
-        if (mis("k3d")) for (const c of N.rivals) if (d(c.x, c.y, P.x, P.y) < R * 2) { ST.trueno(); break; }
+        // capítulo 3: estorninos del viñedo, rival aturdida, bocanadas y rescoldos (de arriba abajo del viento)
+        const H3 = N.h3, E3 = H3 && H3.H3E;
+        if (mis("k3f") && E3 && E3.st === "in" && P.w > C * .3) { P.tx = E3.x; P.ty = E3.y; if (d(E3.x, E3.y, P.x, P.y) < 400) ST.trueno(); return "mision"; }
+        if (mis("k3g")) for (const c of N.rivals) if (d(c.x, c.y, P.x, P.y) < R * 2) { ST.trueno(); break; }
+        if ((mis("k3h") || mis("k3i")) && P.w > C * .3) {
+          const ev = H3.ev, bo = H3.H3.boc.find(o => !o.gone && d(o.x, o.y, P.x, P.y) < 220);
+          if (bo && mis("k3h")) ST.trueno();
+          if (ev && !ev.fin) { const pr = f => f.x * Math.cos(ev.wa) + f.y * Math.sin(ev.wa), lit = ev.fo.filter(f => f.on);
+            if (lit.length) { const f = B.nov && !ev.err ? lit.reduce((m, q) => d(q.x, q.y, P.x, P.y) < d(m.x, m.y, P.x, P.y) ? q : m) : lit.reduce((m, q) => pr(q) < pr(m) ? q : m);
+              P.tx = f.x; P.ty = f.y; setRain(d(f.x, f.y, P.x, P.y) < R * .5); return "mision"; } }
+          if (!ev) { P.tx = 2200; P.ty = 1700; setRain(false); return "mision"; } }
+        // preparación de la Humareda: ciervos al prado a truenos y agua
+        if (N.curCap() === 3 && ST.misHechas(3) && !ST.stS().jef.humareda && !(ST.b && !ST.b.out)) {
+          if (!H3.stH3().cs && P.w > C * .25) { const c = H3.h3HerdC(), PR = H3.H3_PRADO, l = d(c[0], c[1], PR.x, PR.y) || 1, bx = c[0] + (c[0] - PR.x) / l * 170, by = c[1] + (c[1] - PR.y) / l * 170;
+            P.tx = bx; P.ty = by; setRain(false); if (d(P.x, P.y, bx, by) < 70) ST.trueno(); return "mision"; }
+          if (H3.stH3().cs && P.w < C * .85) { B.drinking = true; P.tx = 1500; P.ty = 2500; setRain(false); return "beber"; } }
         if (mis("k4a") && Math.random() < .2) N.dash();
-        // c2/c4: provocar un fuego con un rayo en el bosque y apagarlo con lluvia
-        if (mis("k3e") || mis("k2b")) {
-          const burning = N.trees.find(t => t.st === 1 && d(t.x, t.y, P.x, P.y) < 1500);
-          if (burning && P.w > C * .2 && mis("k3e")) { P.tx = burning.x; P.ty = burning.y; setRain(d(burning.x, burning.y, P.x, P.y) < 120); return "mision"; }
-          if (stormy() && P.w > C * .5) { const fx = mis("k3e") ? 2200 : P.x, fy = mis("k3e") ? 1700 : P.y; P.tx = fx; P.ty = fy; setRain(false); if (d(fx, fy, P.x, P.y) < 900) N.strike(); if (mis("k3e")) return "mision"; }
-        }
+        if (mis("k2b") && stormy() && P.w > C * .5) N.strike();
         const spots = [];
         if (mis("k1d")) spots.push([6300, 4300]);
         if (mis("k2a")) spots.push([8380, 5330]);
-        if (mis("k3b")) spots.push([2200, 1700]);
         if (mis("k4b")) spots.push([2300, 6000]);
         if (mis("k2c")) spots.push([3600, 3700]);
         if (spots.length && P.w > C * .4) { let best = spots[0], bd = 1e9; for (const q of spots) { const k = d(q[0], q[1], P.x, P.y); if (k < bd) { bd = k; best = q; } }
@@ -222,7 +243,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   console.log("\nNiveles (nivel @ m:ss): " + B.lv.map(([l, t]) => l + "@" + fmt(t)).join("  "));
   console.log("Capítulos completados: " + (B.cap.map(([c, t]) => "cap" + c + "@" + fmt(t)).join("  ") || "ninguno"));
-  { const bb = B.boss; console.log("El Glotón: " + (bb.llega === undefined ? "no llegó a aparecer" : "llega @" + fmt(bb.llega) + " · fases " + bb.fases.map(([f, t]) => f + "@" + fmt(t)).join(" ") +
+  { const bb = B.boss; console.log((CAP0 === 3 ? "La Humareda: " : "El Glotón: ") + (bb.llega === undefined ? "no llegó a aparecer" : "llega @" + fmt(bb.llega) + " · fases " + bb.fases.map(([f, t]) => f + "@" + fmt(t)).join(" ") +
       " · derrotas: " + (bb.pierde.length ? bb.pierde.map(x => fmt(+x.split(" ")[0]) + " " + x.split(" ").slice(1).join(" ")).join(", ") : "0") + " · " + (bb.gana !== undefined ? "VENCIDO @" + fmt(bb.gana) + " (combate de " + fmt(bb.gana - bb.llega) + ")" : "sin vencer") + " · avisos esquivados: " + (bb.esq || 0))); }
   const ach = result[result.length - 1].ach;
   console.log("Logros: " + ach + " en " + MIN + " min (" + (ach / MIN).toFixed(2) + "/min) · a los 5 min: " + (result[4] || {}).ach + " · a los 10 min: " + (result[9] || {}).ach);
