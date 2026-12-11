@@ -5940,7 +5940,7 @@ let GLO_G=null;const mkGloG=()=>GLO_G||(GLO_G=mkGlow("170,130,210"));
 //   Un rayo con una avioneta justo encima se va a ella: la asusta y vuelve a la pista (y se pierde su pasada).
 // Ganchos (envolturas, sin tocar el código compartido): stUpdate → escUpdate, stSuelo → escSuelo, stAire → escAire,
 // stCielo → escCielo (gritos de los vigías en el borde), airTarget → escRayoAvion. Estado en save.esc (stEsc): vigías ganados.
-CAPI[2].jefe="escuadrilla";CAPI[2].zona="la ciudad, el aeródromo y la feria";
+CAPI[2].jefe="escuadrilla"; // la zona (CAPI[2].zona) la lleva el capítulo 1
 HIST.h2=["Cosquillas de tormenta","El viento del este se ha calmado: ya puedes ir a la ciudad, y al oeste del lago, al aeródromo y a la feria. Cargada de agua y con tamaño 3 notarás un cosquilleo: es el rayo, y cae justo debajo de ti. Ojo: en el aeródromo vive la Escuadrilla Siembranubes, avionetas que deshacen nubes. En la ciudad hay vecinos que vigilan el cielo desde las azoteas: gánatelos."];
 HIST.v2=["La ciudad te conoce","En la ciudad ya saben quién eres y en el aeródromo miran al cielo con respeto. Al norte se levanta la niebla: empieza el bosque."];
 for(let i=MIS.length-1;i>=0;i--)if(MIS[i][0]===2)MIS.splice(i,1);
@@ -5971,7 +5971,7 @@ function escTrafo(){const T=ESC.trf;
   if(T.wet>=.99){T.off=90;T.wet=0;cnt("k2trf");karma(1);sOk();for(let i=0;i<22;i++){const a=Math.random()*TAU,v=rnd(80,260);sparks.push({x:ESC.TRF.x,y:ESC.TRF.y-10,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-40,t:rnd(.4,1)})}
     floats.push({x:ESC.TRF.x,y:ESC.TRF.y-70,t:3,txt:"¡zas! se apaga: lo mojado no aguanta el rayo"});return}
   T.av=3;tone("square",220,160,.25,.05,AU.sfx);floats.push({x:ESC.TRF.x,y:ESC.TRF.y-60,t:2.6,txt:"seco, aguanta el rayo: mójalo antes",bad:1})}
-function escTorre(){const b=escJefe();if(b){if(b.ph===2)floats.push({x:ESC.TWR.x,y:ESC.TWR.y-120,t:2.4,txt:"la torre ya está a oscuras: ahora la alimenta el generador",bad:1});return}
+function escTorre(){const b=escJefe();if(b){if(b.lock>0&&b.ph!==2)floats.push({x:ESC.TWR.x,y:ESC.TWR.y-120,t:2.2,txt:"se está reiniciando: espera a que vuelva la luz",bad:1});if(b.ph===2)floats.push({x:ESC.TWR.x,y:ESC.TWR.y-120,t:2.4,txt:"la torre ya está a oscuras: ahora la alimenta el generador",bad:1});return}
   if(stS().jef.escuadrilla)return void floats.push({x:ESC.TWR.x,y:ESC.TWR.y-100,t:1.8,txt:"la torre sigue a oscuras"});
   ESC.pista=1.2;floats.push({x:ESC.TWR.x,y:ESC.TWR.y-100,t:2.2,txt:"la torre parpadea… y vuelve la luz"})}
 function escGen(){const b=escJefe();if(!b)return void floats.push({x:ESC.GEN.x,y:ESC.GEN.y-60,t:1.8,txt:"el generador del hangar ni se inmuta"});
@@ -6024,6 +6024,7 @@ function escAnillo(x,y,r,col,k){ctx.strokeStyle="rgba("+col+","+(.45+.3*Math.sin
   ctx.beginPath();ctx.ellipse(x,y,r,r*.75,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
   if(k>0){ctx.strokeStyle="rgba("+col+",.95)";ctx.lineWidth=5/Math.max(.4,zoom);ctx.beginPath();ctx.ellipse(x,y,r,r*.75,0,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,k));ctx.stroke()}}
 function escTexto(t,x,y,col,sz){const C=funCol();ctx.font="700 "+Math.round((sz||13)/Math.max(.45,zoom))+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+  const tw=ctx.measureText(t).width/2+8/zoom;if(VW>tw*2)x=clamp(x,X0+tw,X0+VW-tw); // que no se corte en el borde (móvil)
   ctx.lineWidth=3.5/Math.max(.45,zoom);ctx.strokeStyle=C.ink;ctx.strokeText(t,x,y);ctx.fillStyle=col||C.paper;ctx.fillText(t,x,y);ctx.textBaseline="alphabetic"}
 function escSuelo(vis){const C=funCol(),c2=escCap2();
   // pararrayos del rascacielos más alto
@@ -6042,6 +6043,9 @@ function escSuelo(vis){const C=funCol(),c2=escCap2();
     ctx.fillStyle="rgba(0,0,0,.35)";for(let i=0;i<5;i++)ctx.fillRect(G.x-16+i*7,G.y-8,4,16);ctx.fillStyle="#2a2f31";ctx.fillRect(G.x+12,G.y-22,6,10);
     if(b&&b.ph===2){if(b.gwet>0){ctx.globalAlpha=b.gwet*.6;ctx.fillStyle=C.water;ctx.fillRect(G.x-21,G.y-14,42,28);ctx.globalAlpha=1}
       if(!cfg.calm&&Math.random()<.15)puff(G.x+15,G.y-26,rnd(-10,10),-40,8,1)}}
+  // la escuadrilla aparcada junto a la pista mientras no hay combate
+  if(!b&&curCap()>=2&&vis(ESC.RWY.x+70,ESC.RWY.y1-140,260)){const gris=!!stS().jef.escuadrilla;for(let i=0;i<4;i++){const x=ESC.RWY.x+70,y=ESC.RWY.y1-60-i*55;
+    ctx.save();ctx.translate(x+3,y+4);ctx.rotate(Math.PI);ctx.scale(.78,.78);ctx.globalAlpha=.25;ctx.fillStyle="#060c10";planeShape();ctx.restore();ctx.globalAlpha=1;escAvion(x,y,Math.PI,.78,gris,null)}}
   // vigías en sus azoteas y los niños en el patio
   if(c2){const S=stEsc();for(const V of ESC.VIG){if(!vis(V.x,V.y,200))continue;const ok=S.vig[V.id];
     if(!ok&&V.need!=="eat")escAnillo(V.x,V.y,V.need==="dry"?78:58,V.need==="rain"?C.waterR:C.amberR,(ESC.vp[V.id]||0)/V.t);
@@ -6050,7 +6054,7 @@ function escSuelo(vis){const C=funCol(),c2=escCap2();
     else if(V.id==="tomas"){escPersona(V.x,V.y,"#3f5f78","#c99a72",1);ctx.strokeStyle="#2a2f31";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(V.x+3,V.y-2);ctx.lineTo(V.x+16,V.y-8);ctx.stroke()}
     else for(let i=0;i<4;i++)escPersona(V.x-30+i*20,V.y+Math.sin(time*(ok?6:2)+i)*(ok?4:1),["#b5583f","#5fb0c0","#e2a94b","#7d8f5a"][i],"#d9b48c",i)}}
   // combate: la torre con su baliza (luz que gira por el suelo)
-  if(b){const W=ESC.TWR;if(vis(W.x,W.y,400)&&b.luz>0&&b.flick<=0){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.07*b.luz;ctx.fillStyle="rgb(255,210,120)";const a=time*2.2;
+  if(b){const W=ESC.TWR;if(vis(W.x,W.y,400)&&b.luz>0&&b.flick<=0&&b.lock<=0){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.07*b.luz;ctx.fillStyle="rgb(255,210,120)";const a=time*2.2;
     ctx.beginPath();ctx.moveTo(W.x,W.y);ctx.arc(W.x,W.y,240,a-.14,a+.14);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(W.x,W.y);ctx.arc(W.x,W.y,240,a+Math.PI-.14,a+Math.PI+.14);ctx.closePath();ctx.fill();ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}}}
 function escAire(vis){const C=funCol();
   if(escCap2()){const S=stEsc();
@@ -6094,7 +6098,7 @@ function escGrito(b,pl){const a=Math.atan2(pl.y-P.y,pl.x-P.x),d=ESC_DIR[((Math.r
 function escAsusta(b,pl){if(pl.o&&!pl.o.fired){const i=b.av.indexOf(pl.o);if(i>=0)b.av.splice(i,1)}pl.o=null;if(pl.trail){pl.trail.t=1.2;b.trails.push(pl.trail);pl.trail=null}pl.st="vuelve";pl.v=360;b.sust++;cnt("planes");gain(8,pl.x,pl.y);
   floats.push({x:pl.x,y:pl.y-pl.h*ESC_ALT-40,t:2,txt:"¡se asusta y vuelve a la pista!"})}
 const ESC_TOC=7; // pasadas que aguantas en un mismo combate
-function escToca(b,k,txt){hurt(.13*k,0);b.toc++;ESC.llov=1.4;feedback("medium",P.x,P.y-alt());zap();tone("sawtooth",300,120,.4,.05,AU.sfx);
+function escToca(b,k,txt){hurt(.13*k,0);b.toc++;b.tocT++;ESC.llov=1.4;feedback("medium",P.x,P.y-alt());zap();tone("sawtooth",300,120,.4,.05,AU.sfx);
   floats.push({x:P.x,y:P.y-alt()-rad()*.8,t:2,txt:txt+" ("+b.toc+"/"+ESC_TOC+")",bad:1});if(b.toc>=ESC_TOC)b.pierde="te ha deshecho a base de yoduro"}
 // una pasada: la avioneta se pone en fila (franja avisada) y la cruza en picado rociando yoduro
 function escPasada(b,pl,t){const a=Math.atan2(P.y-pl.y,P.x-pl.x)+rnd(-.12,.12),back=650,c=Math.cos(a),s=Math.sin(a);
@@ -6107,6 +6111,8 @@ function escBomba(b,pl,t,r,x,y){const o=jfAviso(b,{k:"circulo",x:x===undefined?P
   pl.st="bomba";pl.o=o;pl.p0=[pl.x,pl.y];pl.c=[o.x+rnd(-60,60),o.y+rnd(-60,60)];escGrito(b,pl);return o}
 function escSteer(pl,tx,ty,turn,dt){let da=Math.atan2(ty-pl.y,tx-pl.x)-pl.a;da=Math.atan2(Math.sin(da),Math.cos(da));pl.a+=clamp(da,-turn*dt,turn*dt);pl.x+=Math.cos(pl.a)*pl.v*dt;pl.y+=Math.sin(pl.a)*pl.v*dt;return dist(pl.x,pl.y,tx,ty)}
 function escAparca(pl){pl.st="tierra";pl.x=ESC.RWY.x+70;pl.y=ESC.RWY.y1-60-pl.i*55;pl.a=Math.PI;pl.h=0;pl.v=0;pl.o=null;if(pl.trail)pl.trail=null}
+function escAvion(x,y,a,s,gris,pa){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);ctx.fillStyle=gris?"#8a8680":"#c0392f";planeShape();ctx.fillStyle="#dfe7ee";ctx.fillRect(-12,-34,7,68);
+  ctx.fillStyle="#9aa7ad";ctx.beginPath();ctx.ellipse(2,0,12,5,0,0,TAU);ctx.fill();if(pa!==null&&pa!==undefined){ctx.strokeStyle="rgba(30,30,30,.6)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(36,Math.sin(pa)*13);ctx.lineTo(36,-Math.sin(pa)*13);ctx.stroke()}ctx.restore()}
 const escNAire=b=>b.fin?0:b.ph+1,escEnAire=b=>b.pl.filter(p=>p.st!=="tierra").length;
 function escPlUpdate(b,pl,dt){const R=ESC.RWY;
   if((pl.st==="entra"||pl.st==="bomba")&&pl.o&&!pl.o.fired&&b.av.indexOf(pl.o)<0){pl.o=null;pl.st="sube";pl.t=1} // el aviso se ha borrado (cambio de fase)
@@ -6142,7 +6148,7 @@ JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avi
   premioTxt:"Las avionetas se quedan en el hangar. Los vigías lo celebran desde las azoteas.",
   carta:["Torre a oscuras","¡Bien hecho! Sin luz en la torre, las siembranubes no tienen quien las guíe y se quedan en el hangar. Tus vigías han gritado tanto que media ciudad ha salido a los balcones a aplaudirte. Mira al norte: la niebla que tapaba el bosque empieza a levantarse."],
   ini(b){b.x=ESC.TWR.x;b.y=ESC.TWR.y;b.pl=[];for(let i=0;i<4;i++)b.pl.push({i,st:"tierra",x:ESC.RWY.x+70,y:ESC.RWY.y1-60-i*55,a:Math.PI,v:0,h:0,t:.4+i*1.6,o:null});
-    b.atk=3;b.lock=0;b.k=0;b.toc=0;b.esq=0;b.sust=0;b.gwet=0;b.gT=0;b.luz=1;b.flick=0;b.trails=[];b.boom=[];b.aguaT=0;b.fin=0;
+    b.atk=3;b.lock=0;b.k=0;b.toc=0;b.tocT=0;b.esq=0;b.sust=0;b.gwet=0;b.gT=0;b.luz=1;b.flick=0;b.trails=[];b.boom=[];b.aguaT=0;b.fin=0;
     for(let i=0;i<2;i++){const pl=b.pl[i],a=Math.atan2(P.y-ESC.RWY.y0,P.x-ESC.RWY.x)+Math.PI+(i?.9:-.9);pl.st="ronda";pl.h=1;pl.v=300;pl.x=P.x+Math.cos(a)*1000;pl.y=P.y+Math.sin(a)*1000;pl.a=a+Math.PI/2}
     rivals=rivals.filter(c=>dist(c.x,c.y,b.x,b.y)>2600); // las rivales se apartan del aeródromo
     floats.push({x:P.x,y:P.y-alt()-rad(),t:2.6,txt:"los vigías te avisarán por dónde vienen"})},
@@ -6180,7 +6186,7 @@ JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avi
     if(b.ph===2)return f+(b.gwet>=1?"¡generador mojado: rayo ya!":"moja con lluvia el generador del hangar ("+Math.round(b.gwet*10)*10+" %)")+y;
     return f+"rayo en la antena de la torre y aléjate"+y},
   perder(b){b.trails.length=0;b.boom.length=0},
-  premio(b){unlock("jf_escuadrilla");if(!b.toc)unlock("jf_ilesa")},
+  premio(b){unlock("jf_escuadrilla");if(!b.tocT)unlock("jf_ilesa")},
   suelo(b,vis){const C=funCol(),al=b.out?Math.max(0,1-b.out/3):1;
     // dónde dar: un anillo en el punto débil de la fase
     if(!b.out){const p=b.ph===2?ESC.GEN:ESC.TWR;if(vis(p.x,p.y,300))escAnillo(p.x,p.y,b.ph===2?70:80,C.amberR,b.ph===2?b.gwet:0)}
@@ -6206,7 +6212,7 @@ JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avi
     ctx.globalAlpha=1},
   draw(b,vis){const C=funCol(),al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),W=ESC.TWR;
     // la torre: mástil, baliza que gira y, en la fase 3, la antena con su luz roja
-    if(vis(W.x,W.y,300)){const on=b.flick>0?Math.sin(time*40)>0:!b.out;ctx.strokeStyle="#2a2f31";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W.x,W.y-4);ctx.lineTo(W.x,W.y-60);ctx.stroke();
+    if(vis(W.x,W.y,300)){const on=b.flick>0?Math.sin(time*40)>0:!b.out&&(b.lock<=0||b.lock<1.2&&Math.sin(time*30)>0);ctx.strokeStyle="#2a2f31";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W.x,W.y-4);ctx.lineTo(W.x,W.y-60);ctx.stroke();
       ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W.x-10,W.y-44);ctx.lineTo(W.x+10,W.y-44);ctx.moveTo(W.x-7,W.y-54);ctx.lineTo(W.x+7,W.y-54);ctx.stroke();
       ctx.globalCompositeOperation="lighter";
       if(b.luz>0&&on){ctx.globalAlpha=(.6+.3*Math.sin(time*6))*b.luz*al;glow(b.ph===2?GF:GA,W.x,W.y-22,46)}
@@ -6215,9 +6221,7 @@ JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avi
       if(!b.out)escTexto(b.ph===3?"Antena":b.ph===1?"Torre de control":"",W.x,W.y-92,C.amber,12)}
     if(b.ph===2&&!b.out&&vis(ESC.GEN.x,ESC.GEN.y,300))escTexto(b.gwet>=1?"¡mojado!":"Generador",ESC.GEN.x,ESC.GEN.y-44,b.gwet>=1?C.water:C.amber,12);
     // las avionetas: rojas, con el depósito de yoduro plateado
-    for(const pl of b.pl){if(!vis(pl.x,pl.y-ESC_ALT,200))continue;const y=pl.y-pl.h*ESC_ALT,s=.78+.16*pl.h;ctx.save();ctx.globalAlpha=al;ctx.translate(pl.x,y);ctx.rotate(pl.a);ctx.scale(s,s);
-      ctx.fillStyle=pl.st==="vuelve"||pl.st==="aterriza"?"#8a8680":"#c0392f";planeShape();ctx.fillStyle="#dfe7ee";ctx.fillRect(-12,-34,7,68);ctx.fillStyle="#9aa7ad";ctx.beginPath();ctx.ellipse(2,0,12,5,0,0,TAU);ctx.fill();
-      if(pl.v>20){ctx.strokeStyle="rgba(30,30,30,.6)";ctx.lineWidth=3;ctx.beginPath();const pa=time*40+pl.i;ctx.moveTo(36,Math.sin(pa)*13);ctx.lineTo(36,-Math.sin(pa)*13);ctx.stroke()}ctx.restore();
+    for(const pl of b.pl){if(!vis(pl.x,pl.y-ESC_ALT,200))continue;const y=pl.y-pl.h*ESC_ALT;ctx.globalAlpha=al;escAvion(pl.x,y,pl.a,.78+.16*pl.h,pl.st==="vuelve"||pl.st==="aterriza",pl.v>20?time*40+pl.i:null);
       if(pl.st==="pasada"&&!cfg.calm){ctx.globalAlpha=.5*al;ctx.fillStyle="#eef3f6";for(let i=0;i<6;i++){const k=i/6,bx=pl.x-Math.cos(pl.a)*(20+k*60),by=y-Math.sin(pl.a)*(20+k*60)+k*pl.h*ESC_ALT;ctx.beginPath();ctx.arc(bx+Math.sin(time*9+i)*6,by,6+k*10,0,TAU);ctx.fill()}ctx.globalAlpha=1}}
     ctx.globalAlpha=1}};
 queueMicrotask(()=>{const N=window.__nube;if(N)N.esc={ESC,stEsc,escVigN,ESC_NUBE,get b(){return escJefe()}}});

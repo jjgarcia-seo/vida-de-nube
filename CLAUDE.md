@@ -90,6 +90,11 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   - Ganchos: `stUpdate` en `update()`; `stSuelo(vis)` tras `natArboles`, `stAire(vis)` tras `mecDraw`, `stMuro()` antes
     del velo de la noche, `stCielo()` tras `vjCielo`; `stMini` en `drawMini()`. Pruebas: `window.__nube.story`
     (`stSaltar(c)` salta al capítulo c con todo lo anterior hecho).
+  - Capítulo 2 (`esc*`, `ESC`, estado `save.esc` con `stEsc()`; subsección "Capítulo 2: la Escuadrilla", tras `JEFES.gloton`):
+    misiones `k2ra…k2rd` (rayos, pararrayos `ESC.PAR`, transformador mojado `ESC.TRF`, susto a la avioneta del aeródromo),
+    vigías de la ciudad `ESC.VIG` (preparación del jefe y voces que avisan en el combate) y `JEFES.escuadrilla` (torre
+    `ESC.TWR`, generador `ESC.GEN`, avionetas en `b.pl`). Se engancha envolviendo `stUpdate`, `stSuelo`, `stAire`, `stCielo`
+    y `airTarget`; no toca el código compartido.
 - **Mapa grande** (`mapa*`, `MAPA`): tocar el minimapa, M o el botón de Objetivos. Pausa el juego y `draw()` pinta solo el
   mapa. Fondo `paint(g,ALL)` a escala `MAPA_S` (se hace la primera vez), niebla de lo no visto (`mapaNiebla`), zonas
   cerradas rayadas (`mapaRayado`) con candado y capítulo, leyenda `MLEY` (en `cfg.mapLey`), sitios con nombre `MLUG`,
@@ -141,10 +146,10 @@ npm test
 
 `npm test` abre el juego en un Chromium sin ventana, simula un rato de partida y falla si hay
 errores de JavaScript; también comprueba el modo historia (capítulo 1, barrera, el Glotón, capítulo 2 con el rayo, el mapa
-grande y una partida de antes). `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
+grande, la Escuadrilla que abre el capítulo 3 y una partida de antes). `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
 `VIAJE_HTML=otra/index.html` mide otra versión); úsalo al tocar rutas o corrientes. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
 capítulos, logros por minuto, huecos sin nada que hacer, cuándo llega y cuándo cae el Glotón); úsalo al tocar números de
-equilibrio. El bot no sale del valle viejo ni pasa barreras (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
+equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla). El bot no sale del valle viejo ni pasa barreras (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
 ## Guías disponibles

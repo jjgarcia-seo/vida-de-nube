@@ -218,7 +218,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         if (S.lvl !== B.lvSeen) { for (let l = B.lvSeen + 1; l <= S.lvl; l++) B.lv.push([l, Math.round(B.t)]); B.lvSeen = S.lvl; }
         B.misT = B.misT || {}; for (const k in S.mis) if (!(k in B.misT)) B.misT[k] = Math.round(B.t);
         const c = N.curCap(); if (c !== B.capSeen) { B.cap.push([B.capSeen, Math.round(B.t)]); B.capSeen = c; }
-        if (ST) { const jb = ST.b, bb = B.boss; if (jb && jb !== bb.last) { bb.last = jb; bb.n++; bb.name = jb.D.n; if (bb.llega === undefined) bb.llega = Math.round(B.t); }
+        if (ST) { const jb = ST.b; B.bosses = B.bosses || {}; const bb = jb ? (B.bosses[jb.D.n] = B.bosses[jb.D.n] || { n: 0, fases: [], pierde: [], esq: 0 }) : B.boss; B.boss = bb; if (jb && jb !== bb.last) { bb.last = jb; bb.n++; bb.name = jb.D.n; if (bb.llega === undefined) bb.llega = Math.round(B.t); }
           if (jb && jb.ph > (bb.ph || 1) && !jb.out) { bb.ph = jb.ph; bb.fases.push([jb.ph, Math.round(B.t)]); }
           if (jb && jb.out && !jb.botFin) { jb.botFin = 1; bb.ph = 1; if (jb.win) bb.gana = Math.round(B.t); else bb.pierde.push(Math.round(B.t) + " (" + (jb.pierde || "") + ")"); } }
         const jump = d(P.x, P.y, B.prevX, B.prevY);
@@ -241,6 +241,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   const avisos = await page.evaluate(() => window.__nube.rl ? window.__nube.rl.log : null);
   const B = await page.evaluate(() => { const B = window.__bot, J = window.__nube.save.jug, F = window.__nube.fun; B.dodge = J ? J.dodge : "?"; B.fun = F ? F.FUN.log : null; B.karma = window.__nube.save.karma; B.motes = window.__nube.save.motes; B.tips = J ? Object.keys(J.tips).join(", ") + " (seguidos: " + J.ok + ")" : "?"; return B; });
   const pend = await page.evaluate(() => { const N = window.__nube, c = N.curCap(); return N.MIS.filter(m => m[0] === c && !N.save.mis[m[1]]).map(m => m[1] + " " + m[2] + " (" + Math.floor(m[3]()) + "/" + m[4] + ")"); });
+  const prep = await page.evaluate(() => { const N = window.__nube, ST = N.story, c = N.curCap(), I = ST && ST.CAPI[c], D = I && I.jefe && ST.JEFES[I.jefe];
+    return D && !ST.stS().jef[D.id] ? D.n + ": " + D.prep.map(r => (r[1]() ? "✓ " : "✗ ") + r[0] + (r[2] ? " (" + r[2]() + ")" : "")).join(" · ") + " · nube en " + Math.round(N.P.x) + "," + Math.round(N.P.y) : ""; });
   await browser.close();
 
   console.log("Minuto | nivel | exp total | tamaño | logros | capítulo | agua");
@@ -248,7 +250,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   console.log("\nNiveles (nivel @ m:ss): " + B.lv.map(([l, t]) => l + "@" + fmt(t)).join("  "));
   console.log("Capítulos completados: " + (B.cap.map(([c, t]) => "cap" + c + "@" + fmt(t)).join("  ") || "ninguno"));
-  { const bb = B.boss; console.log((bb.name || "El jefe") + ": " + (bb.llega === undefined ? "no llegó a aparecer" : "llega @" + fmt(bb.llega) + " · fases " + bb.fases.map(([f, t]) => f + "@" + fmt(t)).join(" ") +
+  for (const bb of (Object.values(B.bosses || {}).length ? Object.values(B.bosses) : [B.boss])) { console.log((bb.name || "El jefe") + ": " + (bb.llega === undefined ? "no llegó a aparecer" : "llega @" + fmt(bb.llega) + " · fases " + bb.fases.map(([f, t]) => f + "@" + fmt(t)).join(" ") +
       " · derrotas: " + (bb.pierde.length ? bb.pierde.map(x => fmt(+x.split(" ")[0]) + " " + x.split(" ").slice(1).join(" ")).join(", ") : "0") + " · " + (bb.gana !== undefined ? "VENCIDO @" + fmt(bb.gana) + " (combate de " + fmt(bb.gana - bb.llega) + ")" : "sin vencer") + " · avisos esquivados: " + (bb.esq || 0))); }
   const ach = result[result.length - 1].ach;
   console.log("Logros: " + ach + " en " + MIN + " min (" + (ach / MIN).toFixed(2) + "/min) · a los 5 min: " + (result[4] || {}).ach + " · a los 10 min: " + (result[9] || {}).ach);
@@ -264,5 +266,6 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   if (B.fun) console.log("Diversión (experiencia por fuente y número de veces, n:/ok:/no:): " + JSON.stringify(B.fun));
   console.log("Misiones (id@segundo): " + Object.entries(B.misT || {}).map(([k, v]) => k + "@" + v).join(" "));
   console.log("Misiones pendientes del capítulo actual: " + (pend.join(" · ") || "ninguna"));
+  if (prep) console.log("Preparación del jefe: " + prep);
   if (errors.length) { console.error("Errores de JavaScript:\n- " + errors.join("\n- ")); process.exit(1); }
 })();
