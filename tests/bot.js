@@ -13,12 +13,16 @@
 // descubrir rincones: el novato solo va a los que ve brillar, ayudar a un vecino), crecer hasta tamaño 3, y se enfrenta al Glotón: rescata nubecitas, esquiva los avisos del suelo y en la fase 3 se pone al otro lado
 // del portillo y llueve. Al final imprime cuándo llegó el jefe, cuántas veces perdió y cuándo se abrió el capítulo 2.
 // Solo va a sitios abiertos (las barreras devuelven a la nube) y, como la flecha dorada, rodea las barreras (story.stRumbo).
+// Solo va a sitios abiertos (las barreras devuelven a la nube).
+// Con BOT_CAP=2 empieza ya en el capítulo 2 (como window.__nube.story.stSaltar(2)) y juega sus misiones de rayo, se gana a
+// los vigías de la ciudad y se enfrenta a la Escuadrilla Siembranubes (esquiva franjas, bebe en el lago y da rayos en la torre,
+// en el generador mojado y en la antena). Ejemplo: BOT_CAP=2 node tests/bot.js 12 1 novato
 const { chromium } = require("playwright");
 const path = require("path");
 const fs = require("fs");
 const HTML = process.env.BOT_HTML || path.resolve(__dirname, "..", "index.html");
 const NEEDS = JSON.parse(fs.readFileSync(HTML, "utf8").match(/const NEED=(\[[^\]]*\])/)[1]);
-const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = process.argv[4] === "novato";
+const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = process.argv[4] === "novato", CAP0 = +(process.env.BOT_CAP || 1);
 
 (async () => {
   const browser = await chromium.launch();
@@ -35,6 +39,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   await page.goto("file://" + HTML);
   await page.click("#btnStart");
   await page.waitForTimeout(300);
+  // empezar en otro capítulo (con todo lo anterior hecho)
+  if (CAP0 > 1) await page.evaluate(c => { const N = window.__nube, P = N.P; N.story.stSaltar(c); P.m = Math.max(P.m, 3); P.x = P.tx = N.LAKE.x; P.y = P.ty = N.LAKE.y; P.w = 300; }, CAP0);
 
   // estado del bot dentro de la página
   await page.evaluate(([nov, needs]) => {
@@ -88,6 +94,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
       function pilotoJefe(b, C, Rd) {
         for (const o of b.av) { const den = o.k === "franja" ? (() => { const dx = P.x - o.x, dy = P.y - o.y, c = Math.cos(o.a), s = Math.sin(o.a), u = dx * c + dy * s, v = -dx * s + dy * c; return u > -o.w * .3 && u < o.l && Math.abs(v) < o.w / 2 + Rd * .6; })() : d(P.x, P.y, o.x, o.y) < o.r + Rd * .5;
           if (den) { setRain(false); if (o.k === "franja") { const nx = -Math.sin(o.a), ny = Math.cos(o.a), sd = ((P.x - o.x) * nx + (P.y - o.y) * ny) > 0 ? 1 : -1; P.tx = P.x + nx * sd * 500; P.ty = P.y + ny * sd * 500; } else { const l = d(P.x, P.y, o.x, o.y) || 1; P.tx = P.x + (P.x - o.x) / l * 600; P.ty = P.y + (P.y - o.y) / l * 600; } B.boss.esq = (B.boss.esq || 0) + 1; return "jefe"; } }
+        if (b.D.id === "escuadrilla") return pilotoEscuadrilla(b, C, Rd);
         if (b.D.id !== "gloton") return null;
         const Rf = ST.GLO.ref;
         if (b.ph < 3) { setRain(false);
@@ -107,6 +114,13 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         if (k === "llover" && q.f) { const fx = q.f.x + q.f.w / 2, fy = q.f.y + q.f.h / 2; if (m) { P.tx = m[0]; P.ty = m[1]; } else { P.tx = fx; P.ty = fy; } setRain(d(P.x, P.y, fx, fy) < 160 && P.w > C * .1); return "presentacion"; }
         setRain(false); if (m) { P.tx = m[0]; P.ty = m[1]; return "presentacion"; }
         return null; }
+      // la Escuadrilla: con poca agua, al lago; fase 1 y 3, rayo en la torre (y huir del círculo); fase 2, mojar el generador y rayo
+      function pilotoEscuadrilla(b, C, Rd) {
+        const E = N.esc.ESC, T = b.ph === 2 ? E.GEN : E.TWR, dT = d(P.x, P.y, T.x, T.y);
+        if (P.w < C * .31 || (B.drinkJ && P.w < C * .8)) { B.drinkJ = 1; setRain(false); P.tx = N.LAKE.x; P.ty = N.LAKE.y; return "jefe"; }
+        B.drinkJ = 0; P.tx = T.x; P.ty = T.y;
+        if (b.ph === 2 && b.gwet < 1) { setRain(dT < 110); return "jefe"; }
+        setRain(false); if (dT < Rd * .45 && stormy()) N.strike(); return "jefe"; }
       function decide() {
         const C = cap(), R = rad();
         { const pm = presentacion(C); if (pm) return pm; }
@@ -120,6 +134,9 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
           const nx = -Math.sin(sp.a), ny = Math.cos(sp.a); P.tx = P.x + nx * 500; P.ty = P.y + ny * 500; return "esquivar"; }
         // 2) rayos sobre rivales pequeños cercanos (misiones de rayo)
         if (stormy()) for (const c of N.rivals) if (d(c.x, c.y, P.x, P.y) < R * 1.3 + c.r && c.m >= P.m - 1) { N.strike(); break; }
+        // 2b) la Escuadrilla avisa en el suelo: esquivar va antes que beber
+        const jb0 = ST && ST.b;
+        if (jb0 && !jb0.out && jb0.D.id === "escuadrilla") { const m = pilotoJefe(jb0, cap(), R); if (m) return m; }
         // 3) beber
         if (P.w < C * (B.nov ? .15 : .28) || (B.drinking && P.w < C * (B.nov ? .7 : .9))) {
           B.drinking = true; setRain(false); let best = WATERS[0], bd = 1e9;
@@ -133,7 +150,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         const jb = ST && ST.b;
         if (jb && !jb.out) { const m = pilotoJefe(jb, C, R); if (m) return m; }
         // 4) misiones que piden ir a un sitio: llover en pueblo/ciudad/bosque/puerto, espantar cuervos, el aeródromo
-        const mis = id => N.curCap() === +id.slice(1, id.length - 1) && !S.mis[id];
+        const mis = id => N.curCap() === parseInt(id.slice(1)) && !S.mis[id];
         const K = N.crows;
         if (mis("k3c") && (K.st === "in" || K.st === "eat") && P.w > C * .3) { P.tx = K.x; P.ty = K.y; if (d(K.x, K.y, P.x, P.y) < 400) ST.trueno(); setRain(d(K.x, K.y, P.x, P.y) < 250); return "mision"; }
         if (mis("k3a") && P.m >= 2 && P.w > C * .3) ST.trueno();
@@ -145,6 +162,16 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
           if (burning && P.w > C * .2 && mis("k3e")) { P.tx = burning.x; P.ty = burning.y; setRain(d(burning.x, burning.y, P.x, P.y) < 120); return "mision"; }
           if (stormy() && P.w > C * .5) { const fx = mis("k3e") ? 2200 : P.x, fy = mis("k3e") ? 1700 : P.y; P.tx = fx; P.ty = fy; setRain(false); if (d(fx, fy, P.x, P.y) < 900) N.strike(); if (mis("k3e")) return "mision"; }
         }
+        // capítulo 2: rayos, pararrayos, transformador mojado, susto a la avioneta, vigías y preparación de la Escuadrilla
+        if (N.esc && N.curCap() === 2 && !(ST.b && !ST.b.out)) { const E = N.esc.ESC, M = window.__mundo, go = (x, y, rain) => { P.tx = x; P.ty = y; setRain(!!rain); return "mision"; };
+          if (!stormy() && P.m >= 3 && P.w < C * .45) { B.drinking = true; return "mision"; }
+          if (mis("k2ra") && stormy()) N.strike();
+          if (mis("k2rb")) { if (d(P.x, P.y, E.PAR.x, E.PAR.y) < R * .5 && stormy()) N.strike(); return go(E.PAR.x, E.PAR.y); }
+          if (mis("k2rc")) { const k = d(P.x, P.y, E.TRF.x, E.TRF.y); if (E.trf.wet >= 1 && k < R * .5 && stormy()) N.strike(); return go(E.TRF.x, E.TRF.y, E.trf.wet < 1 && k < 120); }
+          if (mis("k2rd") && M) { const v = M.E.av, k = d(P.x, P.y, v.x, v.y); if (stormy() && (v.h > .3 ? k < R * 1.6 : k < R * .8)) N.strike(); return go(v.x, v.y); }
+          const V = N.esc.ESC.VIG.find(V => !N.esc.stEsc().vig[V.id]);
+          if (V) { if (V.need === "eat") return go(N.esc.ESC_NUBE.x, N.esc.ESC_NUBE.y); const k = d(P.x, P.y, V.x, V.y); return go(V.x, V.y, V.need === "rain" && k < 120); }
+          if (S.mis.k2ra && S.mis.k2rb && S.mis.k2rc && S.mis.k2rd && !N.story.stS().jef.escuadrilla) { if (P.w < C * .6) { B.drinking = true; return "mision"; } return go(E.TWR.x, E.TWR.y); } }
         const spots = [];
         if (mis("k1d")) spots.push([6300, 4300]);
         if (mis("k1e")) { const vs = N.cows.filter(c => !c.fly); if (vs.length) { const v = vs[0]; if (P.w > C * .3) { P.tx = v.x; P.ty = v.y; setRain(d(v.x, v.y, P.x, P.y) < 120); return "mision"; } } }
@@ -205,7 +232,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         B.misT = B.misT || {}; for (const k in S.mis) if (!(k in B.misT)) B.misT[k] = Math.round(B.t);
         if (ST && ST.PRE) { const pp = ST.preP(); B.pre = B.pre || []; if (pp > B.pre.length && pp <= ST.PRE.length) B.pre.push(ST.PRE[pp - 1].k + "@" + Math.round(B.t)); }
         const c = N.curCap(); if (c !== B.capSeen) { B.cap.push([B.capSeen, Math.round(B.t)]); B.capSeen = c; }
-        if (ST) { const jb = ST.b, bb = B.boss; if (jb && jb !== bb.last) { bb.last = jb; bb.n++; if (bb.llega === undefined) bb.llega = Math.round(B.t); }
+        if (ST) { const jb = ST.b; B.bosses = B.bosses || {}; const bb = jb ? (B.bosses[jb.D.n] = B.bosses[jb.D.n] || { n: 0, fases: [], pierde: [], esq: 0 }) : B.boss; B.boss = bb; if (jb && jb !== bb.last) { bb.last = jb; bb.n++; bb.name = jb.D.n; if (bb.llega === undefined) bb.llega = Math.round(B.t); }
           if (jb && jb.ph > (bb.ph || 1) && !jb.out) { bb.ph = jb.ph; bb.fases.push([jb.ph, Math.round(B.t)]); }
           if (jb && jb.out && !jb.botFin) { jb.botFin = 1; bb.ph = 1; if (jb.win) bb.gana = Math.round(B.t); else bb.pierde.push(Math.round(B.t) + " (" + (jb.pierde || "") + ")"); } }
         const jump = d(P.x, P.y, B.prevX, B.prevY);
@@ -228,6 +255,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   const avisos = await page.evaluate(() => window.__nube.rl ? window.__nube.rl.log : null);
   const B = await page.evaluate(() => { const B = window.__bot, J = window.__nube.save.jug, F = window.__nube.fun; B.dodge = J ? J.dodge : "?"; B.fun = F ? F.FUN.log : null; B.karma = window.__nube.save.karma; B.motes = window.__nube.save.motes; B.tips = J ? Object.keys(J.tips).join(", ") + " (seguidos: " + J.ok + ")" : "?"; return B; });
   const pend = await page.evaluate(() => { const N = window.__nube, c = N.curCap(); return N.MIS.filter(m => m[0] === c && !N.save.mis[m[1]]).map(m => m[1] + " " + m[2] + " (" + Math.floor(m[3]()) + "/" + m[4] + ")"); });
+  const prep = await page.evaluate(() => { const N = window.__nube, ST = N.story, c = N.curCap(), I = ST && ST.CAPI[c], D = I && I.jefe && ST.JEFES[I.jefe];
+    return D && !ST.stS().jef[D.id] ? D.n + ": " + D.prep.map(r => (r[1]() ? "✓ " : "✗ ") + r[0] + (r[2] ? " (" + r[2]() + ")" : "")).join(" · ") + " · nube en " + Math.round(N.P.x) + "," + Math.round(N.P.y) : ""; });
   await browser.close();
 
   console.log("Minuto | nivel | exp total | tamaño | logros | capítulo | agua");
@@ -235,7 +264,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   console.log("\nNiveles (nivel @ m:ss): " + B.lv.map(([l, t]) => l + "@" + fmt(t)).join("  "));
   console.log("Capítulos completados: " + (B.cap.map(([c, t]) => "cap" + c + "@" + fmt(t)).join("  ") || "ninguno"));
-  { const bb = B.boss; console.log("El Glotón: " + (bb.llega === undefined ? "no llegó a aparecer" : "llega @" + fmt(bb.llega) + " · fases " + bb.fases.map(([f, t]) => f + "@" + fmt(t)).join(" ") +
+  for (const bb of (Object.values(B.bosses || {}).length ? Object.values(B.bosses) : [B.boss])) { console.log((bb.name || "El jefe") + ": " + (bb.llega === undefined ? "no llegó a aparecer" : "llega @" + fmt(bb.llega) + " · fases " + bb.fases.map(([f, t]) => f + "@" + fmt(t)).join(" ") +
       " · derrotas: " + (bb.pierde.length ? bb.pierde.map(x => fmt(+x.split(" ")[0]) + " " + x.split(" ").slice(1).join(" ")).join(", ") : "0") + " · " + (bb.gana !== undefined ? "VENCIDO @" + fmt(bb.gana) + " (combate de " + fmt(bb.gana - bb.llega) + ")" : "sin vencer") + " · avisos esquivados: " + (bb.esq || 0))); }
   const ach = result[result.length - 1].ach;
   console.log("Logros: " + ach + " en " + MIN + " min (" + (ach / MIN).toFixed(2) + "/min) · a los 5 min: " + (result[4] || {}).ach + " · a los 10 min: " + (result[9] || {}).ach);
@@ -252,5 +281,6 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   console.log("Presentación (paso@segundo): " + ((B.pre || []).join(" ") || "-"));
   console.log("Misiones (id@segundo): " + Object.entries(B.misT || {}).map(([k, v]) => k + "@" + v).join(" "));
   console.log("Misiones pendientes del capítulo actual: " + (pend.join(" · ") || "ninguna"));
+  if (prep) console.log("Preparación del jefe: " + prep);
   if (errors.length) { console.error("Errores de JavaScript:\n- " + errors.join("\n- ")); process.exit(1); }
 })();

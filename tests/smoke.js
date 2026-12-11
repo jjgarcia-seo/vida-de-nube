@@ -53,6 +53,11 @@ const path = require("path");
     // al vencerlo se abre el capítulo 2 y llega el rayo
     if (ST.b) { ST.b.gana = 1; step(1); } step(1); cards(); step(1); cards();
     out.cap2 = ST.stS().cap === 2 && ST.stLibre(8380, 5330) && !!N.save.ups.rayo;
+    // capítulo 2: con las misiones y los vigías, la Escuadrilla llega al aeródromo; vencida, se abre el capítulo 3 con el trueno
+    for (const m of N.MIS) if (m[0] === 2) N.save.mis[m[1]] = 1; for (const V of N.esc.ESC.VIG) N.esc.stEsc().vig[V.id] = 1;
+    P.x = P.tx = 3800; P.y = P.ty = 3750; P.m = Math.max(P.m, 3); P.w = 100 * P.m; step(8); out.escuadrilla = !!(ST.b && !ST.b.out && ST.b.D.id === "escuadrilla");
+    step(20); out.escSigue = !!ST.b; if (ST.b) { ST.b.gana = 1; step(1); } step(1); cards(); step(1); cards();
+    out.cap3 = ST.stS().cap === 3 && !!N.save.ups.trueno;
     return out;
   });
   // el mapa grande se abre con M, se mueve, se amplía y se cierra
@@ -88,6 +93,8 @@ const path = require("path");
   if (!r.barrera) fails.push("la barrera no impide ir a la ciudad en el capítulo 1");
   if (!r.jefe) fails.push("el Glotón no aparece al estar preparada");
   if (!r.cap2) fails.push("al vencer al Glotón no se abre el capítulo 2 con el rayo");
+  if (!r.escuadrilla || !r.escSigue) fails.push("la Escuadrilla Siembranubes no aparece al estar preparada");
+  if (!r.cap3) fails.push("al vencer a la Escuadrilla no se abre el capítulo 3 con el trueno");
   if (!r.mapa || !r.mapaCierra) fails.push("el mapa grande no se abre o no se cierra");
   if (!r.vieja || r.vieja.cap !== 9 || r.vieja.m !== 9 || r.vieja.rayo !== 2 || r.vieja.tornado !== 1 || !r.vieja.nevada) fails.push("una partida de antes no se adapta bien: " + JSON.stringify(r.vieja));
   fails.push(...errors.map(e => "error de JavaScript: " + e));
