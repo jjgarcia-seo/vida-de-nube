@@ -17,13 +17,28 @@ const path = require("path");
     const N = window.__nube, P = N.P;
     const step = s => { for (let i = 0; i < s * 30; i++) N.update(1 / 30); };
     const out = {};
-    P.x = P.tx = N.LAKE.x; P.y = P.ty = N.LAKE.y; step(6);
-    out.drank = P.w > 30;
-    document.getElementById("btnRain").click(); step(4); document.getElementById("btnRain").click();
-    out.rained = !!N.save.ach.gotas;
-    N.gain(40);
+    // capítulo 1: la presentación va paso a paso (flotar, atrapar una nubecita, beber, llover sobre el huerto, vapor)
+    const ST0 = N.story, H = N.hist, pre = () => ST0.preP();
+    const sigue = (s, f) => { for (let i = 0; i < s * 2 && !f(); i++) { const m = H.mis; if (m) { P.tx = m[0]; P.ty = m[1]; } step(.5); } return f(); };
+    step(3); out.pre0 = N.tip === "pre_vuela" && document.getElementById("histPanel").hidden;
+    P.tx = P.x - 1200; P.ty = P.y + 300; step(8); out.preVuela = pre() >= 1;
+    step(6); out.preNube = !!(ST0.PRQ.c && ST0.stLibre(ST0.PRQ.c.x, ST0.PRQ.c.y)) && sigue(30, () => pre() >= 2);
+    out.drank = sigue(40, () => pre() >= 3) && P.w > 30;
+    out.calma = !H.petQ.length && !N.fun.ev; // durante la presentación nadie pide nada ni hay sucesos
+    out.granja = sigue(90, () => ST0.PRQ.f && Math.hypot(P.x - ST0.PRQ.f.x - ST0.PRQ.f.w / 2, P.y - ST0.PRQ.f.y - ST0.PRQ.f.h / 2) < 80);
+    document.getElementById("btnRain").click(); step(5); if (P.rain) document.getElementById("btnRain").click();
+    out.rained = !!N.save.ach.gotas && pre() >= 4;
+    sigue(60, () => pre() >= 5); step(4);
+    out.preFin = ST0.preHecha() && !document.getElementById("histPanel").hidden && document.getElementById("histTitle").textContent === "Un vecino con mucha hambre";
+    document.getElementById("btnHist").click();
+    // la zona del capítulo 1: lago, pueblo y granja; el aeródromo, la feria y la ciudad (2) y el bosque y el viñedo (3), cerrados
+    out.zona = ST0.stLibre(2100, 4800) && ST0.stLibre(4700, 3300) && ST0.stLibre(6300, 4300) && !ST0.stLibre(3600, 3700) && !ST0.stLibre(3500, 5450) && !ST0.stLibre(8380, 5330) && !ST0.stLibre(2200, 1700) && !ST0.stLibre(4700, 1850);
+    N.gain(N.need(N.save.lvl));
     out.levelled = N.save.lvl >= 2 && N.pend >= 1;
     step(120);
+    // nada que hacer tras las barreras: nubes sueltas, vapor, rivales y fuego, solo en zona abierta
+    const libre = (x, y) => ST0.capAt(x, y) <= ST0.stS().cap; // la rejilla de 128 px con la que se dibujan las barreras
+    out.tras = N.clouds.filter(c => !c.fixed && !c.stFin && !libre(c.x, c.y)).length + N.motes.filter(m => !libre(m.x, m.y)).length + N.rivals.filter(c => !libre(c.x, c.y)).length;
     out.achievements = N.ACH.length;
     out.missions = N.MIS.length;
     // modo historia: se empieza en el capítulo 1 y la barrera no deja ir a la ciudad
@@ -58,8 +73,15 @@ const path = require("path");
   r.vieja = await page2.evaluate(() => { const N = window.__nube, S = N.story.stS(); return { cap: S.cap, m: N.P.m, rayo: N.save.ups.rayo, tornado: N.save.ups.tornado, nevada: N.save.ups.nevada || 0 }; });
 
   const fails = [];
+  if (!r.pre0) fails.push("la partida nueva no empieza con la vieja nube en el bocadillo (y sin tarjeta)");
+  if (!r.preVuela || !r.preNube) fails.push("la presentación no avanza al flotar o al atrapar la nubecita");
+  if (!r.calma) fails.push("durante la presentación hay peticiones o sucesos");
+  if (!r.granja) fails.push("la flecha no lleva a la granja rodeando las barreras");
+  if (!r.preFin) fails.push("al acabar la presentación no sale la tarjeta del Glotón");
+  if (!r.zona) fails.push("la zona del capítulo 1 no es la esperada (lago, pueblo y granja abiertos; aeródromo, feria, ciudad, bosque y viñedo cerrados)");
+  if (r.tras) fails.push("hay " + r.tras + " cosas con las que jugar tras las barreras");
   if (!r.drank) fails.push("la nube no bebe en el lago");
-  if (!r.rained) fails.push("llover no da el logro 'Cuatro gotas'");
+  if (!r.rained) fails.push("llover sobre el huerto no da el logro 'Cuatro gotas' o no avanza la presentación");
   if (!r.levelled) fails.push("la experiencia no sube de nivel");
   if (r.achievements < 100) fails.push("hay menos de 100 logros");
   if (r.cap !== 1) fails.push("la partida nueva no empieza en el capítulo 1");
