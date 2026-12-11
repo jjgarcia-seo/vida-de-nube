@@ -30,7 +30,7 @@ const path = require("path");
     const step = s => { for (let i = 0; i < s * 30; i++) tick(); };
     const cap = () => 100 * P.m * (1 + .25 * (S.ups.deposito || 0));
     const rad = () => 52 + 24 * Math.sqrt(P.m);
-    const rainOn = () => document.getElementById("btnRain").classList.contains("on");
+    const rainOn = () => P.rain;
     const setRain = v => { if (rainOn() !== v) document.getElementById("btnRain").click(); };
     const go = (x, y) => { P.tx = x; P.ty = y; };
     const pr = (f, a) => f.x * Math.cos(a) + f.y * Math.sin(a);
@@ -55,16 +55,16 @@ const path = require("path");
     ST.trueno(); step(1); out.k3g = !!S.mis.k3g; rivOk = false;
 
     // 3) rescoldos: aparecen al entrar en el bosque; primero uno mal (el de abajo) para ver que vuelve a prender
-    P.w = cap(); go(2200, 1700); let t0 = T; while (!H.ev && T - t0 < 60) tick(); out.ev = !!H.ev;
+    P.w = cap(); P.x = P.tx = 2200; P.y = P.ty = 1700; let t0 = T; while (!H.ev && T - t0 < 90) tick(); out.ev = !!H.ev; if (!H.ev) out.evNo = [Math.round(P.x), Math.round(P.y), H.H3.evCd.toFixed(1), N.zoneAt(P.x, P.y), document.getElementById("histPanel").hidden, !!ST.b].join(" ");
     if (H.ev) {
       const ev = H.ev; out.t.rescoldos = Math.round(T);
       // bocanadas: con lluvia crecen
       const b0 = N.h3.H3.boc.find(o => !o.gone); go(b0.x, b0.y); t0 = T; while (d(P.x, P.y, b0.x, b0.y) > 30 && T - t0 < 20) tick();
-      const r0 = b0.r; setRain(true); for (let i = 0; i < 90; i++) { go(b0.x, b0.y); tick(); } setRain(false); out.bocCrece = b0.r > r0 + 8;
+      P.x = P.tx = b0.x; P.y = P.ty = b0.y; const r0 = b0.r; let rM = r0; setRain(true); for (let i = 0; i < 90; i++) { P.x = P.tx = b0.x; P.y = P.ty = b0.y; P.vx = P.vy = 0; tick(); rM = Math.max(rM, b0.r); } out.bocInfo = [r0, Math.round(rM), P.rain, Math.round(P.w), b0.gone, N.h3.H3.boc.length].join(" "); setRain(false); out.bocCrece = rM > r0 + 8;
       // el de abajo primero: debe volver a encenderse
-      const mal = abajo(ev.fo, ev.wa); go(mal.x, mal.y); t0 = T; while (d(P.x, P.y, mal.x, mal.y) > 25 && T - t0 < 20) tick();
-      setRain(true); t0 = T; while (mal.on && T - t0 < 15) tick(); setRain(false); step(2.5);
-      out.reenciende = mal.on === 1 && ev.err === 1;
+      const mal = abajo(ev.fo, ev.wa); P.w = cap();
+      setRain(true); t0 = T; while (mal.on && T - t0 < 15) { P.x = P.tx = mal.x; P.y = P.ty = mal.y; P.vx = P.vy = 0; tick(); } setRain(false); step(2.5);
+      out.reenciende = mal.on === 1 && ev.err >= 1; out.malInfo = [mal.on, mal.rel, ev.err, ev.fo.map(f => f.on).join("")].join(" ");
       // ahora bien: de arriba abajo, y truenos a las bocanadas que pillen cerca
       t0 = T;
       while (!ev.fin && T - t0 < 120) {

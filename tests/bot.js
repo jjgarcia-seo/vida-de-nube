@@ -54,7 +54,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
       nov, see: nov ? 1000 : 1e9, wander: null, NEED: needs, boss: { n: 0, fases: [], pierde: [] }
     };
     // empezar en un capítulo más adelante (como si se hubiera jugado lo anterior)
-    if (cap0 > 1 && N.story) { N.story.stSaltar(cap0); N.P.m = Math.max(N.P.m, cap0 + 1); N.P.w = 100 * N.P.m; window.__bot.capSeen = N.curCap(); }
+    if (cap0 > 1 && N.story) { N.story.stSaltar(cap0); N.P.m = Math.max(N.P.m, cap0 + 1); N.P.w = 100 * N.P.m; N.save.lvl = Math.max(N.save.lvl, 2 * cap0 - 1); window.__bot.capSeen = N.curCap(); window.__bot.lvSeen = N.save.lvl; }
   }, [NOVATO, NEEDS, CAP0]);
 
   const result = [];
@@ -120,7 +120,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         for (const c of N.rivals) { const k = d(c.x, c.y, P.x, P.y); if (c.m > P.m && k < (B.nov ? 450 : 750) && k < td) { td = k; threat = c; } }
         const sp = N.seedPlane;
         if (sp && stormy() && d(sp.x, sp.y, P.x, P.y) < R * 2.2) N.strike();
-        if (threat) { B.bigNear += .5; const l = td || 1; P.tx = P.x + (P.x - threat.x) / l * 600; P.ty = P.y + (P.y - threat.y) / l * 600; setRain(false); return "huir"; }
+        if (threat && N.curCap() === 3 && !S.mis.k3g && td < R * 2.2 && N.story.TRU.cd <= 0 && P.w > C * .15) N.story.trueno(); // aturdirla con el trueno (misión del capítulo 3)
+        if (threat && !threat.stun) { B.bigNear += .5; const l = td || 1; P.tx = P.x + (P.x - threat.x) / l * 600; P.ty = P.y + (P.y - threat.y) / l * 600; setRain(false); return "huir"; }
         if (sp && !sp.hit && !sp.flee && d(sp.x, sp.y, P.x, P.y) < 900) { // esquivar: perpendicular a su rumbo
           const nx = -Math.sin(sp.a), ny = Math.cos(sp.a); P.tx = P.x + nx * 500; P.ty = P.y + ny * 500; return "esquivar"; }
         // 2) rayos sobre rivales pequeños cercanos (misiones de rayo)
@@ -142,7 +143,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         // capítulo 3: estorninos del viñedo, rival aturdida, bocanadas y rescoldos (de arriba abajo del viento)
         const H3 = N.h3, E3 = H3 && H3.H3E;
         if (mis("k3f") && E3 && E3.st === "in" && P.w > C * .3) { P.tx = E3.x; P.ty = E3.y; if (d(E3.x, E3.y, P.x, P.y) < 400) ST.trueno(); return "mision"; }
-        if (mis("k3g")) for (const c of N.rivals) if (d(c.x, c.y, P.x, P.y) < R * 2) { ST.trueno(); break; }
+        if (mis("k3g")) { let rc = null, rd = 1e9; for (const c of N.rivals) { const k = d(c.x, c.y, P.x, P.y); if (k < rd && libre(c.x, c.y)) { rd = k; rc = c; } }
+          if (rc && rd < R * 2) ST.trueno(); if (rc && rd < (B.nov ? 1500 : 3000) && P.w > C * .3) { P.tx = rc.x; P.ty = rc.y; return "mision"; } }
         if ((mis("k3h") || mis("k3i")) && P.w > C * .3) {
           const ev = H3.ev, bo = H3.H3.boc.find(o => !o.gone && d(o.x, o.y, P.x, P.y) < 220);
           if (bo && mis("k3h")) ST.trueno();
@@ -234,7 +236,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
     result.push(snap);
   }
   const avisos = await page.evaluate(() => window.__nube.rl ? window.__nube.rl.log : null);
-  const B = await page.evaluate(() => { const B = window.__bot, J = window.__nube.save.jug, F = window.__nube.fun; B.dodge = J ? J.dodge : "?"; B.fun = F ? F.FUN.log : null; B.karma = window.__nube.save.karma; B.motes = window.__nube.save.motes; B.tips = J ? Object.keys(J.tips).join(", ") + " (seguidos: " + J.ok + ")" : "?"; return B; });
+  const B = await page.evaluate(() => { const B = window.__bot; delete B.boss.last; delete B.humMal; const J = window.__nube.save.jug, F = window.__nube.fun; B.dodge = J ? J.dodge : "?"; B.fun = F ? F.FUN.log : null; B.karma = window.__nube.save.karma; B.motes = window.__nube.save.motes; B.tips = J ? Object.keys(J.tips).join(", ") + " (seguidos: " + J.ok + ")" : "?"; return B; });
   const pend = await page.evaluate(() => { const N = window.__nube, c = N.curCap(); return N.MIS.filter(m => m[0] === c && !N.save.mis[m[1]]).map(m => m[1] + " " + m[2] + " (" + Math.floor(m[3]()) + "/" + m[4] + ")"); });
   await browser.close();
 
