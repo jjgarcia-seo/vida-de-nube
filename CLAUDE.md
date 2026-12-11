@@ -174,7 +174,7 @@ quede nada tras las barreras, la barrera, el Glotón, capítulo 2 con el rayo, l
 puede jugar (nubes, vapor, rivales, sucesos, corrientes, peticiones, fuego, avionetas, la flecha) queda tras una barrera. `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
 `VIAJE_HTML=otra/index.html` mide otra versión); úsalo al tocar rutas o corrientes. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
 capítulos, logros por minuto, huecos sin nada que hacer, cuándo llega y cuándo cae el Glotón); úsalo al tocar números de
-equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla). El bot juega la presentación y las misiones del capítulo 1, rodea las barreras con `stRumbo`, no sale del valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
+equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla; con `BOT_CAP=3`, en el 3 hasta la Humareda). `npm test` encadena `tests/smoke.js` y `tests/capitulo3.js` (el capítulo 3 de principio a fin). El bot juega la presentación y las misiones del capítulo 1, rodea las barreras con `stRumbo`, no sale del valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
 ## Guías disponibles
