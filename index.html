@@ -4083,7 +4083,7 @@ function refreshForms(){const ul=$("formList");ul.textContent="";
     li.append(Object.assign(document.createElement("strong"),{textContent:has?f[1]:"???"}),Object.assign(document.createElement("span"),{textContent:has?f[2]:f[3]}));
     if(has){const st=document.createElement("div");st.className="fst";FSTL.forEach((n,i)=>{const r=document.createElement("span");r.textContent=n;const m=document.createElement("b");m.style.setProperty("--v",FST[f[0]][i]);r.appendChild(m);st.appendChild(r)});li.appendChild(st)}
     if(has){const b=document.createElement("button");b.type="button";b.textContent=save.form===f[0]?"En uso":"Usar";b.disabled=save.form===f[0];
-      b.onclick=()=>{if(P.formCd>0)return;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true};li.appendChild(b)}
+      b.onclick=()=>{if(P.formCd>0)return;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};li.appendChild(b)} // al elegir forma, el juego sigue (antes se quedaba en pausa)
     ul.appendChild(li)}}
 function drawForm(form,r,pf,dk){
   const base=mix(mix("#b9b8ae","#2c343c",dk),"#b0705f",warm*.45),mid=mix(mix("#ece6d8","#56606a",dk),"#f0b592",warm*.5),top=mix(mix("#fbf7ec","#6f7a84",dk),"#ffd9b0",warm*.5);
@@ -5629,9 +5629,16 @@ function stBarrera(dt){
   if(stLibre(P.x,P.y)){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=0;return}
   if(!STB.ok||!stLibre(STB.lx,STB.ly)){P.x=P.tx=LAKE.x;P.y=P.ty=LAKE.y;P.vx=P.vy=0;STB.lx=P.x;STB.ly=P.y;STB.ok=1;cam.x=P.x;cam.y=P.y;return} // fuera del todo: al lago
   const k=capAt0(P.x,P.y),M=MURO[CAPI[Math.min(k,NCAP)].muro]||MURO.viento,dx=P.x-STB.lx,dy=P.y-STB.ly,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
-  P.x=STB.lx-nx*3;P.y=STB.ly-ny*3;if(!stLibre(P.x,P.y)){P.x=STB.lx;P.y=STB.ly}
-  P.vx=-nx*170;P.vy=-ny*170;P.dash=0;MEC.pvx=MEC.pvy=0;
-  STB.pegado+=dt;if(STB.pegado>1.5&&!stGuiando()){P.tx=P.x-nx*60;P.ty=P.y-ny*60}
+  // normal de la barrera: hacia dónde queda lo cerrado alrededor del último sitio libre
+  let gx=0,gy=0;for(let i=0;i<12;i++){const an=i*TAU/12,ox=Math.cos(an),oy=Math.sin(an);if(!stLibre(STB.lx+ox*ST_G,STB.ly+oy*ST_G)){gx+=ox;gy+=oy}}
+  let gl=Math.hypot(gx,gy);const bnx=gl>.01?gx/gl:nx,bny=gl>.01?gy/gl:ny;
+  // resbalar a lo largo del borde: se quita solo lo que entra en la barrera (antes rebotaba y se quedaba temblando)
+  const tx2=dx-(dx*bnx+dy*bny)*bnx,ty2=dy-(dx*bnx+dy*bny)*bny,sx=STB.lx+tx2*.95-bnx*2,sy=STB.ly+ty2*.95-bny*2;
+  if(stLibre(sx,sy)){P.x=sx;P.y=sy}else{P.x=STB.lx-bnx*3;P.y=STB.ly-bny*3;if(!stLibre(P.x,P.y)){P.x=STB.lx;P.y=STB.ly}}
+  const vn=P.vx*bnx+P.vy*bny;if(vn>0){P.vx-=vn*bnx;P.vy-=vn*bny}P.vx-=bnx*40;P.vy-=bny*40;P.dash=0;MEC.pvx=MEC.pvy=0;
+  // un destino tocado al otro lado se olvida: la nube se queda en el borde y puedes seguir moviéndote
+  if(!stLibre(P.tx,P.ty)&&!(joy.on&&joy.m>.12)&&!keys["w"]&&!keys["a"]&&!keys["s"]&&!keys["d"]&&!keys["arrowup"]&&!keys["arrowdown"]&&!keys["arrowleft"]&&!keys["arrowright"]){P.tx=P.x-bnx*90;P.ty=P.y-bny*90}
+  STB.pegado+=dt;if(STB.pegado>1.5&&!stGuiando()){P.tx=P.x-bnx*60;P.ty=P.y-bny*60}
   if(time-STB.tT>1.3){STB.tT=time;whoosh();FEEL.trauma=Math.min(1,FEEL.trauma+.18);floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:1.8,txt:M.e,bad:1});
     for(let i=0;i<8;i++){const a=Math.atan2(ny,nx)+Math.PI+rnd(-.8,.8);puff(P.x+nx*rad(),P.y-alt()*.5+ny*rad()*.5,Math.cos(a)*90,Math.sin(a)*60,rad()*.16,.7)}
     if(!STB.visto[k]){STB.visto[k]=1;toast("Barrera",M.n,"Por aquí no se pasa todavía: se abre en el capítulo "+k+", «"+CAPS[k]+"».",null,"")}}}
