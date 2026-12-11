@@ -109,3 +109,16 @@ vencidas, se le coloca en el capítulo que corresponda y conserva lo que tiene. 
 2. **Fase B** (varios agentes en paralelo): el resto de jefes y las misiones de cada capítulo.
 3. **Fase C**: probarlo de principio a fin, ajustar la dificultad y ampliar el bot para que juegue
    capítulos.
+
+## Ideas guardadas para la parte final del juego
+
+Ideas del dueño para más adelante (probablemente capítulos 9–10 o después del final). No están hechas:
+
+- **Logro "Nube colosal"**: convertirte en una nube enorme, que tape una parte importante del mapa.
+- **Logro "Apagón total"**: dejar la ciudad entera a oscuras (no solo una farola o la torre del aeródromo).
+  Encaja con el rayo y con la subestación eléctrica y las torres de alta tensión de la zona industrial, que ya
+  llevan la luz hacia el valle.
+- **Logro "La gran tormenta"**: una tormenta gigantesca que ocupe todo el mapa o una parte muy grande de él.
+  Puede ser parte de la Tormenta Perfecta del capítulo 10 o un reto que se desbloquea después del final.
+- Estos logros deberían sentirse como el gran premio de haber llegado lejos: cámara muy alejada, cielo oscurecido
+  en medio mundo, la gente de varias regiones reaccionando y un efecto visual memorable.
