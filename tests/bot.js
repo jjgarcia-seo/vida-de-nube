@@ -10,7 +10,7 @@
 // Con BOT_HTML=/ruta/a/otra/index.html se puede medir otra versión del juego (p. ej. la anterior).
 // Modo historia: juega el capítulo 1 desde una partida nueva: la presentación de la vieja nube (flotar, atrapar la nubecita,
 // beber, llover sobre el huerto, recoger vapor), las misiones (llover sobre el pueblo, comer nubes, mojar a las vacas,
-// descubrir rincones: el novato solo va a los que ve brillar), crecer hasta tamaño 3, y se enfrenta al Glotón: rescata nubecitas, esquiva los avisos del suelo y en la fase 3 se pone al otro lado
+// descubrir rincones: el novato solo va a los que ve brillar, ayudar a un vecino), crecer hasta tamaño 3, y se enfrenta al Glotón: rescata nubecitas, esquiva los avisos del suelo y en la fase 3 se pone al otro lado
 // del portillo y llueve. Al final imprime cuándo llegó el jefe, cuántas veces perdió y cuándo se abrió el capítulo 2.
 // Solo va a sitios abiertos (las barreras devuelven a la nube) y, como la flecha dorada, rodea las barreras (story.stRumbo).
 const { chromium } = require("playwright");
@@ -148,6 +148,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         const spots = [];
         if (mis("k1d")) spots.push([6300, 4300]);
         if (mis("k1e")) { const vs = N.cows.filter(c => !c.fly); if (vs.length) { const v = vs[0]; if (P.w > C * .3) { P.tx = v.x; P.ty = v.y; setRain(d(v.x, v.y, P.x, P.y) < 120); return "mision"; } } }
+        if (mis("k1g")) { const q = N.hist.petQ.find(q => libre(q.x, q.y) && q.T.mode !== "fire"); if (q && (q.T.mode === "dry" || P.w > C * .25)) { P.tx = q.x; P.ty = q.y; setRain(q.T.mode !== "dry" && d(q.x, q.y, P.x, P.y) < q.r + R * .3); return "mision"; } }
         if (mis("k1f")) { const S2 = ST.stS(); let rb = null, rd = 1e9; ST.RIN.forEach((o, i) => { if ((S2.rin || 0) >> i & 1) return; const k = d(o.x, o.y, P.x, P.y); if (k < rd && k < B.see) { rd = k; rb = o; } }); if (rb) { P.tx = rb.x; P.ty = rb.y; setRain(false); return "mision"; } }
         if (mis("k2a")) spots.push([8380, 5330]);
         if (mis("k3b")) spots.push([2200, 1700]);

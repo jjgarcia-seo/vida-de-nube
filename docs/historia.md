@@ -34,7 +34,7 @@ Cada capítulo = **una zona nueva + un poder nuevo + 3–5 misiones que lo ense�
 
 | Cap. | Zona | Poder nuevo | Jefe |
 |---|---|---|---|
-| 1 | Lago y pueblo (valle) | Llover, beber, comer nubes | El Glotón |
+| 1 | Lago, pueblo y granja (valle) | Llover, beber, comer nubes | El Glotón |
 | 2 | Ciudad y aeródromo | Rayo | La Escuadrilla Siembranubes |
 | 3 | Bosque | Trueno (onda que aturde y espanta) | La Humareda |
 | 4 | Costa y puerto | Ráfaga | Galerna |
@@ -82,10 +82,15 @@ opcional o en parte de otro jefe.
 
 ## Inicio y tutorial
 
-- La partida nueva empieza en el **lago y el pueblo**, con barreras naturales suaves alrededor
-  (muro de viento, banco de niebla, paso con tormenta) que se abren capítulo a capítulo.
-- Mini tutorial de 4–5 consejos: moverse, beber, comer nubes, llover y abrir Objetivos. El resto lo
-  descubre el jugador (los consejos del módulo Jugabilidad se adaptan a esto).
+- La partida nueva empieza en el **lago, el pueblo y la granja** (con el pasto, el río y las praderas
+  del oeste: una zona amplia para curiosear, con rincones escondidos), con barreras naturales suaves
+  alrededor (muro de viento, banco de niebla, bruma) que se abren capítulo a capítulo. Tras ellas se
+  ve el paisaje, pero nada con lo que jugar.
+- Empieza tranquilo: la vieja nube lo presenta paso a paso en un bocadillo, y cada paso espera a que
+  lo hagas: flotar libremente, atrapar una nubecita, beber, llover sobre el huerto del granjero y
+  recoger vapor. Solo entonces presenta al Glotón y salen las misiones (llover sobre el pueblo, comer
+  nubes, mojar a las vacas, descubrir rincones, ayudar a un vecino) y el consejo de abrir Objetivos. El resto lo descubre
+  el jugador. El capítulo 1 entero dura unos 8–12 minutos.
 
 ## Mapa grande con leyenda
 
