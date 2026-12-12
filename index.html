@@ -456,6 +456,23 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
   #mapLey{top:auto;right:auto;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:170px;flex-direction:column-reverse}
   #mapInfo{bottom:auto;top:70px;width:calc(100% - 32px)}
 }
+/* Capítulos */
+#capPanel .card{max-width:560px}
+#capBody{overflow-y:auto;padding:6px 18px 18px;display:grid;gap:12px}
+#capBody .capAyuda,#capPruebaTxt{margin:0;font-size:14px;color:var(--paper-dim);line-height:1.4}
+#capPruebaTxt{color:var(--amber)}
+#capList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#capList li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+#capList li.actual{border-color:var(--amber)}
+#capList li.cerrado .capT{opacity:.6}
+#capList .capT{display:grid;gap:2px;min-width:0}
+#capList .capT strong{font-family:var(--display);font-size:17px}
+#capList .capT span{font-size:13px;color:var(--paper-dim)}
+#capList .capT small{font-size:12px;color:var(--amber)}
+#capList li.hecho .capT small{color:var(--water)}
+#capList .capB{display:flex;flex-direction:column;gap:6px;flex:none}
+#capList .capB .pbtn{font-size:13px;min-height:40px;padding:6px 10px}
+#capList .capB .pbtn.sure{border-color:var(--rust);color:var(--rust)}
 </style>
 
 </head>
@@ -4980,14 +4997,18 @@ function funJets(dt,Rd,A){const J=FUN.jets,F=stF();
   FUN.jetT-=dt;if(FUN.jetT<=0){FUN.jetT=rnd(12,20);const near=J.filter(j=>dist(j.pts[FJN>>1][0],j.pts[FJN>>1][1],P.x,P.y)<2200).length;
     if(J.length<3&&(near===0||(near===1&&Math.random()<.5))){const j=funJetMk(save.lvl>=2&&Math.random()<.3);if(j)J.push(j)}}
   let best=0,bj=null;
-  for(let i=J.length-1;i>=0;i--){const j=J[i];j.t+=dt;if(j.t>=j.life){if(FUN.rideJ===j)funRideEnd(Rd,A);J.splice(i,1);continue}
+  for(let i=J.length-1;i>=0;i--){const j=J[i];j.t+=dt;
+    // una corriente que cruza una zona cerrada se desvanece (te empujaba contra la barrera y la nube se quedaba atrapada)
+    if(j.chk===undefined||time-j.chk>2){j.chk=time;j.cerr=j.pts.some(p=>!stLibreR(p[0],p[1]))}if(j.cerr&&j.t<j.life-1.5)j.t=j.life-1.5;
+    if(j.t>=j.life){if(FUN.rideJ===j)funRideEnd(Rd,A);J.splice(i,1);continue}
     // vapor que viaja por la corriente
     j.mt-=dt;if(j.mt<=0){j.mt=2;if(motes.length<200&&funFade(j)>.5){const p=jetAt(j,rnd(0,j.L*.2),rnd(-.4,.4)*j.hw);motes.push({x:p[0],y:p[1],t:rnd(24,32),ph:Math.random()*6,fj:j})}}
     const f=funPush(j,P.x,P.y),o=FUN.q;
     if(f>0){let k=fm().windImm?.35:1;const cen=Math.min(1,o.d/40)*40*f;
       // corrientes largas (rutas): solo te llevan si no tiras hacia otro lado (antes te arrastraban de vuelta al llegar)
       if(j.ruta!==undefined){const gx=P.tx-P.x,gy=P.ty-P.y,gl=Math.hypot(gx,gy);if(gl>40){const dd=(gx*o.tx+gy*o.ty)/gl;if(dd<.35)k*=dd<0?.15:.45}}
-      P.x=clamp(P.x+(o.tx*j.B*f*k+(o.cx-P.x)/(o.d||1)*cen)*dt,40,W-40);P.y=clamp(P.y+(o.ty*j.B*f*k+(o.cy-P.y)/(o.d||1)*cen)*dt,40,H-40);
+      const jx=clamp(P.x+(o.tx*j.B*f*k+(o.cx-P.x)/(o.d||1)*cen)*dt,40,W-40),jy=clamp(P.y+(o.ty*j.B*f*k+(o.cy-P.y)/(o.d||1)*cen)*dt,40,H-40);
+      if(stLibreR(jx,jy)){P.x=jx;P.y=jy}else j.cerr=1; // nunca te mete en una zona cerrada
       if(f>best&&P.vx*o.tx+P.vy*o.ty>-30){best=f;bj=j}}
     if(!j.shown&&inView(j.pts[FJN>>1][0],j.pts[FJN>>1][1],0)){j.shown=1;if(!FUN.jetHint&&!F.surf){FUN.jetHint=1;floats.push({x:P.x,y:P.y-A-Rd*.7,t:3.2,txt:"Una corriente de viento: ¡métete y vuela!"})}}
     // nubes, rivales y vapor también se dejan llevar
@@ -5640,7 +5661,7 @@ function stAbreYa(c){const I=CAPI[c];stPoderes(c,false);
 const STB={lx:0,ly:0,ok:0,tT:-9,pegado:0,abre:null,visto:{},lab:null,mc:null,mg:null,mi:null};
 const stGuiando=()=>pointerDown||(joy.on&&joy.m>.12)||keys["w"]||keys["a"]||keys["s"]||keys["d"]||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"];
 function stBarrera(dt){
-  if(stLibre(P.x,P.y)){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=0;return}
+  if(stLibre(P.x,P.y)){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=Math.max(0,STB.pegado-dt*.5);return} // baja poco a poco: si rebota contra el muro, se acumula
   if(!STB.ok||!stLibre(STB.lx,STB.ly)){P.x=P.tx=LAKE.x;P.y=P.ty=LAKE.y;P.vx=P.vy=0;STB.lx=P.x;STB.ly=P.y;STB.ok=1;cam.x=P.x;cam.y=P.y;return} // fuera del todo: al lago
   const k=capAt0(P.x,P.y),M=MURO[CAPI[Math.min(k,NCAP)].muro]||MURO.viento,dx=P.x-STB.lx,dy=P.y-STB.ly,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
   // normal de la barrera: hacia dónde queda lo cerrado alrededor del último sitio libre
@@ -5653,6 +5674,9 @@ function stBarrera(dt){
   // un destino tocado al otro lado se olvida: la nube se queda en el borde y puedes seguir moviéndote
   if(!stLibre(P.tx,P.ty)&&!(joy.on&&joy.m>.12)&&!keys["w"]&&!keys["a"]&&!keys["s"]&&!keys["d"]&&!keys["arrowup"]&&!keys["arrowdown"]&&!keys["arrowleft"]&&!keys["arrowright"]){P.tx=P.x-bnx*90;P.ty=P.y-bny*90}
   STB.pegado+=dt;if(STB.pegado>1.5&&!stGuiando()){P.tx=P.x-bnx*60;P.ty=P.y-bny*60}
+  // red de seguridad: si algo (viento, corriente, jefe…) la tiene pegada al muro más de 2,5 s, se recoloca un poco hacia dentro
+  if(STB.pegado>2.5){for(const dd of [160,280,420]){const qx=STB.lx-bnx*dd,qy=STB.ly-bny*dd;if(stLibre(qx,qy)){P.x=P.tx=qx;P.y=P.ty=qy;P.vx=P.vy=0;break}}STB.pegado=0;
+    if(FUN.rideJ){FUN.rideJ.cerr=1;FUN.rideJ=null}}
   if(time-STB.tT>1.3){STB.tT=time;whoosh();FEEL.trauma=Math.min(1,FEEL.trauma+.18);floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:1.8,txt:M.e,bad:1});
     for(let i=0;i<8;i++){const a=Math.atan2(ny,nx)+Math.PI+rnd(-.8,.8);puff(P.x+nx*rad(),P.y-alt()*.5+ny*rad()*.5,Math.cos(a)*90,Math.sin(a)*60,rad()*.16,.7)}
     if(!STB.visto[k]){STB.visto[k]=1;toast("Barrera",M.n,"Por aquí no se pasa todavía: se abre en el capítulo "+k+", «"+CAPS[k]+"».",null,"")}}}
@@ -8604,6 +8628,52 @@ if(cfg.edgeAll===undefined)cfg.edgeAll=false;
   const row=document.createElement("div");row.className="jugRow";
   row.innerHTML='<label class="chk" for="cEdge"><input type="checkbox" id="cEdge">Avisos en los bordes de la pantalla (peticiones, sucesos y corrientes)</label>';
   $("cfgBody").appendChild(row);$("cEdge").checked=cfg.edgeAll;$("cEdge").onchange=e=>{cfg.edgeAll=e.target.checked;saveCfg()}}
+
+/* ---------- Capítulos (menú de pausa) ---------- */
+// Pausa → Capítulos: ver los 10 capítulos, viajar a la zona de uno ya abierto ("Ir allí") y probar cualquier capítulo en una
+// partida de prueba aparte ("Probar"): la partida de verdad se guarda en vidanube.respaldo y vuelve con "Volver a mi partida".
+const CAPN={pk:"vidanube.prueba",rk:"vidanube.respaldo",c:{}};
+function capCentro(c){if(CAPN.c[c])return CAPN.c[c];let sx=0,sy=0,n=0;
+  for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)===c){sx+=i;sy+=j;n++}
+  if(!n)return null;const mx=sx/n,my=sy/n;let best=null,bd=1e18;
+  for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)===c){const x=i*ST_G+ST_G/2,y=j*ST_G+ST_G/2,d=(i-mx)**2+(j-my)**2;if(d<bd&&stLibre(x,y)&&!WATER[zoneAt(x,y)]){bd=d;best=[x,y]}}
+  if(!best)for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)===c){const d=(i-mx)**2+(j-my)**2;if(d<bd){bd=d;best=[i*ST_G+ST_G/2,j*ST_G+ST_G/2]}}
+  return CAPN.c[c]=best}
+const capPrueba=()=>{try{return localStorage.getItem(CAPN.rk)!==null}catch(e){return false}};
+function capLista(){const box=$("capList"),cur=curCap(),S=stS();box.textContent="";
+  $("capPruebaTxt").hidden=!capPrueba();$("capVolver").hidden=!capPrueba();
+  for(let c=1;c<=NCAP;c++){const I=CAPI[c]||{},hecho=c<cur||(S.cap>NCAP),abierto=c<=cur,li=document.createElement("li");li.className=hecho?"hecho":abierto?"actual":"cerrado";
+    const t=document.createElement("div");t.className="capT";
+    t.append(Object.assign(document.createElement("strong"),{textContent:c+". "+(CAPS[c]||I.n||"Capítulo "+c)}),
+      Object.assign(document.createElement("span"),{textContent:(I.zona?I.zona+" · ":"")+(I.jn?"Jefe: "+I.jn:"")}),
+      Object.assign(document.createElement("small"),{textContent:hecho?"Completado":abierto?"Estás aquí":"Se abre al terminar el "+(c-1)}));
+    const bs=document.createElement("div");bs.className="capB";
+    if(abierto){const b=document.createElement("button");b.type="button";b.className="pbtn";b.textContent="Ir allí";b.onclick=()=>capIr(c);bs.appendChild(b)}
+    const q=document.createElement("button");q.type="button";q.className="pbtn";q.textContent="Probar";q.title="Partida de prueba desde este capítulo; tu partida se guarda aparte";q.onclick=()=>capProbar(c,q);bs.appendChild(q);
+    li.append(t,bs);box.appendChild(li)}}
+function capIr(c){const p=capCentro(c);if(!p)return;P.x=P.tx=p[0];P.y=P.ty=p[1];P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;if(typeof STB!=="undefined"){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=0}
+  if(FUN.rideJ)FUN.rideJ=null;$("capPanel").hidden=true;if(typeof jBack!=="undefined")jBack=false;PP.hidden=true;paused=false;persist();
+  floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:2.4,txt:"Capítulo "+c+": "+(CAPS[c]||"")})}
+let capArm=null;
+function capProbar(c,btn){if(capArm!==c){capArm=c;btn.textContent="¿Seguro? Pulsa otra vez";btn.classList.add("sure");return}
+  try{persist();if(!capPrueba())localStorage.setItem(CAPN.rk,localStorage.getItem(KEY)||"");localStorage.removeItem(KEY);localStorage.setItem(CAPN.pk,String(c))}catch(e){return}
+  started=false;location.reload()} // started=false: que el guardado al cerrar la página no pise el cambio
+function capVolver(){try{const r=localStorage.getItem(CAPN.rk);if(r)localStorage.setItem(KEY,r);else localStorage.removeItem(KEY);localStorage.removeItem(CAPN.rk);localStorage.removeItem(CAPN.pk)}catch(e){return}started=false;location.reload()}
+// al empezar una partida de prueba, se salta al capítulo elegido
+{let pc=null;try{pc=localStorage.getItem(CAPN.pk)}catch(e){}
+  if(pc){const c=+pc;const st0=$("btnStart").onclick;$("btnStart").textContent="Probar el capítulo "+c;
+    $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}if(c>1)setTimeout(()=>{stSaltar(c);const p=capCentro(c);if(p){P.x=P.tx=p[0];P.y=P.ty=p[1];cam.x=P.x;cam.y=P.y;STB.lx=P.x;STB.ly=P.y;STB.ok=1}persist()},60)}}}
+{const ov=document.createElement("div");ov.className="overlay";ov.id="capPanel";ov.hidden=true;
+  ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="capH"><header><h2 id="capH">Capítulos</h2><button id="btnCapClose" type="button">Cerrar</button></header>'+
+    '<div id="capBody"><p id="capPruebaTxt" hidden>Estás en una <b>partida de prueba</b>. Tu partida de verdad está guardada aparte.</p>'+
+    '<button class="cta" id="capVolver" type="button" hidden>Volver a mi partida</button>'+
+    '<p class="capAyuda"><b>Ir allí</b> te lleva a la zona de un capítulo ya abierto. <b>Probar</b> empieza una partida de prueba desde ese capítulo sin perder la tuya.</p><ul id="capList"></ul></div></div>';
+  $("game").appendChild(ov);
+  const b=document.createElement("button");b.className="pbtn";b.id="pCap";b.type="button";b.textContent="Capítulos";$("pHelp").before(b);
+  b.onclick=()=>fromPause("capPanel",()=>{capArm=null;capLista();ov.hidden=false});
+  $("btnCapClose").onclick=()=>{ov.hidden=true;capArm=null;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};
+  $("btnCapClose").addEventListener("click",backToPause);$("capVolver").onclick=capVolver}
+if(window.__nube)window.__nube.cap={capCentro,capIr,capLista,capPrueba};
 
 /* ---------- Bucle ---------- */
 refreshAch();refreshForms();refreshPts();refreshMis();sky();

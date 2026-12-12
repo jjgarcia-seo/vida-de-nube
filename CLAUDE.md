@@ -118,6 +118,10 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     vigías de la ciudad `ESC.VIG` (preparación del jefe y voces que avisan en el combate) y `JEFES.escuadrilla` (torre
     `ESC.TWR`, generador `ESC.GEN`, avionetas en `b.pl`). Se engancha envolviendo `stUpdate`, `stSuelo`, `stAire`, `stCielo`
     y `airTarget`; no toca el código compartido.
+- **Capítulos** (`cap*`, `CAPN`; menú de pausa → Capítulos): lista de los 10 capítulos; "Ir allí" lleva a la zona de un
+  capítulo ya abierto (`capCentro(c)`: celda libre más céntrica de ese capítulo); "Probar" guarda la partida en
+  `vidanube.respaldo`, borra `vidanube.v2`, apunta `vidanube.prueba` y recarga: al pulsar empezar se salta a ese capítulo.
+  "Volver a mi partida" lo deshace. Antes de recargar se pone `started=false` para que el guardado al salir no pise nada.
 - **Mapa grande** (`mapa*`, `MAPA`): tocar el minimapa, M o el botón de Objetivos. Pausa el juego y `draw()` pinta solo el
   mapa. Fondo `paint(g,ALL)` a escala `MAPA_S` (se hace la primera vez), niebla de lo no visto (`mapaNiebla`), zonas
   cerradas rayadas (`mapaRayado`) con candado y capítulo, leyenda `MLEY` (en `cfg.mapLey`), sitios con nombre `MLUG`,
