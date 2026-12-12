@@ -67,7 +67,7 @@ const path = require("path");
       out.reenciende = mal.on === 1 && ev.err >= 1; out.malInfo = [mal.on, mal.rel, ev.err, ev.fo.map(f => f.on).join("")].join(" ");
       // ahora bien: de arriba abajo, y truenos a las bocanadas que pillen cerca
       t0 = T;
-      while (!ev.fin && T - t0 < 120) {
+      while (!ev.fin && T - t0 < 220) { // con margen: a veces tiene que ir a beber a mitad
         if (sed()) { beber(); tick(); continue; }
         const near = N.h3.H3.boc.find(o => !o.gone && d(o.x, o.y, P.x, P.y) < 200);
         if (near && ST.TRU.cd <= 0) ST.trueno();
