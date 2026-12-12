@@ -101,7 +101,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #joy{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));width:124px;height:124px;margin-left:-62px;border-radius:50%;
   background:rgba(13,24,28,.45);border:1px solid var(--line);touch-action:none;cursor:grab}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(231,220,194,.8);box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
-.fst{grid-column:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px;max-width:420px}
+.fst{grid-column:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px 10px;margin-top:8px;max-width:100%;min-width:0}
 #formList .fst span{grid-column:auto;line-height:1;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--paper-dim);display:grid;gap:3px}
 .fst b{display:block;height:4px;background:linear-gradient(90deg,var(--amber) calc(var(--v)*20%),#0a1215 0)}
 #btnCfg .ico{display:none}
@@ -132,8 +132,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .upc strong{display:block;font-family:var(--display);font-weight:800;font-size:20px;color:var(--amber)}
 .upc span{font-size:14px;color:var(--paper-dim);line-height:1.3}
 .upc small{float:right;font-size:12px;color:var(--paper-dim);letter-spacing:.06em;text-transform:uppercase}
-#formList{overflow-y:auto;padding:6px 18px 12px;margin:0;list-style:none}
-#formList li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #1b2c31}
+#formList{overflow-y:auto;overflow-x:hidden;padding:6px 18px 12px;margin:0;list-style:none}
+#formList li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #1b2c31}
 #formList strong{font-family:var(--display);font-size:18px;font-weight:800}
 #formList span{grid-column:1;font-size:14px;color:var(--paper-dim);line-height:1.3}
 #formList li.locked strong{color:var(--paper-dim)}
@@ -4101,7 +4101,7 @@ function refreshForms(){const ul=$("formList");ul.textContent="";
     li.append(Object.assign(document.createElement("strong"),{textContent:has?f[1]:"???"}),Object.assign(document.createElement("span"),{textContent:has?f[2]:f[3]}));
     if(has){const st=document.createElement("div");st.className="fst";FSTL.forEach((n,i)=>{const r=document.createElement("span");r.textContent=n;const m=document.createElement("b");m.style.setProperty("--v",FST[f[0]][i]);r.appendChild(m);st.appendChild(r)});li.appendChild(st)}
     if(has){const b=document.createElement("button");b.type="button";b.textContent=save.form===f[0]?"En uso":"Usar";b.disabled=save.form===f[0];
-      b.onclick=()=>{if(P.formCd>0)return;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};li.appendChild(b)} // al elegir forma, el juego sigue (antes se quedaba en pausa)
+      b.onclick=()=>{const tN=performance.now();if(tN-(P.formT||0)<1200)return;P.formT=tN;P.formCd=0;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};li.appendChild(b)} // al elegir forma, el juego sigue (antes se quedaba en pausa)
     ul.appendChild(li)}}
 function drawForm(form,r,pf,dk){
   const base=mix(mix("#b9b8ae","#2c343c",dk),"#b0705f",warm*.45),mid=mix(mix("#ece6d8","#56606a",dk),"#f0b592",warm*.5),top=mix(mix("#fbf7ec","#6f7a84",dk),"#ffd9b0",warm*.5);
