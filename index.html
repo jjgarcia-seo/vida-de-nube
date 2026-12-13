@@ -101,7 +101,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #joy{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));width:124px;height:124px;margin-left:-62px;border-radius:50%;
   background:rgba(13,24,28,.45);border:1px solid var(--line);touch-action:none;cursor:grab}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(231,220,194,.8);box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
-.fst{grid-column:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px;max-width:420px}
+.fst{grid-column:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px 10px;margin-top:8px;max-width:100%;min-width:0}
 #formList .fst span{grid-column:auto;line-height:1;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--paper-dim);display:grid;gap:3px}
 .fst b{display:block;height:4px;background:linear-gradient(90deg,var(--amber) calc(var(--v)*20%),#0a1215 0)}
 #btnCfg .ico{display:none}
@@ -132,8 +132,8 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .upc strong{display:block;font-family:var(--display);font-weight:800;font-size:20px;color:var(--amber)}
 .upc span{font-size:14px;color:var(--paper-dim);line-height:1.3}
 .upc small{float:right;font-size:12px;color:var(--paper-dim);letter-spacing:.06em;text-transform:uppercase}
-#formList{overflow-y:auto;padding:6px 18px 12px;margin:0;list-style:none}
-#formList li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #1b2c31}
+#formList{overflow-y:auto;overflow-x:hidden;padding:6px 18px 12px;margin:0;list-style:none}
+#formList li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #1b2c31}
 #formList strong{font-family:var(--display);font-size:18px;font-weight:800}
 #formList span{grid-column:1;font-size:14px;color:var(--paper-dim);line-height:1.3}
 #formList li.locked strong{color:var(--paper-dim)}
@@ -324,6 +324,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 #jugTip.ok,#jugTip.ok::after{border-color:var(--water)}
 #jugTip b{color:var(--amber);font-weight:700}
 #jugTip.ok b{color:var(--water)}
+#jugTip .vn{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:2px}
 #pauseCard{max-width:460px}
 #pauseBody{overflow-y:auto;padding:12px 18px 18px}
 #pauseStat{margin:0 0 12px;color:var(--paper-dim);font-size:14px}
@@ -455,6 +456,23 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
   #mapLey{top:auto;right:auto;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:170px;flex-direction:column-reverse}
   #mapInfo{bottom:auto;top:70px;width:calc(100% - 32px)}
 }
+/* Capítulos */
+#capPanel .card{max-width:560px}
+#capBody{overflow-y:auto;padding:6px 18px 18px;display:grid;gap:12px}
+#capBody .capAyuda,#capPruebaTxt{margin:0;font-size:14px;color:var(--paper-dim);line-height:1.4}
+#capPruebaTxt{color:var(--amber)}
+#capList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#capList li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+#capList li.actual{border-color:var(--amber)}
+#capList li.cerrado .capT{opacity:.6}
+#capList .capT{display:grid;gap:2px;min-width:0}
+#capList .capT strong{font-family:var(--display);font-size:17px}
+#capList .capT span{font-size:13px;color:var(--paper-dim)}
+#capList .capT small{font-size:12px;color:var(--amber)}
+#capList li.hecho .capT small{color:var(--water)}
+#capList .capB{display:flex;flex-direction:column;gap:6px;flex:none}
+#capList .capB .pbtn{font-size:13px;min-height:40px;padding:6px 10px}
+#capList .capB .pbtn.sure{border-color:var(--rust);color:var(--rust)}
 </style>
 
 </head>
@@ -949,7 +967,7 @@ const MUNDO=(function(){
     if(started&&LDESC[z]&&!st.lug[z]){st.lug[z]=1;toast("Lugar nuevo",ZNAME[z],LDESC[z],chime);if(z==="valle"){st.valle=1;gain(50,P.x,P.y);unlock("valle")}}
     E.chk-=dt;if(E.chk<=0){E.chk=1;if(started&&["embalse","aerodromo","feria","playa","vinedo"].every(k=>st.lug[k]))unlock("lugares")}
     // gotas doradas
-    for(const d of ODR){if(st.oro[d.i]||(d.n&&dark<.5))continue;if(Math.abs(d.x-P.x)<Rd&&dist(d.x,d.y,P.x,P.y)<Rd*.55+26&&started){st.oro[d.i]=1;const n=Object.keys(st.oro).length;
+    for(const d of ODR){if(st.oro[d.i]||(d.n&&dark<.5)||!stLibreR(d.x,d.y))continue; /* modo historia: tras una barrera no se cogen */if(Math.abs(d.x-P.x)<Rd&&dist(d.x,d.y,P.x,P.y)<Rd*.55+26&&started){st.oro[d.i]=1;const n=Object.keys(st.oro).length;
       toast("Gota dorada",n+" de "+NORO,n<NORO?(d.n?"Esta solo brilla de noche.":"Quedan "+(NORO-n)+" por el valle."):"¡Las tienes todas!",chime);gain(15,d.x,d.y);P.w=Math.min(C,P.w+C*.25);FEEL.pop=1;
       for(let i=0;i<10;i++){const a=i/10*TAU;sparks.push({x:d.x,y:d.y,vx:Math.cos(a)*140,vy:Math.sin(a)*100,t:.6})}unlock("oro1");if(n>=NORO){unlock("oro20");gain(100)}oroTxt();persist()}}
     // ---- embalse y presa ----
@@ -1027,7 +1045,7 @@ const MUNDO=(function(){
     const steer=(tx,ty,turn)=>{let da=Math.atan2(ty-v.y,tx-v.x)-v.a;da=Math.atan2(Math.sin(da),Math.cos(da));v.a+=clamp(da,-turn*dt,turn*dt);return dist(v.x,v.y,tx,ty)};
     const fwd=()=>{v.x+=Math.cos(v.a)*v.v*dt;v.y+=Math.sin(v.a)*v.v*dt};
     const WP=[[3560,2600],[2700,2700],[2660,4700],[3420,4900]];
-    if(v.st==="park"){v.t-=dt;if(v.t<=0&&day){v.st="taxi";v.v=40}}
+    if(v.st==="park"){v.t-=dt;if(v.t<=0&&day&&stLibreR(APRON.x,APRON.y)){v.st="taxi";v.v=40}} // modo historia: con el aeródromo cerrado, no despega
     else if(v.st==="taxi"){const tx=v.back?APRON.x+70:RWY.x,ty=v.back?APRON.y+90:RWY.y1-40;if(steer(tx,ty,3)<22){if(v.back){v.st="park";v.back=0;v.v=0;v.a=Math.PI/2;v.t=rnd(25,45);v.form=0}else{v.st="roll";v.a=-Math.PI/2}}fwd()}
     else if(v.st==="roll"){v.v=Math.min(150,v.v+dt*45);v.x+=(RWY.x-v.x)*Math.min(1,dt*3);fwd();if(v.y<3650){v.st="air";v.wp=0}}
     else if(v.st==="air"){v.h=Math.min(1,v.h+dt*.3);v.v=150;const w=WP[v.wp];if(steer(w[0],w[1],1.1)<130){v.wp++;if(v.wp>=WP.length){v.st="final";v.ga=0}}fwd()}
@@ -1141,7 +1159,7 @@ const MUNDO=(function(){
     if(mv(STAD.x+125,STAD.y+125,300)&&CR.pa.f>.02){ctx.globalAlpha=CR.pa.f;for(const f of fans){const j=Math.abs(Math.sin(time*(E.pa.gt<3?14:4)+f.ph))*(E.pa.gt<3?3:.6);disc(f.x,f.y-j,2.6,f.c)}
       for(const p of CR.pa.a){disc(p.x,p.y,4.2,p.i%2?"#b5583f":"#3f5f78");disc(p.x,p.y,2,"#d9b48c")}if(!CR.pa.run)disc(ball.x,ball.y,2.4,"#fbf7ec");ctx.globalAlpha=1}
     // gotas doradas de día (las de noche se dibujan con la luz, en noche())
-    for(const d of ODR){if(d.n||st.oro[d.i]||!mv(d.x,d.y,40)||(E.val.fog>.3&&valQ(d.x,d.y)<1.05))continue;const b=Math.sin(time*2+d.i)*3,tw=Math.max(0,Math.sin(time*1.3+d.i*1.7));
+    for(const d of ODR){if(d.n||st.oro[d.i]||!mv(d.x,d.y,40)||!stLibreR(d.x,d.y)||(E.val.fog>.3&&valQ(d.x,d.y)<1.05))continue;const b=Math.sin(time*2+d.i)*3,tw=Math.max(0,Math.sin(time*1.3+d.i*1.7));
       disc(d.x+4,d.y+8,6,"rgba(8,14,18,.25)");gota(d.x,d.y+b,7,"#e2a94b","#f3d48e");if(tw>.85){ctx.strokeStyle="rgba(255,244,200,"+((tw-.85)*6)+")";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(d.x-14,d.y-8+b);ctx.lineTo(d.x+14,d.y-8+b);ctx.moveTo(d.x,d.y-22+b);ctx.lineTo(d.x,d.y+6+b);ctx.stroke()}}
   }
   // luces: se dibujan después del velo de la noche, en modo "lighter"
@@ -1158,7 +1176,7 @@ const MUNDO=(function(){
       if(st.valle&&mv(HUT.x,HUT.y,120)){ctx.globalAlpha=dark*.8;glow(GA,HUT.x,HUT.y,36)}
       if(mv(CHIR.x,CHIR.y,120)&&season===1){ctx.globalAlpha=dark*.8;glow(GA,CHIR.x,CHIR.y+10,50)}
       // gotas que solo brillan de noche
-      for(const d of ODR){if(!d.n||st.oro[d.i]||!mv(d.x,d.y,60))continue;const b=Math.sin(time*2+d.i)*3;ctx.globalAlpha=clamp((dark-.35)*2,0,1)*(.7+.3*Math.sin(time*3+d.i));glow(GOLD,d.x,d.y+b-4,34);
+      for(const d of ODR){if(!d.n||st.oro[d.i]||!mv(d.x,d.y,60)||!stLibreR(d.x,d.y))continue;const b=Math.sin(time*2+d.i)*3;ctx.globalAlpha=clamp((dark-.35)*2,0,1)*(.7+.3*Math.sin(time*3+d.i));glow(GOLD,d.x,d.y+b-4,34);
         ctx.globalCompositeOperation="source-over";gota(d.x,d.y+b,7,"#e2a94b","#fff4c9");ctx.globalCompositeOperation="lighter"}}
     // fuegos artificiales
     for(const b of fe.fw){if(!mv(b.x,b.y,300))continue;const k=b.t/1.8,rr=b.r*Math.sqrt(Math.min(1,b.t/.9));ctx.globalAlpha=(1-k)*(.5+.5*dark);
@@ -4083,7 +4101,7 @@ function refreshForms(){const ul=$("formList");ul.textContent="";
     li.append(Object.assign(document.createElement("strong"),{textContent:has?f[1]:"???"}),Object.assign(document.createElement("span"),{textContent:has?f[2]:f[3]}));
     if(has){const st=document.createElement("div");st.className="fst";FSTL.forEach((n,i)=>{const r=document.createElement("span");r.textContent=n;const m=document.createElement("b");m.style.setProperty("--v",FST[f[0]][i]);r.appendChild(m);st.appendChild(r)});li.appendChild(st)}
     if(has){const b=document.createElement("button");b.type="button";b.textContent=save.form===f[0]?"En uso":"Usar";b.disabled=save.form===f[0];
-      b.onclick=()=>{if(P.formCd>0)return;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true};li.appendChild(b)}
+      b.onclick=()=>{const tN=performance.now();if(tN-(P.formT||0)<1200)return;P.formT=tN;P.formCd=0;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};li.appendChild(b)} // al elegir forma, el juego sigue (antes se quedaba en pausa)
     ul.appendChild(li)}}
 function drawForm(form,r,pf,dk){
   const base=mix(mix("#b9b8ae","#2c343c",dk),"#b0705f",warm*.45),mid=mix(mix("#ece6d8","#56606a",dk),"#f0b592",warm*.5),top=mix(mix("#fbf7ec","#6f7a84",dk),"#ffd9b0",warm*.5);
@@ -4474,10 +4492,13 @@ let progT=1,rayT=[],misSig="";
 // capítulo toca prepararse para su jefe (JEFES). Los ids son nuevos (k…) para no chocar con los de las partidas viejas (a1…e7).
 const CAPS=["","El lago y el pueblo","La ciudad y el aeródromo","El bosque","La costa y el puerto","La alta montaña","La zona industrial","El desierto","La base secreta","El mar y el archipiélago","Todo el mundo"];
 const MIS=[
- [1,"k1a","Bebe en el lago hasta llenarte",()=>hasA("sorbo"),1],
- [1,"k1b","Come nubes pasando por encima",()=>ct("eat"),3],
- [1,"k1c","Llueve un rato (espacio o botón Llover)",()=>Math.floor(ct("rain")),8],
+ // capítulo 1: lo básico (flotar, comer, beber, llover, vapor) lo enseña antes la presentación (pre*, "Modo historia");
+ // estas misiones llevan a recorrer la zona y a crecer hasta tamaño 3 para el Glotón. (k1a y k1c eran de la versión anterior.)
  [1,"k1d","Llueve sobre el pueblo",()=>hasA("pueblo"),1],
+ [1,"k1b","Come nubes pasando por encima",()=>ct("eat"),6],
+ [1,"k1e","Moja a las vacas del pasto, en la granja",()=>hasA("vaca"),1],
+ [1,"k1f","Descubre rincones escondidos del valle",()=>rinN(),4],
+ [1,"k1g","Ayuda a un vecino que te pida algo",()=>stH().ok,1],
  [2,"k2a","Llueve sobre la ciudad",()=>hasA("ciudad"),1],
  [2,"k2b","Lanza rayos (tecla E o botón Rayo, con tamaño 3 y agua)",()=>ct("ray"),3],
  [2,"k2c","Asómate al aeródromo",()=>stW().lug.aerodromo?1:0,1],
@@ -4531,7 +4552,7 @@ function checkProg(){if(!started)return;
   for(const t of TIERS)if(!save.ach[t[2]]&&tv(t[0])>=t[1])unlock(t[2]);rlTick();
   if(save.karma>=15)unlock("querida");if(save.karma<=-15)unlock("temida");
   const c=curCap();
-  if(c<=NCAP)for(const m of misDe(c))if(!save.mis[m[1]]&&m[3]()>=m[4]){save.mis[m[1]]=1;gain(10+5*Math.min(c,6),P.x,P.y);toast("Misión cumplida",m[2],"",blip.bind(null,7));
+  if(c<=NCAP&&preHecha())for(const m of misDe(c))if(!save.mis[m[1]]&&m[3]()>=m[4]){ /* capítulo 1: las misiones esperan a la presentación */save.mis[m[1]]=1;gain(10+5*Math.min(c,6),P.x,P.y);toast("Misión cumplida",m[2],"",blip.bind(null,7));
     if(misHechas(c))stMisionesHechas(c);persist()}
   stProg();refreshMis()}
 function refreshMis(){const c=curCap(),ul=$("misList");
@@ -4596,7 +4617,7 @@ const hPeople=()=>hXY(hNear([{x:VILLAGE.x,y:VILLAGE.y,r:250},{x:H_CITY[0],y:H_CI
 const hRival=small=>hXY(hNear(rivals,c=>!small||c.m<P.m),40);
 // las de los capítulos del mundo grande usan cosas de secciones posteriores (VJ, BS…): solo se leen al jugar
 const MIS_WHERE={
- k1a:()=>[LAKE.x,LAKE.y,400],k1b:hCloud,k1d:()=>[VILLAGE.x,VILLAGE.y,250],
+ k1b:hCloud,k1d:()=>[VILLAGE.x,VILLAGE.y,250],k1e:()=>[PASTURE.x+PASTURE.w/2,PASTURE.y+PASTURE.h/2,300],k1g:()=>petQ.length?[petQ[0].x,petQ[0].y,petQ[0].r]:null,
  k2a:()=>H_CITY,k2b:()=>hRival(0),k2c:()=>[3600,3700,300],k2d:()=>seedPlane&&[seedPlane.x,seedPlane.y,60],k2e:hField,
  k3b:()=>[FORESTS[0].x,FORESTS[0].y,800],k3c:()=>crows.st==="in"||crows.st==="eat"?[crows.x,crows.y,120]:hField(),k3d:()=>hRival(0),k3e:()=>hXY(hNear(trees,t=>t.st===1),50),
  k4b:()=>[PORT.x,PORT.y,220],k4d:()=>[ISL.x,ISL.y,250],k4e:()=>[ISL.x,ISL.y,120],
@@ -4702,7 +4723,7 @@ function petPanel(){const box=$("petBox");if(!petQ.length){if(!box.hidden){box.h
 // historia: la vieja nube
 // h1…h10: al empezar cada capítulo; v1…v10: al completarlo (si el capítulo tiene jefe, su JEFES[id].carta va en lugar de v)
 const HIST={
- h1:["Hola, pequeña","Vaya, una nube recién nacida. Soy la vieja nube. De momento tu cielo es este: el lago y el pueblo. Bebe, cómete alguna nubecilla y llueve donde haga falta. Más allá sopla un viento que no te dejará pasar… todavía."],
+ h1:["Un vecino con mucha hambre","Ya sabes flotar, crecer, beber y llover. Pero ojo: por el portillo del norte suele bajar el Glotón, una nube enorme que se traga a las nubecitas del valle. Antes de que vuelva, recorre el lago, el pueblo y la granja y crece hasta tamaño 3. En Objetivos tienes lo que te falta."],
  h2:["Cosquillas de tormenta","El viento del este se ha calmado: ya puedes ir a la ciudad, y al oeste, al aeródromo y a la granja. Cuando vayas cargada de agua y tengas tamaño 3 notarás un cosquilleo: es el rayo. Úsalo con cabeza, que igual espanta una avioneta que deja un barrio sin luz."],
  v2:["La ciudad te conoce","En la ciudad ya saben quién eres y en el aeródromo miran al cielo con respeto. Al norte se levanta la niebla: empieza el bosque."],
  h3:["El bosque","Se ha disipado la niebla del bosque. Aquí un rayo es peligroso: un árbol seco prende enseguida. Por eso te enseño el trueno: retumba, aturde a las rivales y espanta a cualquiera sin quemar nada."],
@@ -4951,7 +4972,7 @@ function funJetMk(strong){const wa=Math.atan2(WGY,WGX);
     const j={x,y,a,L,amp:rnd(90,240)*(Math.random()<.5?-1:1),kk:rnd(.8,1.5),hw:strong?150:rnd(115,140),B:strong?265:rnd(175,215),life:strong?55:rnd(38,50),t:0,strong,
       pts:[],tn:[],l2:[],ride:0,paid:0,mt:.5,shown:0};
     let ok=true;for(let i=0;i<FJN;i++){const s=L*i/(FJN-1),w=j.amp*Math.sin(Math.PI*j.kk*s/L),px=x+ca*s-sa*w,py=y+sa*s+ca*w;
-      if(px<160||px>W-160||py<160||py>H-160){ok=false;break}j.pts.push([px,py])}
+      if(px<160||px>W-160||py<160||py>H-160||!stLibreR(px,py)){ok=false;break}j.pts.push([px,py])}
     if(!ok)continue;
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(let i=0;i<FJN;i++){const p=j.pts[Math.max(0,i-1)],q=j.pts[Math.min(FJN-1,i+1)],l=dist(p[0],p[1],q[0],q[1])||1;j.tn.push([(q[0]-p[0])/l,(q[1]-p[1])/l]);
@@ -4976,14 +4997,18 @@ function funJets(dt,Rd,A){const J=FUN.jets,F=stF();
   FUN.jetT-=dt;if(FUN.jetT<=0){FUN.jetT=rnd(12,20);const near=J.filter(j=>dist(j.pts[FJN>>1][0],j.pts[FJN>>1][1],P.x,P.y)<2200).length;
     if(J.length<3&&(near===0||(near===1&&Math.random()<.5))){const j=funJetMk(save.lvl>=2&&Math.random()<.3);if(j)J.push(j)}}
   let best=0,bj=null;
-  for(let i=J.length-1;i>=0;i--){const j=J[i];j.t+=dt;if(j.t>=j.life){if(FUN.rideJ===j)funRideEnd(Rd,A);J.splice(i,1);continue}
+  for(let i=J.length-1;i>=0;i--){const j=J[i];j.t+=dt;
+    // una corriente que cruza una zona cerrada se desvanece (te empujaba contra la barrera y la nube se quedaba atrapada)
+    if(j.chk===undefined||time-j.chk>2){j.chk=time;j.cerr=j.pts.some(p=>!stLibreR(p[0],p[1]))}if(j.cerr&&j.t<j.life-1.5)j.t=j.life-1.5;
+    if(j.t>=j.life){if(FUN.rideJ===j)funRideEnd(Rd,A);J.splice(i,1);continue}
     // vapor que viaja por la corriente
     j.mt-=dt;if(j.mt<=0){j.mt=2;if(motes.length<200&&funFade(j)>.5){const p=jetAt(j,rnd(0,j.L*.2),rnd(-.4,.4)*j.hw);motes.push({x:p[0],y:p[1],t:rnd(24,32),ph:Math.random()*6,fj:j})}}
     const f=funPush(j,P.x,P.y),o=FUN.q;
     if(f>0){let k=fm().windImm?.35:1;const cen=Math.min(1,o.d/40)*40*f;
       // corrientes largas (rutas): solo te llevan si no tiras hacia otro lado (antes te arrastraban de vuelta al llegar)
       if(j.ruta!==undefined){const gx=P.tx-P.x,gy=P.ty-P.y,gl=Math.hypot(gx,gy);if(gl>40){const dd=(gx*o.tx+gy*o.ty)/gl;if(dd<.35)k*=dd<0?.15:.45}}
-      P.x=clamp(P.x+(o.tx*j.B*f*k+(o.cx-P.x)/(o.d||1)*cen)*dt,40,W-40);P.y=clamp(P.y+(o.ty*j.B*f*k+(o.cy-P.y)/(o.d||1)*cen)*dt,40,H-40);
+      const jx=clamp(P.x+(o.tx*j.B*f*k+(o.cx-P.x)/(o.d||1)*cen)*dt,40,W-40),jy=clamp(P.y+(o.ty*j.B*f*k+(o.cy-P.y)/(o.d||1)*cen)*dt,40,H-40);
+      if(stLibreR(jx,jy)){P.x=jx;P.y=jy}else j.cerr=1; // nunca te mete en una zona cerrada
       if(f>best&&P.vx*o.tx+P.vy*o.ty>-30){best=f;bj=j}}
     if(!j.shown&&inView(j.pts[FJN>>1][0],j.pts[FJN>>1][1],0)){j.shown=1;if(!FUN.jetHint&&!F.surf){FUN.jetHint=1;floats.push({x:P.x,y:P.y-A-Rd*.7,t:3.2,txt:"Una corriente de viento: ¡métete y vuela!"})}}
     // nubes, rivales y vapor también se dejan llevar
@@ -5009,7 +5034,7 @@ function funTrail(Rd){FUN.trailT=time;const sp=Math.hypot(AN.vx,AN.vy),a=sp>40?M
 const FEVN={frente:"Frente de nubes",fuego:"¡Fuego!",banco:"Banco de vapor",herida:"Rival herida"};
 function funEvMk(k){const Rd=rad();
   if(k==="frente"){const a=Math.random()*TAU,ca=Math.cos(a),sa=Math.sin(a),qx=P.x+rnd(-420,420),qy=P.y+rnd(-320,320),sx=qx-ca*1150,sy=qy-sa*1150;
-    if(sx<200||sx>W-200||sy<200||sy>H-200)return null;const cl=[];
+    if(sx<200||sx>W-200||sy<200||sy>H-200||!stLibre(sx,sy)||!stLibre(qx,qy)||!stLibre(qx+ca*900,qy+sa*900))return null;const cl=[]; // modo historia: por zona abierta
     for(let i=0;i<5;i++){const o=(i-2)*130,b=-Math.abs(i-2)*60,c=mkCloud(sx-sa*o+ca*b,sy+ca*o+sa*b,{m:1,age:2.6,life:90,fv:1});c.r=rnd(40,47);clouds.push(c);cl.push(c)}
     return{k,n:FEVN[k],ann:"Pasa un frente de nubes: ¡cómetelo!",t:42,t0:42,ca,sa,v:rnd(95,112),cl,ate:0,ic:"cloud"}}
   if(k==="fuego"){let best=null;for(let i=0;i<90;i++){const t=trees[(Math.random()*trees.length)|0];if(!t||t.st!==0)continue;const d=dist(t.x,t.y,P.x,P.y);
@@ -5017,7 +5042,7 @@ function funEvMk(k){const Rd=rad();
     if(!best)return null;best.st=1;best.fire=rnd(34,40);best.wet=0;
     const pts=[[best.x+rnd(-80,80),best.y-900]];for(let i=1;i<7;i++){const q=i/7;pts.push([lerp(pts[0][0],best.x,q)+(Math.random()-.5)*50,lerp(pts[0][1],best.y,q)])}pts.push([best.x,best.y]);
     bolts.push({pts,t:.45,x:best.x,y:best.y});funMark(best.x,best.y,18);flash=Math.max(flash,.18);noiseShot(.15,"highpass",3000,800,.18,AU.sfx);noiseShot(2,"lowpass",300,45,.4,AU.sfx,.7,.1);
-    const grp=trees.filter(t=>Math.abs(t.x-best.x)<420&&Math.abs(t.y-best.y)<420);
+    const grp=trees.filter(t=>Math.abs(t.x-best.x)<420&&Math.abs(t.y-best.y)<420&&stLibreR(t.x,t.y));
     return{k,n:FEVN[k],ann:"¡Un rayo seco prende el bosque! Apágalo",t:45,t0:45,x:best.x,y:best.y,grp,ext0:save.ext,ic:"fire"}}
   if(k==="banco"){let cx,cy,ann="Un banco de vapor: pasa por encima";const nw=nearWater(),dawn=tday>.9||tday<.05;
     if(dawn&&-seaD(P.x,P.y)<2200){const q=nearSea(P.x+rnd(-500,500),P.y,rnd(140,320));cx=clamp(q[0],200,W-200);cy=clamp(q[1],200,H-200);ann="Bruma del amanecer sobre el mar: ¡vapor!"}
@@ -5530,8 +5555,8 @@ queueMicrotask(()=>{
 const NCAP=10;
 // [nombre, zona que se abre, poder (clave de UPS o "sigilo"), cómo se usa, jefe (id en JEFES si ya existe), nombre del jefe, barrera]
 const CAPI=[null,
- {n:"El lago y el pueblo",zona:"el lago y el pueblo",poder:null,pn:"Llover, beber y comer nubes",jefe:"gloton",jn:"El Glotón",muro:"viento"},
- {n:"La ciudad y el aeródromo",zona:"la ciudad, el aeródromo y la granja",poder:"rayo",pn:"Rayo",pt:"la tecla E o el botón Rayo (con tamaño 3 y agua)",jn:"La Escuadrilla Siembranubes",muro:"viento"},
+ {n:"El lago y el pueblo",zona:"el lago, el pueblo y la granja",poder:null,pn:"Llover, beber y comer nubes",jefe:"gloton",jn:"El Glotón",muro:"viento"},
+ {n:"La ciudad y el aeródromo",zona:"la ciudad, el aeródromo y la feria",poder:"rayo",pn:"Rayo",pt:"la tecla E o el botón Rayo (con tamaño 3 y agua)",jn:"La Escuadrilla Siembranubes",muro:"viento"},
  {n:"El bosque",zona:"el bosque, el viñedo y los molinos",poder:"trueno",pn:"Trueno",pt:"la tecla T o el botón Trueno",jn:"La Humareda",muro:"niebla"},
  {n:"La costa y el puerto",zona:"la costa, la playa, el puerto y la isla",poder:"rafaga",pn:"Ráfaga",pt:"Mayús o el botón Ráfaga",jn:"Galerna",muro:"bruma"},
  {n:"La alta montaña",zona:"las montañas del valle y la alta montaña",poder:"nevada",pn:"Nevada",pt:"la tecla G o el botón Nevada",jn:"Cierza, la Ventisca",muro:"tormenta"},
@@ -5563,7 +5588,7 @@ function stS(){if(save.story&&save.story.v)return save.story;
 // el capítulo de una partida de antes: lo más lejos que ya había llegado (poderes, sitios vistos o jefas vencidas)
 function stCapViejo(){const s=save.seen,a=save.ach,M=(save.mec&&save.mec.won)||{},w=save.mundo||{},l=w.lug||{};let c=1;
   const sube=(k,ok)=>{if(ok&&k>c)c=k};
-  sube(2,s.ciudad||s.aerodromo||s.granja||s.feria||l.aerodromo||l.feria||up("rayo")||["a1","a2","a3","a4","a5","a6","a7"].every(k=>save.mis[k]));
+  sube(2,s.ciudad||s.aerodromo||s.feria||l.aerodromo||l.feria||up("rayo")||["a1","a2","a3","a4","a5","a6","a7"].every(k=>save.mis[k]));
   sube(3,s.bosque||s.vinedo||l.vinedo);
   sube(4,s.puerto||s.mar||s.playa||l.playa||a.isla||up("rafaga")||M[2]);
   sube(5,s.montana||s.embalse||s.nieve||w.valle||up("nevada")||M[3]);
@@ -5579,15 +5604,23 @@ function stPoderes(c,quiet){for(let k=2;k<=Math.min(c,NCAP);k++){const p=CAPI[k]
 const ST_A=[4700,3350],ST_B=[6400,4300];
 // capítulo 1: una cápsula alrededor del lago y el pueblo, con el borde algo irregular
 function stCh1(x,y){return segD(x,y,ST_A[0],ST_A[1],ST_B[0],ST_B[1])<1000+260*(natNoise(x/700+3,y/700+7)-.5)}
-const ST_AER={x:3100,y:2900,w:1000,h:1650}; // aeródromo con margen
+const ST_AER={x:3100,y:2900,w:1000,h:1580},ST_FER={x:3060,y:5070,w:880,h:780}; // aeródromo y feria con margen (capítulo 2)
+// la zona entera del capítulo 1: la cápsula de arriba (el valle del Glotón: sus nubecitas y su portillo usan solo stCh1)
+// más la granja, el pasto y el molino, las praderas del oeste, el paso entre el aeródromo y la feria y el río abajo.
+// El bosque (con su linde) queda fuera; el aeródromo y la feria se miran antes en capAt0.
+function stCh1z(x,y){if(stCh1(x,y))return true;const n=200*(natNoise(x/650+11,y/650+5)-.5);
+  if(((x-2200)/2000)**2+((y-1700)/1550)**2<1)return false;
+  if(x<3150)return y>2950+n*.5&&y<5560+n*.4;
+  return x<5900&&y>3700&&y<5150+n*.5}
 function capAt0(x,y){
   if(x>=W0||y>=H0){if(seaD(x,y)>0||regIsla(x,y))return 9;const B=REG.base;if(x>B.x-350&&x<B.x+B.w+350&&y>B.y-350&&y<B.y+B.h+350)return 8;
     const n=regN(x,y);if(regWDn(x,y,n)>.5)return 7;if(regWSn(x,y,n)>.5||x<W0+600&&y<4300)return 5;return 6}
-  if(inRect(x,y,ST_AER))return 2;
-  if(stCh1(x,y))return 1;
+  if(inRect(x,y,ST_AER)||inRect(x,y,ST_FER))return 2;
+  if(stCh1z(x,y))return 1;
+  if(x<3100&&((x-2200)/2000)**2+((y-1700)/1550)**2<1)return 3; // la linde del bosque, al norte de la granja
   if(seaD(x,y)>-60)return 4;            // mar del valle, playa e isla perdida
   if(x>=7000&&y>=3400)return 2;         // ciudad
-  if(x<4300&&y>=2800&&y<5600)return 2;  // granja y feria, junto al aeródromo
+  if(x<4300&&y>=2800&&y<5600)return 2;  // alrededor del aeródromo y de la feria
   if(y>=4400)return 4;                  // río abajo, playa y puerto
   if(x>=5600)return 5;                  // montañas, ovejas, embalse y valle escondido
   return 3}                             // bosque, viñedo y molinos
@@ -5595,7 +5628,9 @@ const ST_G=128,ST_NX=Math.ceil(W/ST_G),ST_NY=Math.ceil(H/ST_G),ST_CAP=new Int8Ar
 function capCell(i,j){if(i<0||j<0||i>=ST_NX||j>=ST_NY)return 99;const k=j*ST_NX+i;let v=ST_CAP[k];if(!v)v=ST_CAP[k]=capAt0(i*ST_G+ST_G/2,j*ST_G+ST_G/2);return v}
 const capAt=(x,y)=>capCell((x/ST_G)|0,(y/ST_G)|0);
 const stAbierto=()=>Math.min(stS().cap,NCAP);
-function stLibre(x,y){return capAt0(x,y)<=stAbierto()}
+// abierto de verdad: según el borde fino (capAt0) y según la rejilla con la que se pinta el velo (capAt); así lo que se ve
+// tapado por la barrera nunca es zona abierta, ni para la nube ni para lo que nace o se anuncia
+function stLibre(x,y){const c=stAbierto();return capAt0(x,y)<=c&&capAt(x,y)<=c}
 // corrientes largas: la ruta i sale solo si sus dos extremos y el camino recto están abiertos (para el minimapa y el mapa)
 function stRutaVista(r){const c=stAbierto();if(r._ok&&r._ok[0]===c)return r._ok[1];let ok=true;
   for(let i=0;i<=12&&ok;i++){const t=i/12;if(!stLibre(lerp(r[0],r[2],t),lerp(r[1],r[3],t)))ok=false}r._ok=[c,ok];return ok}
@@ -5626,12 +5661,22 @@ function stAbreYa(c){const I=CAPI[c];stPoderes(c,false);
 const STB={lx:0,ly:0,ok:0,tT:-9,pegado:0,abre:null,visto:{},lab:null,mc:null,mg:null,mi:null};
 const stGuiando=()=>pointerDown||(joy.on&&joy.m>.12)||keys["w"]||keys["a"]||keys["s"]||keys["d"]||keys["arrowup"]||keys["arrowdown"]||keys["arrowleft"]||keys["arrowright"];
 function stBarrera(dt){
-  if(stLibre(P.x,P.y)){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=0;return}
+  if(stLibre(P.x,P.y)){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=Math.max(0,STB.pegado-dt*.5);return} // baja poco a poco: si rebota contra el muro, se acumula
   if(!STB.ok||!stLibre(STB.lx,STB.ly)){P.x=P.tx=LAKE.x;P.y=P.ty=LAKE.y;P.vx=P.vy=0;STB.lx=P.x;STB.ly=P.y;STB.ok=1;cam.x=P.x;cam.y=P.y;return} // fuera del todo: al lago
   const k=capAt0(P.x,P.y),M=MURO[CAPI[Math.min(k,NCAP)].muro]||MURO.viento,dx=P.x-STB.lx,dy=P.y-STB.ly,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
-  P.x=STB.lx-nx*3;P.y=STB.ly-ny*3;if(!stLibre(P.x,P.y)){P.x=STB.lx;P.y=STB.ly}
-  P.vx=-nx*170;P.vy=-ny*170;P.dash=0;MEC.pvx=MEC.pvy=0;
-  STB.pegado+=dt;if(STB.pegado>1.5&&!stGuiando()){P.tx=P.x-nx*60;P.ty=P.y-ny*60}
+  // normal de la barrera: hacia dónde queda lo cerrado alrededor del último sitio libre
+  let gx=0,gy=0;for(let i=0;i<12;i++){const an=i*TAU/12,ox=Math.cos(an),oy=Math.sin(an);if(!stLibre(STB.lx+ox*ST_G,STB.ly+oy*ST_G)){gx+=ox;gy+=oy}}
+  let gl=Math.hypot(gx,gy);const bnx=gl>.01?gx/gl:nx,bny=gl>.01?gy/gl:ny;
+  // resbalar a lo largo del borde: se quita solo lo que entra en la barrera (antes rebotaba y se quedaba temblando)
+  const tx2=dx-(dx*bnx+dy*bny)*bnx,ty2=dy-(dx*bnx+dy*bny)*bny,sx=STB.lx+tx2*.95-bnx*2,sy=STB.ly+ty2*.95-bny*2;
+  if(stLibre(sx,sy)){P.x=sx;P.y=sy}else{P.x=STB.lx-bnx*3;P.y=STB.ly-bny*3;if(!stLibre(P.x,P.y)){P.x=STB.lx;P.y=STB.ly}}
+  const vn=P.vx*bnx+P.vy*bny;if(vn>0){P.vx-=vn*bnx;P.vy-=vn*bny}P.vx-=bnx*40;P.vy-=bny*40;P.dash=0;MEC.pvx=MEC.pvy=0;
+  // un destino tocado al otro lado se olvida: la nube se queda en el borde y puedes seguir moviéndote
+  if(!stLibre(P.tx,P.ty)&&!(joy.on&&joy.m>.12)&&!keys["w"]&&!keys["a"]&&!keys["s"]&&!keys["d"]&&!keys["arrowup"]&&!keys["arrowdown"]&&!keys["arrowleft"]&&!keys["arrowright"]){P.tx=P.x-bnx*90;P.ty=P.y-bny*90}
+  STB.pegado+=dt;if(STB.pegado>1.5&&!stGuiando()){P.tx=P.x-bnx*60;P.ty=P.y-bny*60}
+  // red de seguridad: si algo (viento, corriente, jefe…) la tiene pegada al muro más de 2,5 s, se recoloca un poco hacia dentro
+  if(STB.pegado>2.5){for(const dd of [160,280,420]){const qx=STB.lx-bnx*dd,qy=STB.ly-bny*dd;if(stLibre(qx,qy)){P.x=P.tx=qx;P.y=P.ty=qy;P.vx=P.vy=0;break}}STB.pegado=0;
+    if(FUN.rideJ){FUN.rideJ.cerr=1;FUN.rideJ=null}}
   if(time-STB.tT>1.3){STB.tT=time;whoosh();FEEL.trauma=Math.min(1,FEEL.trauma+.18);floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:1.8,txt:M.e,bad:1});
     for(let i=0;i<8;i++){const a=Math.atan2(ny,nx)+Math.PI+rnd(-.8,.8);puff(P.x+nx*rad(),P.y-alt()*.5+ny*rad()*.5,Math.cos(a)*90,Math.sin(a)*60,rad()*.16,.7)}
     if(!STB.visto[k]){STB.visto[k]=1;toast("Barrera",M.n,"Por aquí no se pasa todavía: se abre en el capítulo "+k+", «"+CAPS[k]+"».",null,"")}}}
@@ -5792,7 +5837,7 @@ function jfEstado(){const S=stS(),c=S.cap;if(c>NCAP)return null;const I=CAPI[c],
    Fase 3: hambriento, encoge. Su punto débil (la barriga vacía) solo se ve con la lluvia: llueve encima y lo empujas
    lejos de ti; hay que sacarlo del valle por el portillo del norte (la barra es lo lejos que le queda). Cada nubecita
    que se come le devuelve fuerza; si se come 10 en un mismo combate, o te deja seca a su lado, gana él y vuelve al rato. */
-const GLO={ref:{x:CHURCH.x,y:CHURCH.y+20,r:230},port:null,max:10};
+const GLO={ref:{x:CHURCH.x,y:CHURCH.y+20,r:230},port:null,max:12}; // max: si se come tantas en un combate, gana él (antes 10: el novato perdía casi siempre así)
 function gloPortillo(){if(GLO.port)return GLO.port;let x=5300,y=3300;while(y>1200&&stCh1(x,y))y-=20;GLO.port={x,y:y+150,r:170,yb:y};return GLO.port}
 function gloSitio(b){for(let k=0;k<60;k++){const a=Math.random()*TAU,r=rnd(250,1200),x=5400+Math.cos(a)*r*1.3,y=3750+Math.sin(a)*r*.8;
     if(stCh1(x,y)&&!WATER[zoneAt(x,y)]&&dist(x,y,GLO.ref.x,GLO.ref.y)>520&&dist(x,y,b.x,b.y)>520&&dist(x,y,P.x,P.y)>300)return[x,y]}return[5000,4100]}
@@ -5830,7 +5875,7 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
     let nSig=0;for(const n of b.nub)if(n.st==="sigue")n.k=nSig++;
     for(const n of b.nub){n.ph+=dt;
       if(n.st==="libre"){const dg=dist(n.x,n.y,b.x,b.y)||1;n.t-=dt;
-        if(dg<430){n.x+=(n.x-b.x)/dg*52*dt;n.y+=(n.y-b.y)/dg*52*dt;n.miedo=1}
+        if(dg<430){n.x+=(n.x-b.x)/dg*60*dt;n.y+=(n.y-b.y)/dg*60*dt;n.miedo=1} // huyen un poco más deprisa (antes 52)
         else{n.miedo=0;if(n.t<=0){n.t=rnd(2.5,5);const a=Math.random()*TAU;n.tx=n.x+Math.cos(a)*180;n.ty=n.y+Math.sin(a)*130}const d=dist(n.x,n.y,n.tx,n.ty);if(d>4){n.x+=(n.tx-n.x)/d*22*dt;n.y+=(n.ty-n.y)/d*22*dt}}
         if(!stCh1(n.x,n.y)){n.x-= (n.x-5400)*.02;n.y-=(n.y-3750)*.02}
         if(nSig<3&&dist(n.x,n.y,P.x,P.y)<Rd*.9+40){n.st="sigue";n.k=nSig++;floats.push({x:n.x,y:n.y-90,t:1.4,txt:"¡voy contigo!"});tone("sine",880,1320,.18,.05,AU.ui)}}
@@ -5917,6 +5962,762 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
     // refugio: rótulo encima del campanario
     const R=GLO.ref;if(vis(R.x,R.y,R.r)&&!b.out){ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=C.water;ctx.fillText("Refugio",R.x,R.y-R.r*.75-14/zoom)}}};
 let GLO_G=null;const mkGloG=()=>GLO_G||(GLO_G=mkGlow("170,130,210"));
+/* ---------- Capítulo 3: la Humareda ---------- */
+// Todo el capítulo 3 (bosque, viñedo y molinos; poder: el trueno) vive en este bloque. No toca los literales CAPI ni MIS:
+// · Misiones (sustituyen a las del capítulo 3 de MIS; ids k3f…k3i): espantar a los estorninos del viñedo con un trueno
+//   (la lluvia no les asusta), deshacer bocanadas de humo con el trueno (con lluvia crecen), apagar unos rescoldos en el
+//   orden del viento (las chispas del foco de arriba vuelven a encender los de abajo) y aturdir a una rival.
+// · Preparación (JEFES.humareda.prep): sacar a truenos a los ciervos del bosque hasta el prado de los molinos (el trueno los
+//   espanta lejos de ti) y llenarse de agua.
+// · Jefe: la Humareda (ver su comentario, más abajo).
+// Estado propio en save.h3 (stH3): cv = dónde pastan los ciervos, cs = ciervos a salvo. Contadores: h3est, h3boc, h3resc.
+// Ganchos: envuelve stUpdate, stSuelo, stAire y stCielo (una llamada más al final de cada uno) y windGlobal: el viento se
+// queda quieto mientras dura un rescoldo o el combate, para que se pueda leer en el humo.
+CAPI[3].jefe="humareda";
+HIST.h3=["El bosque","Se ha disipado la niebla del bosque. Aquí un rayo es peligroso: un árbol seco prende enseguida. Por eso te enseño el trueno: retumba, aturde a las rivales y espanta a cualquiera sin quemar nada. Y fíjate en el humo: siempre dice hacia dónde sopla el viento."];
+for(let i=MIS.length-1;i>=0;i--)if(MIS[i][0]===3)MIS.splice(i,1);
+MIS.push(
+ [3,"k3f","Espanta a los estorninos del viñedo con un trueno (tecla T)",()=>ct("h3est"),1],
+ [3,"k3h","Deshaz bocanadas de humo con el trueno",()=>ct("h3boc"),3],
+ [3,"k3i","Apaga unos rescoldos del bosque en el orden del viento",()=>ct("h3resc"),1],
+ [3,"k3g","Aturde con el trueno a una nube rival",()=>ct("truenoRiv"),1]);
+ACH.push(["jf_humareda","Aire limpio","Vence a la Humareda y salva el bosque."],["jf_seca","Ni una gota de más","Vence a la Humareda sin llover nunca encima de ella."]);
+RL_LIST.estaciones.push("jf_humareda","?jf_seca");RL_HINT.jf_seca="Al humo no se le da de beber.";
+const H3_AR={x:2150,y:1650,r:1150},H3_PRADO={x:3950,y:1250,r:260},H3_CV0=[2750,1450],H3_VIN={x:4150,y:1550,w:1150,h:600},H3_VC={x:4725,y:1850},H3_POZA={x:1500,y:2500};
+const H3={sv:null,ev:null,evCd:6,aguaT:-99,fT:0,boc:[],hum:[],col:[],tip:{},herd:[],run:0,tT:0,wOn:0,wCur:0,wT:0};
+function stH3(){if(!save.h3)save.h3={v:1,cv:null,cs:0};return save.h3}
+const h3Pr=(o,a)=>o.x*Math.cos(a)+o.y*Math.sin(a); // posición a lo largo del viento: más pequeño = más arriba
+function h3Tip(k,txt,x,y){if(time-(H3.tip[k]||-99)<5)return;H3.tip[k]=time;floats.push({x:x===undefined?P.x:x,y:y===undefined?P.y-alt()-rad()*.8:y,t:2.4,txt,bad:1})}
+function h3Humo(x,y,r,k){if(H3.hum.length>90)return;H3.hum.push({x,y,r,vx:WGX*.45+rnd(-8,8),vy:WGY*.45-16+rnd(-6,6),t:0,l:rnd(4,6.5)*(k||1),k:k||1})}
+// sitio para un foco: dentro del bosque, abierto, en seco y lejos de la charca y del camping
+function h3Ok(x,y){const F=FORESTS[0];return((x-F.x)/(F.rx*.9))**2+((y-F.y)/(F.ry*.9))**2<1&&stLibre(x,y)&&!WATER[zoneAt(x,y)]&&dist(x,y,H3_POZA.x,H3_POZA.y)>230&&dist(x,y,CAMP.x,CAMP.y)>160}
+const h3Foco=(x,y,md)=>({x,y,f:1,on:1,rel:0,md:md?1:0,ph:Math.random()*6,sm:0,st:0,wet:0,from:null});
+// n focos en fila a lo largo del viento (a), centrados en (cx,cy); si no caben, se acercan al centro de la arena
+function h3Cadena(cx,cy,a,n,gap){const c=Math.cos(a),s=Math.sin(a);
+  for(let k=0;k<10;k++){const ox=cx+(H3_AR.x-cx)*k*.12,oy=cy+(H3_AR.y-cy)*k*.12,out=[];let ok=true;
+    for(let i=0;i<n;i++){const u=(i-(n-1)/2)*gap,v=(i%2?1:-1)*rnd(20,60),x=ox+c*u-s*v,y=oy+s*u+c*v;if(k<9&&!h3Ok(x,y))ok=false;out.push(h3Foco(x,y))}
+    if(ok)return out}}
+// el foco encendido más cercano que queda más arriba del viento (el que le manda chispas)
+function h3Arriba(L,fo,a){let b=null,bp=1e9;const p=h3Pr(fo,a);for(const o of L){if(o===fo||!o.on)continue;const q=h3Pr(o,a);if(q<p-40&&dist(o.x,o.y,fo.x,fo.y)<1000&&p-q<bp){bp=p-q;b=o}}return b}
+// lluvia sobre los focos y la regla del viento. on(fo,k,arriba): k = "casi" (apagado, pero le llegan chispas), "rel" (ha vuelto a prender), "out" (apagado del todo)
+function h3Focos(L,a,dt,E,on){
+  for(const fo of L){fo.ph+=dt;if(fo.st>0)fo.st-=dt;
+    if(fo.rel>0){fo.rel-=dt;if(fo.rel<=0){const up=h3Arriba(L,fo,a);if(up){fo.on=1;fo.f=.5;on(fo,"rel",up)}else on(fo,"out")}continue}
+    if(!fo.on)continue;
+    if(P.rain&&dist(E.rcx,E.rcy,fo.x,fo.y)<E.Rd*.9+45){fo.f-=dt*(fo.md?.32:.5)*(fm().fire||1);fo.wet=.3;
+      if(fo.f<=0){fo.on=0;fo.f=0;fo.st=3;const up=h3Arriba(L,fo,a);if(up){fo.rel=1.4;fo.from=up;on(fo,"casi",up)}else on(fo,"out")}}
+    else{fo.wet=Math.max(0,fo.wet-dt);if(fo.f<1)fo.f=Math.min(1,fo.f+dt*.05)}
+    fo.sm-=dt;if(fo.sm<=0){fo.sm=fo.md?.18:.3;h3Humo(fo.x+rnd(-14,14),fo.y-12,fo.md?16:11,fo.md?1.3:1)}}}
+// prende hasta n árboles cerca de (x,y), sobre todo a favor del viento
+function h3Prende(x,y,r,n,a){const c=Math.cos(a),s=Math.sin(a),L=[];
+  for(const t of trees){if(t.st!==0||Math.abs(t.x-x)>r||Math.abs(t.y-y)>r)continue;const d=dist(t.x,t.y,x,y);if(d<r&&d>20&&((t.x-x)*c+(t.y-y)*s)/d>-.2)L.push(t)}
+  for(let i=0;i<n&&L.length;i++){const t=L.splice((Math.random()*L.length)|0,1)[0];t.st=1;t.fire=rnd(16,22);t.wet=0}}
+
+/* estorninos del viñedo: picotean la uva; la lluvia no les asusta, el trueno sí (misión k3f) */
+const H3E={st:"in",x:H3_VC.x,y:H3_VC.y,hx:H3_VC.x,hy:H3_VC.y,fx:0,fy:0,t:0,mT:0,ang:0,b:[]};
+for(let i=0;i<16;i++)H3E.b.push({ox:rnd(-85,85),oy:rnd(-45,45),ph:Math.random()*TAU});
+function h3Estorninos(dt,E){const K=H3E;K.t-=dt;
+  if(K.st==="in"){K.mT-=dt;if(K.mT<=0){K.mT=rnd(12,20);K.hx=H3_VIN.x+rnd(160,H3_VIN.w-160);K.hy=H3_VIN.y+rnd(120,H3_VIN.h-120)}goTo(K,K.hx,K.hy,25,dt);
+    if(P.rain&&dist(E.rcx,E.rcy,K.x,K.y)<E.Rd+100)h3Tip("est","ni caso: a la lluvia no le tienen miedo",K.x,K.y-60)}
+  else if(K.st==="out"){goTo(K,K.fx,K.fy,230,dt);if(K.t<=0)K.st="vuelve"}
+  else if(goTo(K,K.hx,K.hy,200,dt))K.st="in"}
+
+/* los ciervos del bosque (preparación): el trueno los espanta lejos de ti; hay que llevarlos al prado de los molinos */
+for(let i=0;i<5;i++){const o={home:{c:1,x:H3_CV0[0],y:H3_CV0[1],r:70},sp:22,x:H3_CV0[0]+rnd(-50,50),y:H3_CV0[1]+rnd(-40,40),tx:0,ty:0,wait:Math.random()*3,wet:0,ever:0,ph:Math.random()*TAU,ang:0,uc:"#8a623f",h3:1};
+  o.tx=o.x;o.ty=o.y;H3.herd.push(o)}
+function h3HerdC(){let x=0,y=0;for(const o of H3.herd){x+=o.x;y+=o.y}return[x/H3.herd.length,y/H3.herd.length]}
+function h3Herd(x,y,snap){for(const o of H3.herd){o.home={c:1,x,y,r:70};if(snap){o.x=x+rnd(-60,60);o.y=y+rnd(-45,45)}pick(o);o.wait=0}}
+const h3PastoOk=(x,y)=>x>150&&y>150&&x<W0-150&&y<H0-150&&stLibre(x,y)&&!WATER[zoneAt(x,y)]&&(capAt0(x,y)===3||capAt0(x,y)===1);
+function h3Manada(dt){const S=stH3();H3.run=Math.max(0,H3.run-dt);for(const o of H3.herd){o.sp=H3.run>0?95:22;walk(o,1,dt)}
+  if(S.cs||curCap()!==3)return;const c=h3HerdC();
+  if(dist(c[0],c[1],H3_PRADO.x,H3_PRADO.y)<H3_PRADO.r){S.cs=1;S.cv=[H3_PRADO.x,H3_PRADO.y];h3Herd(H3_PRADO.x,H3_PRADO.y);gain(30,c[0],c[1]);karma(3);
+    toast("Bosque","¡Los ciervos están a salvo!","Pastan tranquilos en el prado de los molinos, lejos del humo.",sOk);persist()}}
+
+/* rescoldos del bosque (misiones k3h y k3i): tres focos en fila con el viento y bocanadas de humo encima */
+function h3EvNuevo(){const wa=Math.atan2(WGY,WGX),c=Math.cos(wa),s=Math.sin(wa);
+  for(let k=0;k<30;k++){const an=Math.random()*TAU,d=rnd(550,950),x=P.x+Math.cos(an)*d,y=P.y+Math.sin(an)*d;if(!h3Ok(x,y))continue;
+    const fo=[];let ok=true;for(let i=0;i<3;i++){const u=(i-1)*270,v=(i===1?1:-1)*rnd(25,70),fx=x+c*u-s*v,fy=y+s*u+c*v;if(!h3Ok(fx,fy)){ok=false;break}fo.push(h3Foco(fx,fy))}
+    if(!ok)continue;
+    H3.ev={x,y,wa,fo,t:0,err:0,bT:9,fin:0,lejos:0,pista:0};for(const f of fo)H3.boc.push(h3Boca(f));
+    toast("Bosque","Rescoldos humeantes","Unas brasas mal apagadas echan humo cerca de ti. Mira hacia dónde va el humo.",sAsk);return true}
+  return false}
+const h3Boca=fo=>({x:fo.x+rnd(-30,30),y:fo.y+rnd(-20,20),r:38,fo,ph:Math.random()*6,pf:mkPuffs(7),gone:0});
+const h3EvDonde=()=>H3.ev&&!H3.ev.fin?[H3.ev.x,H3.ev.y,420]:[FORESTS[0].x,FORESTS[0].y,700];
+function h3Rescoldos(dt,E){const ch=curCap(),ev=H3.ev;
+  if(!ev){H3.evCd-=dt;const F=FORESTS[0];
+    if(ch===3&&!JF.b&&(!save.mis.k3h||!save.mis.k3i)&&H3.evCd<=0&&!hCard&&((P.x-F.x)/(F.rx*1.05))**2+((P.y-F.y)/(F.ry*1.05))**2<1&&!h3EvNuevo())H3.evCd=3;
+    return}
+  ev.t+=dt;
+  h3Focos(ev.fo,ev.wa,dt,E,(fo,k)=>{
+    if(k==="casi")floats.push({x:fo.x,y:fo.y-60,t:2.2,txt:"¡las chispas de arriba lo prenden otra vez!",bad:1});
+    else if(k==="rel"){ev.err++;tone("sawtooth",300,150,.3,.04,AU.sfx);if(ev.err>=2)ev.pista=1;
+      if(ev.err===1)toast("La vieja nube","Mira hacia dónde va el humo","Ese es el viento, y las chispas viajan con él. Empieza por el foco de arriba, el que no recibe chispas de ningún otro.",chime)}
+    else{sOk();gain(8,fo.x,fo.y);floats.push({x:fo.x,y:fo.y-60,t:2,txt:"¡apagado!"})}});
+  if(!ev.fin&&ev.fo.every(f=>!f.on&&f.rel<=0)){ev.fin=.001;cnt("h3resc");gain(25,ev.x,ev.y);karma(2);feedback("small",ev.x,ev.y);
+    toast("Bosque","¡Rescoldos apagados!","Del de arriba al de abajo, como manda el viento.",sOk);for(const o of H3.boc)if(!o.gone)o.gone=.001;H3.evCd=20}
+  if(ev.fin){ev.fin+=dt;if(ev.fin>6)H3.ev=null;return}
+  // las bocanadas vuelven a salir de los focos encendidos
+  ev.bT-=dt;if(ev.bT<=0){ev.bT=9;for(const f of ev.fo)if(f.on&&H3.boc.filter(o=>!o.gone).length<4&&!H3.boc.some(o=>!o.gone&&o.fo===f))H3.boc.push(h3Boca(f))}
+  // si te vas muy lejos, los apagan los guardas
+  if(dist(P.x,P.y,ev.x,ev.y)>3200){ev.lejos+=dt;if(ev.lejos>25){H3.ev=null;H3.evCd=10;for(const o of H3.boc)if(!o.gone)o.gone=.001}}else ev.lejos=0}
+function h3Bocanadas(dt,E){const ev=H3.ev,wa=ev?ev.wa:Math.atan2(WGY,WGX);
+  for(const o of H3.boc){o.ph+=dt;if(o.gone){o.gone+=dt;continue}
+    const fo=o.fo,tx=fo.x+Math.cos(wa)*120+Math.sin(o.ph*.7)*40,ty=fo.y+Math.sin(wa)*120+Math.cos(o.ph*.5)*25,d=dist(tx,ty,o.x,o.y);if(d>4){o.x+=(tx-o.x)/d*Math.min(d,35*dt);o.y+=(ty-o.y)/d*Math.min(d,35*dt)}
+    if(P.rain&&dist(E.rcx,E.rcy,o.x,o.y)<E.Rd*.85+o.r*.6){o.r=Math.min(80,o.r+dt*14);h3Tip("boc","¡con tu lluvia el humo crece!",o.x,o.y-150)}else o.r+=(38-o.r)*Math.min(1,dt*.08)}
+  if(H3.boc.length)H3.boc=H3.boc.filter(o=>!o.gone||o.gone<1)}
+
+/* un trueno: estorninos, ciervos y bocanadas (el jefe lo recibe por jfEvento, en el molde) */
+function h3Trueno(o){const K=H3E,S=stH3();
+  if(K.st==="in"&&dist(o.x,o.y,K.x,K.y)<o.R+380){K.st="out";K.t=rnd(40,60);K.fx=clamp(K.x-1800+rnd(-400,400),100,W0-100);K.fy=clamp(K.y-900+rnd(-300,300),100,H0-100);
+    cnt("h3est");caw();gain(12,K.x,K.y);karma(2);floats.push({x:K.x,y:K.y-70,t:2,txt:"¡fuera, estorninos!"})}
+  if(!S.cs){const c=h3HerdC(),dd=dist(c[0],c[1],o.x,o.y);
+    if(dd<o.R*1.6+140){let dx=c[0]-o.x,dy=c[1]-o.y;if(Math.hypot(dx,dy)<1){const an=Math.random()*TAU;dx=Math.cos(an);dy=Math.sin(an)}
+      const a0=Math.atan2(dy,dx);let best=null;for(const D of [480,340,220])for(const da of [0,.35,-.35,.7,-.7]){if(best)break;const x=c[0]+Math.cos(a0+da)*D,y=c[1]+Math.sin(a0+da)*D;if(h3PastoOk(x,y))best=[x,y]}
+      if(best){S.cv=best;h3Herd(best[0],best[1]);H3.run=5;h3Tip("herd","¡los ciervos huyen lejos del trueno!",c[0],c[1]-60)}}}
+  let n=0;for(const b of H3.boc)if(!b.gone&&dist(b.x,b.y,o.x,o.y)<o.R+b.r){b.gone=.001;n++;for(let i=0;i<6;i++)h3Humo(b.x+rnd(-b.r,b.r),b.y-100+rnd(-20,20),12,.5)}
+  if(n){cnt("h3boc",n);gain(6*n,o.x,o.y);floats.push({x:o.x,y:o.y-alt()-rad(),t:2,txt:n>1?"¡"+n+" bocanadas deshechas!":"¡bocanada deshecha!"})}
+  const b=JF.b;if(b&&b.D===JEFES.humareda&&!b.out&&time-(b.tHit||-9)>.5&&dist(b.x,b.y,o.x,o.y)>o.R+b.r*.85&&dist(b.x,b.y,o.x,o.y)<o.R+b.r+900)h3Tip("lejos","acércate más: el trueno no la alcanza")}
+
+/* La Humareda (jefe del capítulo 3). Nube de humo negro nacida del tocón quemado del centro del bosque.
+   · Si le llueves encima, crece y se cura; si llega a ser enorme te envuelve y pierdes.
+   · Se alimenta de sus focos (fuegos en el suelo) y de los árboles que arden cerca, y se pone a favor del viento, encima del
+     foco de más abajo (en la fase 3, sobre el foco madre). La lluvia apaga los focos, pero en el orden del viento: si apagas
+     uno con otro encendido más arriba (de donde viene el viento), sus chispas lo vuelven a prender.
+   · Punto débil, el trueno: la dispersa unos segundos y deja al descubierto el foco que tapaba. Con focos encendidos apenas
+     le hace nada; sin focos le quita mucho. Cada fase se cierra con un trueno sobre la Humareda hambrienta.
+   · Fase 1: tres focos en fila con el viento; lluvia de ceniza (círculo). Fase 2: el viento rola, tres focos nuevos y brasas a
+     favor del viento (franja) que prenden árboles. Fase 3: vuelve al tocón (foco madre, tarda en apagarse) con dos focos más
+     abajo; columnas de humo que te secan (tres círculos). */
+const HUM={fdano:9,tfed:5,tham:15,disp:8,rMax:430};
+const humSuelo=b=>b.ph===1?67:b.ph===2?31:3; // con focos encendidos la vida no baja de aquí: cada fase se cierra con un trueno
+const humBueno=b=>{const lit=b.fo.filter(f=>f.on);return lit.length?lit.reduce((m,f)=>h3Pr(f,b.wa)<h3Pr(m,b.wa)?f:m):null}; // el de más arriba
+function humTrueno(b){const fed=b.fed;b.tHit=time;b.disp=HUM.disp;b.mouth=1;b.av.length=0;const d=dist(b.x,b.y,P.x,P.y)||1;b.x+=(b.x-P.x)/d*200;b.y+=(b.y-P.y)/d*200;
+  if(fed)b.hp=Math.max(humSuelo(b),b.hp-HUM.tfed);else b.hp-=HUM.tham;
+  const cy=b.y-b.r*.75-60;for(let i=0;i<16;i++){const an=Math.random()*TAU;h3Humo(b.x+Math.cos(an)*b.r*.6,cy+Math.sin(an)*b.r*.4,22,.7)}
+  floats.push({x:b.x,y:cy-b.r-30,t:2.4,txt:fed?"¡dispersa! pero sus focos la rehacen":"¡sin focos no se rehace!",bad:fed?1:0});feedback(fed?"medium":"large",b.x,b.y)}
+function humFoco(b,fo,k){
+  if(k==="casi")floats.push({x:fo.x,y:fo.y-60,t:2.2,txt:"¡las chispas de arriba lo prenden otra vez!",bad:1});
+  else if(k==="rel"){b.err++;tone("sawtooth",300,150,.3,.04,AU.sfx);if(b.err===1)toast("La vieja nube","Primero el de arriba del viento","El humo va hacia donde sopla el viento, y las chispas con él. Apaga antes el foco del que salen las chispas.",chime)}
+  else{b.hp=Math.max(humSuelo(b),b.hp-(fo.md?10:b.ph===3?7:HUM.fdano));b.hitT=.4;gain(10,fo.x,fo.y);sOk();feedback("small",fo.x,fo.y);
+    floats.push({x:fo.x,y:fo.y-60,t:2,txt:fo.md?"¡foco madre apagado!":"¡foco apagado!"});
+    if(!b.fo.some(f=>f.on||f.rel>0))floats.push({x:b.x,y:b.y-b.r*1.7-60,t:3,txt:"¡sin alimento! remátala con un trueno"})}}
+function humAtaque(b,C){const ph=b.ph,k=b.k;b.mouth=1;
+  if(ph===2&&k%2===0||ph===3&&k%3===2){jfAviso(b,{k:"franja",x:b.x,y:b.y,a:b.wa,l:950,w:200,t:2,golpe:o=>humBrasas(b,o,C)});b.atk=ph===2?5.5:5;return}
+  if(ph===3&&k%3===1){const pts=[[P.x,P.y]];for(let i=0;i<2;i++){const an=Math.random()*TAU,r=rnd(240,340);pts.push([P.x+Math.cos(an)*r,P.y+Math.sin(an)*r])}
+    for(const [x,y] of pts)b.av.push({k:"circulo",x,y,r:150,t:1.5,t0:1.5,golpe:o=>humColumna(b,o,C)});tone("square",420,640,.25,.04,AU.sfx);b.atk=5;return}
+  jfAviso(b,{k:"circulo",x:P.x,y:P.y,r:170+20*ph,t:1.8,cz:1,golpe:o=>humCeniza(b,o,C)});b.atk=ph===1?6.5:5.5}
+function humCeniza(b,o,C){noiseShot(.8,"lowpass",900,200,.25,AU.sfx);for(let i=0;i<10;i++)h3Humo(o.x+rnd(-.7,.7)*o.r,o.y+rnd(-.4,.4)*o.r,10,.5);
+  if(jfDentro(o,P.x,P.y)){P.w=Math.max(0,P.w-C*.09);mecFloat("¡ceniza! te seca",1);feedback("medium",P.x,P.y)}}
+function humBrasas(b,o,C){whoosh();const c=Math.cos(o.a),s=Math.sin(o.a),L=[];
+  for(const t of trees){if(t.st!==0||Math.abs(t.x-o.x)>o.l+150||Math.abs(t.y-o.y)>o.l+150)continue;if(jfDentro(o,t.x,t.y))L.push(t)}
+  let n=0;for(;n<3&&L.length;n++){const t=L.splice((Math.random()*L.length)|0,1)[0];t.st=1;t.fire=rnd(16,22);t.wet=0}
+  for(let i=0;i<16;i++){const u=Math.random()*o.l;sparks.push({x:o.x+c*u,y:o.y+s*u,vx:rnd(-60,60),vy:rnd(-90,-20),t:rnd(.5,1.1)})}
+  if(n)floats.push({x:o.x+c*o.l*.5,y:o.y+s*o.l*.5-40,t:2,txt:"¡prenden árboles!",bad:1});
+  if(jfDentro(o,P.x,P.y)){P.w=Math.max(0,P.w-C*.08);mecFloat("¡brasas!",1);feedback("medium",P.x,P.y)}}
+function humColumna(b,o,C){H3.col.push({x:o.x,y:o.y,t:0});noiseShot(.6,"bandpass",500,180,.2,AU.sfx);
+  if(jfDentro(o,P.x,P.y)){P.w=Math.max(0,P.w-C*.1);const d=dist(P.x,P.y,o.x,o.y)||1;MEC.pvx+=(P.x-o.x)/d*380;MEC.pvy+=(P.y-o.y)/d*380;mecFloat("¡columna de humo!",1);feedback("medium",P.x,P.y)}}
+// al irse (gane quien gane): se apagan sus focos y los árboles que ardían en su arena
+function humLimpia(b){for(const f of b.fo){f.on=0;f.rel=0}for(const t of trees)if(t.st===1&&dist(t.x,t.y,H3_AR.x,H3_AR.y)<H3_AR.r+400){t.st=0;t.fire=0;t.wet=8}}
+JEFES.humareda={id:"humareda",cap:3,n:"La Humareda",t:"el humo que no se deja mojar",col:"70,62,58",r:230,espera:20,exp:280,tam:2,
+  arena:{x:H3_AR.x,y:H3_AR.y,r:H3_AR.r},
+  aviso:"Del tocón quemado del corazón del bosque sube una humareda negra… y tiene ojos.",
+  h:"Si le llueves encima, crece. Apaga con lluvia los focos que la alimentan, del de arriba del viento al de abajo, y dispérsala con el trueno.",
+  prep:[["Cumple las misiones del capítulo",()=>misHechas(3)],
+    ["Pon a salvo a los ciervos: llévalos a truenos hasta el prado de los molinos",()=>!!stH3().cs,()=>{const c=h3HerdC();return"les quedan "+Math.max(0,Math.round((dist(c[0],c[1],H3_PRADO.x,H3_PRADO.y)-H3_PRADO.r)/10))+" m"}],
+    ["Llénate de agua: al menos el 80 %",()=>{if(P.w>=cap()*.8)H3.aguaT=time;return time-H3.aguaT<6},()=>"tienes "+Math.round(P.w/cap()*100)+" %"]],
+  prepDonde(){if(!stH3().cs){const c=h3HerdC();return[c[0],c[1],140]}if(time-H3.aguaT>=6)return hXY(hNear(H_WAT,o=>stLibre(o.x,o.y)));return null},
+  fases:{2:"¡El viento ha rolado! Ahora escupe brasas a favor del viento (franja roja): no te quedes debajo. Busca de dónde vienen las chispas.",
+    3:"¡Ha vuelto al tocón donde nació! Es el foco madre: dispérsala con un trueno, apágalo y luego los de abajo. Ojo con las columnas de humo."},
+  premioTxt:"El bosque respira y los ciervos vuelven a la charca.",
+  carta:["Huele a tierra mojada","La Humareda se ha deshecho en hilachas grises y el bosque vuelve a oler a resina. Ya lo has visto: no todo se arregla lloviendo más fuerte, hay que mirar de dónde viene el viento. Al sur, la bruma del mar se aparta: la costa te espera."],
+  ini(b){b.wa=rnd(-.5,.5);b.r=b.rT=230;b.disp=0;b.err=0;b.atk=5;b.k=0;b.fT=0;b.ig=4;b.tr=[];b.fed=1;b.llovido=0;b.mouth=0;b.pf=mkPuffs(12);b.sT=0;
+    b.x=H3_AR.x;b.y=H3_AR.y;b.fo=h3Cadena(H3_AR.x,H3_AR.y,b.wa,3,330);for(const f of b.fo)h3Prende(f.x,f.y,170,1,b.wa)},
+  fase(b,ph){b.disp=0;b.ig=4;b.wa+=(Math.random()<.5?1:-1)*rnd(1.9,2.4);
+    if(ph===2){b.hp=66;b.rT=250;b.fo=h3Cadena(H3_AR.x+Math.cos(b.wa+1.57)*260,H3_AR.y+Math.sin(b.wa+1.57)*260,b.wa,3,330)}
+    if(ph===3){b.hp=30;b.rT=210;const m=h3Foco(H3_AR.x,H3_AR.y,1),c=Math.cos(b.wa),s=Math.sin(b.wa);b.fo=[m];
+      for(const k of [380,720]){let x=m.x+c*k,y=m.y+s*k;for(let q=0;q<4&&!h3Ok(x,y);q++){x=m.x+c*k*(.8-q*.15);y=m.y+s*k*(.8-q*.15)}b.fo.push(h3Foco(x,y))}}
+    for(const f of b.fo)h3Prende(f.x,f.y,170,1,b.wa);b.atk=3;b.fed=1;
+    floats.push({x:P.x,y:P.y-alt()-rad()*.9,t:3,txt:ph===2?"¡el viento ha rolado!":"¡vuelve al tocón!"})},
+  update(b,dt,E){const {Rd,C}=E,ph=b.ph,a=b.wa,wc=Math.cos(a),ws=Math.sin(a);
+    b.disp=Math.max(0,b.disp-dt);b.mouth=Math.max(0,b.mouth-dt*1.5);
+    h3Focos(b.fo,a,dt,E,(fo,k)=>humFoco(b,fo,k));
+    const lit=b.fo.filter(f=>f.on);b.fed=lit.length>0||b.fo.some(f=>f.rel>0);
+    // los árboles que arden cerca la alimentan (y los focos prenden árboles a favor del viento)
+    b.fT-=dt;if(b.fT<=0){b.fT=.5;b.tr.length=0;for(const t of trees)if(t.st===1&&Math.abs(t.x-b.x)<700&&Math.abs(t.y-b.y)<700&&dist(t.x,t.y,b.x,b.y)<700&&b.tr.length<12)b.tr.push(t)}
+    const top=[0,100,66,30][ph];if(b.tr.length)b.hp=Math.min(top,b.hp+Math.min(.15,b.tr.length*.03)*dt);
+    // lluvia encima: crece y se cura
+    if(P.rain&&b.disp<=0&&dist(E.rcx,E.rcy,b.x,b.y)<Rd*.8+b.r*.5){b.llovido=1;b.hp=Math.min(top,b.hp+4*dt);b.r+=18*dt;b.mouth=Math.max(b.mouth,.6);
+      h3Tip("ll","¡le das agua al humo y crece! llueve sobre sus focos, no sobre ella",b.x,b.y-b.r*1.7-60);if(b.r>=HUM.rMax)b.pierde="ha crecido tanto que te ha envuelto en humo"}
+    else b.r+=(b.rT-b.r)*Math.min(1,dt*.25);
+    // dónde se pone: a favor del viento, encima del foco de más abajo (en la fase 3, del foco madre); sin focos, busca
+    // alimento: el árbol que arde más cerca o, si no hay, el tocón donde nació (no te persigue: tú tienes que ir a rematarla)
+    let tx,ty,v;const tg=lit.length?(ph===3&&lit.find(f=>f.md))||lit.reduce((m,f)=>h3Pr(f,a)>h3Pr(m,a)?f:m):null;
+    if(b.disp>0){tx=b.x+wc*40;ty=b.y+ws*40;v=20}else if(tg){tx=tg.x+wc*60;ty=tg.y+ws*60;v=70}
+    else{const t=b.tr.length?b.tr.reduce((m,t)=>dist(t.x,t.y,b.x,b.y)<dist(m.x,m.y,b.x,b.y)?t:m):H3_AR;tx=t.x;ty=t.y;v=35}
+    const d=dist(tx,ty,b.x,b.y);if(d>8){const k=Math.min(d,v*dt);b.x+=(tx-b.x)/d*k;b.y+=(ty-b.y)/d*k}
+    const da=dist(b.x,b.y,H3_AR.x,H3_AR.y);if(da>H3_AR.r){b.x=H3_AR.x+(b.x-H3_AR.x)/da*H3_AR.r;b.y=H3_AR.y+(b.y-H3_AR.y)/da*H3_AR.r}
+    // tocarla te seca
+    const dP=dist(P.x,P.y,b.x,b.y)||1;
+    if(b.disp<=0&&dP<Rd*.45+b.r*.55){P.w=Math.max(0,P.w-C*.045*dt);const k=140*dt;P.x+=(P.x-b.x)/dP*k;P.y+=(P.y-b.y)/dP*k;FEEL.trauma=Math.max(FEEL.trauma,.2);h3Tip("toca","el humo te seca: apártate")}
+    if(P.w<C*.18&&dP<b.r+900)h3Tip("sed","¡te quedas sin agua! bebe en la charca del bosque");
+    // ataques avisados (dispersa no ataca)
+    if(b.disp<=0&&!b.av.length){b.atk-=dt;if(b.atk<=0){b.k++;humAtaque(b,C)}}
+    // humo que suelta el cuerpo
+    b.sT-=dt;if(b.sT<=0){b.sT=.4;const an=Math.random()*TAU;h3Humo(b.x+Math.cos(an)*b.r*.7,b.y-b.r*.75-60+Math.sin(an)*b.r*.35,18,.8)}},
+  debil:{poder:"trueno",pos:b=>[b.x,b.y,b.r*.85],golpe(b){humTrueno(b)}},
+  flecha(b){const lit=b.fo.filter(f=>f.on);if(!lit.length)return[b.x,b.y,b.r];if(b.err>=2){const f=humBueno(b);return[f.x,f.y,80]}
+    let x=0,y=0;for(const f of lit){x+=f.x;y+=f.y}return[x/lit.length,y/lit.length,320]},
+  textoFase(b){const lit=b.fo.filter(f=>f.on).length,F="Fase "+b.ph+" · ";
+    if(!b.fed)return F+"¡sin alimento! remátala con un trueno"+(TRU.cd>0?" (listo en "+Math.ceil(TRU.cd)+" s)":"");
+    if(b.disp>0)return F+"¡dispersa! apaga ahora el foco que tapaba";
+    return F+"focos encendidos "+lit+"/"+b.fo.length+" · apágalos desde donde viene el viento"},
+  perder(b){humLimpia(b)},
+  premio(b){unlock("jf_humareda");if(!b.llovido)unlock("jf_seca");humLimpia(b)},
+  suelo(b,vis){const al=b.out?Math.max(0,1-b.out/3):1,e=humE(b);
+    ctx.globalAlpha=.3*al;ctx.fillStyle="#060c10";ctx.beginPath();ctx.ellipse(b.x,b.y,b.r*(.95+e*.5),b.r*.55*(1+e*.5),0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+    h3FocosDraw(b.fo,b.wa,vis,b.err>=2&&!b.out?humBueno(b):null)},
+  draw(b,vis){const al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),cy=b.y-b.r*.75-60,wc=Math.cos(b.wa),ws=Math.sin(b.wa),e=humE(b),C=funCol();
+    // ceniza que cae en los avisos de ceniza y columnas que suben
+    for(const o of b.av)if(o.cz){const p=1-o.t/o.t0;ctx.fillStyle="rgba(62,57,54,.85)";for(let i=0;i<18;i++){const u=(i*.618)%1,an=i*2.4,rr=o.r*Math.sqrt(u)*.95,h=(1-((p*1.6+u*1.7)%1))*240;ctx.globalAlpha=Math.min(1,p*2);ctx.fillRect(o.x+Math.cos(an)*rr-2,o.y+Math.sin(an)*rr*.7-h-2,4,4)}ctx.globalAlpha=1}
+    // hilos de humo que suben desde lo que la alimenta
+    if(!b.out&&e<.5){ctx.lineCap="round";ctx.strokeStyle="rgba(40,36,34,.3)";ctx.lineWidth=10;ctx.beginPath();
+      for(const f of b.fo)if(f.on)h3Hilo(f.x,f.y-12,b.x,cy+b.r*.35);for(const t of b.tr)h3Hilo(t.x,t.y-14,b.x,cy+b.r*.35);ctx.stroke();ctx.lineCap="butt"}
+    // cola: el humo que arrastra el viento
+    ctx.fillStyle="#2c2724";for(let i=3;i>=1;i--){const r=b.r*(.72-i*.12)*(1+e*.4),x=b.x+wc*b.r*(.6+i*.45)+Math.sin(time*.9+i)*14,y=cy+ws*b.r*(.45+i*.32)+Math.cos(time*.7+i)*10;ctx.globalAlpha=al*(.8-i*.15)*(1-e*.5);puffPath(x,y,r,b.pf,1,.85);ctx.fill()}ctx.globalAlpha=1;
+    // cuerpo: se abre en jirones cuando el trueno la dispersa
+    const sq=1+.05*Math.sin(time*2+b.ph0)+.1*b.mouth;ctx.save();ctx.translate(b.x,cy);ctx.scale(sq,2-sq);
+    if(e>0)for(let i=0;i<6;i++){const an=i*TAU/6+b.ph0+time*.3,dd=b.r*.95*e;h3Nube(Math.cos(an)*dd,Math.sin(an)*dd*.6,b.r*(.55-.15*e),b.pf,al*(1-e*.4))}
+    else h3Nube(0,0,b.r,b.pf,al*.97);
+    ctx.restore();
+    // brasas por dentro: brillan mientras come; al dispersarse se ve el corazón
+    ctx.globalCompositeOperation="lighter";ctx.globalAlpha=al*(b.fed?.32+.1*Math.sin(time*5):.12)*(1+e*.8);glow(GF,b.x,cy+b.r*.2,b.r*(.9+e*.3));
+    if(b.hitT>0){ctx.globalAlpha=Math.min(1,b.hitT*3)*al;glow(GW,b.x,cy,b.r)}ctx.globalCompositeOperation="source-over";
+    // cara: ojos de brasa, cejas y una boca que es una grieta encendida
+    if(e<.6){const ex=b.r*.27,ey=cy-b.r*.1,er=b.r*.1,lk=Math.atan2(P.y-b.y,P.x-b.x);ctx.globalAlpha=al*(1-e/.6);
+      ctx.fillStyle="#ffb347";for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(b.x+s*ex,ey,er*1.25,er*.7,s*.25,0,TAU);ctx.fill()}
+      ctx.fillStyle="#2a120a";for(const s of [-1,1]){ctx.beginPath();ctx.arc(b.x+s*ex+Math.cos(lk)*er*.45,ey+Math.sin(lk)*er*.25,er*.38,0,TAU);ctx.fill()}
+      ctx.strokeStyle="#140f0d";ctx.lineWidth=b.r*.05;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(b.x-ex-er*1.5,ey-er*1.5);ctx.lineTo(b.x-ex+er*.9,ey-er*.7);ctx.moveTo(b.x+ex+er*1.5,ey-er*1.5);ctx.lineTo(b.x+ex-er*.9,ey-er*.7);ctx.stroke();
+      const mo=.3+.7*b.mouth,my=cy+b.r*.27;ctx.strokeStyle="rgba(255,140,60,"+(.55+.45*mo)+")";ctx.lineWidth=b.r*.035;ctx.beginPath();
+      for(let i=0;i<=6;i++){const x=b.x-b.r*.28+i*b.r*.093,y=my+(i%2?1:-1)*b.r*.05*mo;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.lineCap="butt"}
+    ctx.globalAlpha=al;ctx.font="800 "+Math.round(20/zoom*.8+10)+"px Alegreya,Georgia,serif";ctx.textAlign="center";ctx.fillStyle="#e7c9a8";ctx.fillText(b.D.n,b.x,cy-b.r*(1.05+e*.3));
+    if(!b.out&&(!b.fed||e>0)){ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=C.amber;ctx.globalAlpha=al*(.65+.35*Math.sin(time*6));ctx.fillText(!b.fed?"¡sin alimento!":"¡dispersa!",b.x,cy-b.r*(1.05+e*.3)-24/zoom)}
+    ctx.globalAlpha=1}};
+const humE=b=>b.disp>0?Math.min(1,(HUM.disp-b.disp)/.35,b.disp/1.4):0; // cuánto está dispersa (0…1)
+function h3Hilo(x0,y0,x1,y1){const mx=(x0+x1)/2+Math.sin(time*.8+x0*.01)*40,my=Math.min(y0,y1)-60;ctx.moveTo(x0,y0);ctx.quadraticCurveTo(mx,my,x1,y1)}
+// humo negro: como drawCloud, pero oscuro
+function h3Nube(x,y,r,pf,al){ctx.globalAlpha=al;ctx.fillStyle="#1d1a18";puffPath(x,y+r*.14,r,pf,1);ctx.fill();ctx.fillStyle="#38322e";puffPath(x,y,r,pf,1);ctx.fill();ctx.fillStyle="#544b45";puffPath(x-r*.12,y-r*.14,r,pf,1,.55);ctx.fill();ctx.globalAlpha=1}
+// focos en el suelo: tierra quemada, leña (o el tocón), llamas, vapor al apagarse, la barra de lo que le queda y las chispas hacia el de abajo
+function h3FocosDraw(L,a,vis,pista){
+  for(const fo of L){if(!vis(fo.x,fo.y,160))continue;const s=fo.md?1.9:1.3,x=fo.x,y=fo.y;
+    if(fo.on){ctx.strokeStyle="rgba(255,138,80,"+(.45+.25*Math.sin(time*4+fo.ph))+")";ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=time*14;ctx.beginPath();ctx.ellipse(x,y,64*s,42*s,0,0,TAU);ctx.stroke();ctx.setLineDash([])}
+    ctx.fillStyle="rgba(28,22,18,.55)";ctx.beginPath();ctx.ellipse(x,y,46*s,30*s,0,0,TAU);ctx.fill();
+    if(fo.md){ctx.fillStyle="#3a2a20";ctx.beginPath();ctx.ellipse(x,y,24,16,0,0,TAU);ctx.fill();ctx.fillStyle="#5b4433";ctx.beginPath();ctx.ellipse(x,y-7,22,13,0,0,TAU);ctx.fill();
+      ctx.strokeStyle="#2a1d15";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y-7,13,7,0,0,TAU);ctx.stroke()}
+    else{ctx.strokeStyle="#3a2a20";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-18,y+6);ctx.lineTo(x+16,y-4);ctx.moveTo(x-14,y-6);ctx.lineTo(x+18,y+7);ctx.stroke();ctx.lineCap="butt"}
+    if(fo.on){const k=.4+.6*fo.f,fl=.85+.15*Math.sin(time*13+fo.ph*7);
+      for(let i=0;i<5;i++){const ox=(i-2)*9*s,h=(22+14*Math.sin(time*9+i*1.7+fo.ph))*s*k*fl;ctx.fillStyle=i%2?"rgba(255,170,60,.92)":"rgba(236,92,38,.92)";
+        ctx.beginPath();ctx.moveTo(x+ox-8*s,y-4);ctx.quadraticCurveTo(x+ox-4*s,y-4-h*.6,x+ox+Math.sin(time*6+i)*3,y-4-h);ctx.quadraticCurveTo(x+ox+4*s,y-4-h*.6,x+ox+8*s,y-4);ctx.fill()}
+      ctx.fillStyle="rgba(255,226,140,.9)";ctx.beginPath();ctx.ellipse(x,y-4,10*s*k,5*s*k,0,0,TAU);ctx.fill();
+      if(fo.wet>0){const w=56*s;ctx.fillStyle="rgba(13,24,28,.65)";ctx.fillRect(x-w/2,y+30*s,w,7);ctx.fillStyle="#e2a94b";ctx.fillRect(x-w/2,y+30*s,w*fo.f,7)}}
+    else if(fo.rel>0){ctx.globalAlpha=.5+.5*Math.sin(time*16);ctx.fillStyle="rgba(255,120,40,.9)";ctx.beginPath();ctx.ellipse(x,y-2,13*s,7*s,0,0,TAU);ctx.fill();ctx.globalAlpha=1}
+    if(fo.st>0&&!fo.on){ctx.strokeStyle="rgba(236,240,244,"+(fo.st/3*.65)+")";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();
+      for(let i=0;i<3;i++){const ox=(i-1)*14,h=30+((time*40+i*17)%40);ctx.moveTo(x+ox,y-8);ctx.quadraticCurveTo(x+ox+8*Math.sin(time*3+i),y-8-h*.5,x+ox,y-8-h)}ctx.stroke();ctx.lineCap="butt"}}
+  // chispas: de cada foco encendido al siguiente de más abajo del viento (así se lee el orden)
+  for(const fo of L){if(!fo.on)continue;const j=h3Abajo(L,fo,a);if(!j||!vis((fo.x+j.x)/2,(fo.y+j.y)/2,600))continue;
+    ctx.fillStyle="rgba(255,176,74,.95)";for(let i=0;i<8;i++){const u=(time*.5+i/8+fo.ph*.1)%1,px=fo.x+(j.x-fo.x)*u,py=fo.y+(j.y-fo.y)*u-Math.sin(u*Math.PI)*90;
+      ctx.globalAlpha=Math.sin(u*Math.PI);ctx.beginPath();ctx.arc(px,py,3.4,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+  if(pista&&vis(pista.x,pista.y,200)){const C=funCol(),pu=.5+.5*Math.sin(time*5);ctx.strokeStyle="rgba("+C.amberR+","+(.5+.4*pu)+")";ctx.lineWidth=4;ctx.setLineDash([12,10]);ctx.lineDashOffset=-time*24;
+    ctx.beginPath();ctx.ellipse(pista.x,pista.y,95,62,0,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.fillStyle=C.amber;ctx.fillText("empieza por aquí",pista.x,pista.y+78)}}
+function h3Abajo(L,fo,a){let b=null,bp=1e9;const p=h3Pr(fo,a);for(const o of L){if(o===fo||!(o.on||o.rel>0))continue;const q=h3Pr(o,a);if(q>p+40&&dist(o.x,o.y,fo.x,fo.y)<1000&&q-p<bp){bp=q-p;b=o}}return b}
+// luces de noche (encima del velo): focos, chispas y ojos de brasa
+function h3Luces(vis){const L=[];if(H3.ev)L.push(...H3.ev.fo);const b=JF.b,hu=b&&b.D===JEFES.humareda;if(hu)L.push(...b.fo);
+  const n=.3+.55*dark;ctx.globalCompositeOperation="lighter";
+  for(const fo of L)if(fo.on&&vis(fo.x,fo.y,120)){ctx.globalAlpha=n*(.6+.4*fo.f);glow(GF,fo.x,fo.y-6,(fo.md?95:65)*(.8+.1*Math.sin(time*11+fo.ph)))}
+  if(dark>.05){ctx.globalAlpha=dark*.7;for(const o of H3.boc)if(!o.gone&&vis(o.x,o.y,150)){const cy=o.y-100+Math.sin(o.ph*2)*6;glow(GF,o.x-o.r*.25,cy-o.r*.05,o.r*.22);glow(GF,o.x+o.r*.25,cy-o.r*.05,o.r*.22)}
+    if(hu&&!b.out&&vis(b.x,b.y,500)&&humE(b)<.6){const cy=b.y-b.r*.75-60;ctx.globalAlpha=dark*.6;glow(GF,b.x-b.r*.27,cy-b.r*.1,b.r*.25);glow(GF,b.x+b.r*.27,cy-b.r*.1,b.r*.25)}}
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}
+
+/* actualización: una llamada más al final de stUpdate */
+function h3Update(dt,Rd,C){
+  if(H3.sv!==save){H3.sv=save;H3.ev=null;H3.evCd=6;H3.boc.length=0;H3.hum.length=0;H3.col.length=0;H3.run=0;const S=stH3();h3Herd(...(S.cv||H3_CV0),true);
+    if(curCap()>3)for(const m of misDe(3))save.mis[m[1]]=1} // partidas que ya pasaron el capítulo 3: sus misiones nuevas cuentan como hechas
+  for(const s of H3.hum){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.r+=dt*9*s.k}if(H3.hum.length)H3.hum=H3.hum.filter(s=>s.t<s.l);
+  for(const c of H3.col)c.t+=dt;if(H3.col.length)H3.col=H3.col.filter(c=>c.t<1.4);
+  if(!started)return;
+  const [wx,wy]=windAt(P.x,P.y),E={Rd,C,rcx:P.x+wx*.3,rcy:P.y+wy*.3};
+  const b=JF.b;for(const o of TRU.ondas)if(!o.h3){o.h3=1;h3Trueno(o)}
+  h3Estorninos(dt,E);h3Manada(dt);h3Rescoldos(dt,E);h3Bocanadas(dt,E);
+  // el tocón del centro del bosque humea: ahí nacerá la Humareda
+  if(curCap()===3&&!JF.b&&Math.abs(P.x-H3_AR.x)<1500&&Math.abs(P.y-H3_AR.y)<1200){H3.tT-=dt;if(H3.tT<=0){H3.tT=.4;h3Humo(H3_AR.x+rnd(-8,8),H3_AR.y-16,8,.8)}}
+  // durante el combate el bosque de su arena no se quema entero: con 8 árboles ardiendo, los demás aguantan húmedos
+  if(b&&b.D===JEFES.humareda&&!b.out){H3.fT-=dt;if(H3.fT<=0){H3.fT=.5;const R=H3_AR.r+300;let n=0;for(const t of trees)if(t.st===1&&Math.abs(t.x-H3_AR.x)<R&&Math.abs(t.y-H3_AR.y)<R)n++;
+    if(n>=8)for(const t of trees)if(t.st===0&&Math.abs(t.x-H3_AR.x)<R&&Math.abs(t.y-H3_AR.y)<R)t.wet=Math.max(t.wet,.6)}}
+  // durante el combate no pasan corrientes de viento por su arena (te arrastraban lejos de los focos)
+  if(b&&b.D===JEFES.humareda&&!b.out){FUN.jetT=Math.max(FUN.jetT,4);for(const j of FUN.jets)if(j.ruta===undefined&&j.t<j.life-.6&&j.pts.some((p,k)=>k%4===0&&dist(p[0],p[1],H3_AR.x,H3_AR.y)<H3_AR.r+700))j.life=j.t+.6}
+  // el crepitar del fuego
+  const L=(b&&b.D===JEFES.humareda&&!b.out?b.fo:[]).concat(H3.ev?H3.ev.fo:[]);for(const f of L)if(f.on&&Math.abs(f.x-P.x)<700&&Math.abs(f.y-P.y)<600)nearFire+=3}
+// el viento se queda quieto mientras dura un rescoldo cercano o el combate (gira despacio hacia el suyo)
+function h3VientoObj(){const b=JF.b;if(b&&b.D===JEFES.humareda&&!b.out&&dist(P.x,P.y,H3_AR.x,H3_AR.y)<H3_AR.r+1500)return b.wa;
+  const ev=H3.ev;if(ev&&!ev.fin&&dist(P.x,P.y,ev.x,ev.y)<2600)return ev.wa;return null}
+{const w0=windGlobal;windGlobal=function(){w0();const a=h3VientoObj(),dw=clamp(time-H3.wT,0,.1);H3.wT=time;if(a===null){H3.wOn=0;return}
+  if(!H3.wOn){H3.wOn=1;H3.wCur=Math.atan2(WGY,WGX)}let d=a-H3.wCur;d=Math.atan2(Math.sin(d),Math.cos(d));H3.wCur+=clamp(d,-.9*dw,.9*dw);
+  const s=clamp(WSP,45,80);WGX=Math.cos(H3.wCur)*s;WGY=Math.sin(H3.wCur)*s;WSP=s}}
+{const u0=stUpdate;stUpdate=function(dt,z,Rd,A,C){u0(dt,z,Rd,A,C);h3Update(dt,Rd,C)}}
+/* dibujo: en el suelo (focos de los rescoldos, ciervos, prado, tocón, estorninos picoteando), en el aire (humo, bocanadas,
+   estorninos volando, columnas) y luces de noche */
+{const s0=stSuelo;stSuelo=function(vis){s0(vis);const C=funCol(),S=stH3(),ch=curCap();
+  if(H3.ev)h3FocosDraw(H3.ev.fo,H3.ev.wa,vis,H3.ev.pista&&!H3.ev.fin?H3.ev.fo.filter(f=>f.on).reduce((m,f)=>!m||h3Pr(f,H3.ev.wa)<h3Pr(m,H3.ev.wa)?f:m,null):null);
+  // el tocón donde nacerá
+  if(ch===3&&!JF.b&&vis(H3_AR.x,H3_AR.y,80)){ctx.fillStyle="rgba(28,22,18,.5)";ctx.beginPath();ctx.ellipse(H3_AR.x,H3_AR.y,40,26,0,0,TAU);ctx.fill();ctx.fillStyle="#3a2a20";ctx.beginPath();ctx.ellipse(H3_AR.x,H3_AR.y,22,15,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#4a382b";ctx.beginPath();ctx.ellipse(H3_AR.x,H3_AR.y-6,20,12,0,0,TAU);ctx.fill();ctx.globalAlpha=.4+.3*Math.sin(time*3);ctx.fillStyle="#d5562f";ctx.beginPath();ctx.ellipse(H3_AR.x,H3_AR.y-6,6,3.5,0,0,TAU);ctx.fill();ctx.globalAlpha=1}
+  // los ciervos y el prado seguro (mientras te preparas)
+  if(ch===3&&!S.cs&&misHechas(3)){const c=h3HerdC(),pu=.5+.5*Math.sin(time*3);ctx.lineWidth=4;ctx.setLineDash([14,12]);ctx.lineDashOffset=-time*20;
+    if(vis(c[0],c[1],200)){ctx.strokeStyle="rgba(214,170,120,"+(.45+.3*pu)+")";ctx.beginPath();ctx.ellipse(c[0],c[1],110,72,0,0,TAU);ctx.stroke()}
+    if(vis(H3_PRADO.x,H3_PRADO.y,H3_PRADO.r+80)){ctx.strokeStyle="rgba("+C.amberR+","+(.45+.3*pu)+")";ctx.beginPath();ctx.ellipse(H3_PRADO.x,H3_PRADO.y,H3_PRADO.r,H3_PRADO.r*.7,0,0,TAU);ctx.stroke()}
+    ctx.strokeStyle="rgba("+C.amberR+",.35)";ctx.lineWidth=3;ctx.setLineDash([8,16]);ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(H3_PRADO.x,H3_PRADO.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";
+    if(vis(c[0],c[1],200)){ctx.fillStyle="#e7c9a8";ctx.fillText("ciervos",c[0],c[1]-84)}if(vis(H3_PRADO.x,H3_PRADO.y,H3_PRADO.r)){ctx.fillStyle=C.amber;ctx.fillText("Prado seguro",H3_PRADO.x,H3_PRADO.y-H3_PRADO.r*.7-12/zoom)}}
+  // los ciervos de la preparación, algo mayores que los del bosque para que se vean
+  for(const q of H3.herd)if(vis(q.x,q.y,40)){const sc=1.5*pSc();ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ang);ctx.scale(sc,sc);ctx.fillStyle="#8a623f";ctx.beginPath();ctx.ellipse(0,0,11,5.5,0,0,TAU);ctx.fill();
+    ctx.fillStyle="#d9c7a3";ctx.beginPath();ctx.arc(-9,0,3,0,TAU);ctx.fill();ctx.fillStyle="#6f4d31";ctx.beginPath();ctx.arc(12,0,4,0,TAU);ctx.fill();
+    ctx.strokeStyle="#5a3e28";ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(13,-2);ctx.lineTo(17,-7);ctx.lineTo(19,-5);ctx.moveTo(13,2);ctx.lineTo(17,7);ctx.lineTo(19,5);ctx.stroke();ctx.restore()}
+  // estorninos picoteando la uva
+  const K=H3E;if(K.st==="in"&&vis(K.x,K.y,140)){ctx.fillStyle="#24221f";ctx.beginPath();
+    for(const b of K.b){const x=K.x+b.ox+Math.sin(time*.5+b.ph)*4,y=K.y+b.oy,pk=Math.max(0,Math.sin(time*4+b.ph*3)),an=b.ph+Math.sin(time*.6+b.ph)*.9,sc=pSc()*1.6;
+      ctx.moveTo(x+3.4*sc,y);ctx.ellipse(x,y,3.4*sc,2.4*sc,an,0,TAU);const hx=x+Math.cos(an)*(3.6+pk*1.8)*sc,hy=y+Math.sin(an)*(3.6+pk*1.8)*sc;ctx.moveTo(hx+1.9*sc,hy);ctx.arc(hx,hy,1.9*sc,0,TAU)}ctx.fill()}}}
+{const a0=stAire;stAire=function(vis){
+  // humo suelto (de focos, bocanadas, ceniza y del cuerpo de la Humareda)
+  // (en tres tandas por transparencia: un solo trazo por tanda)
+  ctx.fillStyle="#6f6862";for(let q=0;q<3;q++){ctx.beginPath();let any=0;for(const s of H3.hum){const a=Math.min(1,s.t*3)*(1-s.t/s.l);if(Math.min(2,(a*3)|0)!==q||!vis(s.x,s.y,s.r+20))continue;ctx.moveTo(s.x+s.r,s.y);ctx.arc(s.x,s.y,s.r,0,TAU);any=1}
+    if(any){ctx.globalAlpha=.5*(q+.5)/3;ctx.fill()}}
+  ctx.globalAlpha=1;
+  // columnas de humo (fase 3)
+  for(const c of H3.col)if(vis(c.x,c.y,400)){const k=c.t/1.4;for(let i=0;i<6;i++){const h=i*55*Math.min(1,c.t*3),r=60+i*10;ctx.globalAlpha=(1-k)*.7;ctx.fillStyle=i%2?"#3a3430":"#2a2522";ctx.beginPath();ctx.ellipse(c.x+Math.sin(time*3+i)*8,c.y-h,r,r*.6,0,0,TAU);ctx.fill()}}
+  ctx.globalAlpha=1;
+  // bocanadas: humo con ojillos de brasa
+  for(const o of H3.boc){if(!vis(o.x,o.y,200))continue;const g=o.gone?Math.max(0,1-o.gone):1,cy=o.y-100+Math.sin(o.ph*2)*6,r=o.r*(1+o.gone*1.4);
+    ctx.globalAlpha=.16*g;ctx.fillStyle="#060c10";ctx.beginPath();ctx.ellipse(o.x,o.y,r*.8,r*.45,0,0,TAU);ctx.fill();h3Nube(o.x,cy,r,o.pf,.92*g);
+    if(!o.gone){ctx.fillStyle="#ffb347";for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(o.x+s*r*.25,cy-r*.05,r*.09,r*.06,s*.3,0,TAU);ctx.fill()}}}
+  ctx.globalAlpha=1;
+  // estorninos volando
+  const K=H3E;if(K.st!=="in"&&vis(K.x,K.y,300)){ctx.lineWidth=2;for(const b of K.b)bird(K.x+b.ox*1.4,K.y+b.oy*1.6-60,K.ang,b.ph,"#1b1a18",1.1)}
+  a0(vis)}}
+{const c0=stCielo;stCielo=function(){if(started){const zz=zoom*(1+.035*Math.sin(FEEL.punch*Math.PI)),x0=cam.x-vw/2/zz+FEEL.ox/zz,y0=cam.y-vh/2/zz+FEEL.oy/zz,k=dpr*zz,vw2=vw/zz,vh2=vh/zz,
+    vis=(x,y,m)=>x>x0-m&&x<x0+vw2+m&&y>y0-m&&y<y0+vh2+m;ctx.save();ctx.setTransform(k,0,0,k,-x0*k,-y0*k);h3Luces(vis);ctx.restore()}c0()}}
+Object.assign(MIS_WHERE,{k3f:()=>H3E.st==="in"?[H3E.x,H3E.y,160]:[H3_VC.x,H3_VC.y,450],k3h:()=>{const o=hNear(H3.boc,o=>!o.gone);return o?[o.x,o.y,90]:h3EvDonde()},k3i:h3EvDonde,k3g:()=>hRival(0)});
+queueMicrotask(()=>{const N=window.__nube;if(N)N.h3={H3,H3E,HUM,H3_AR,H3_PRADO,stH3,h3HerdC,h3EvNuevo,humBueno,get ev(){return H3.ev}}});
+/* ---------- fin del capítulo 3 ---------- */
+
+
+/* capítulo 1: la presentación (pre*). Los primeros minutos de una partida nueva van paso a paso y cada paso espera a que lo
+   hagas: flotar → atrapar una nubecita → beber → llover sobre el huerto de la granja → recoger vapor. Lo cuenta la vieja nube
+   en el bocadillo de los consejos (#jugTip: los pasos van al principio de TIPS, en "Jugabilidad") y la flecha dorada señala
+   dónde. Mientras dura no hay sucesos, corrientes, peticiones ni avisos del valle, no te secas del todo y las misiones esperan;
+   al acabar, la vieja nube presenta al Glotón (tarjeta h1) y empiezan las misiones del capítulo.
+   Estado en save.story: pre = paso actual (PRE.length = hecha; las partidas que ya tenían algo hecho la saltan) y rin = rincones
+   descubiertos (bits de RIN). Ganchos: preUpdate en stUpdate; preSuelo en stSuelo. */
+const PRE=[
+ {k:"vuela",c:"flota un rato",t:()=>"¡Hola, pequeña! Soy la vieja nube. Este valle es tuyo: "+(cfg.ctrl==="joy"?"arrastra el <b>joystick</b>":COARSE?"<b>toca</b> donde quieras ir":"<b>haz clic</b> donde quieras ir (o usa <b>WASD</b>)")+" y flota un rato.",
+  ok:q=>q.d>900},
+ {k:"nube",c:"atrapa la nubecita",t:()=>"Mira, una nubecita suelta. <b>Pásale por encima</b> para atraparla: así creces.",ok:q=>ct("eat")>q.e0,
+  donde:q=>q.c&&clouds.includes(q.c)?[q.c.x,q.c.y,40]:hCloud()},
+ {k:"beber",c:"bebe en el lago",t:()=>"Para llover hace falta agua. Baja al <b>lago</b> (o al río) y quédate encima hasta llenar la barra azul.",ok:()=>P.w>=cap()*.85,
+  donde:()=>hXY(hNear(H_WAT,o=>stLibre(o.x,o.y)))},
+ {k:"llover",c:"llueve sobre el huerto",t:()=>"El huerto del granjero tiene sed. Vuela a la <b>granja</b>, al oeste, y "+(touchy()?"pulsa <b>Llover</b>":"pulsa <b>espacio</b>")+" encima del campo. Tu sombra marca dónde cae.",
+  ok:q=>q.r>=3,donde:q=>q.f?[q.f.x+q.f.w/2,q.f.y+q.f.h/2,150]:null},
+ {k:"vapor",c:"recoge vapor",t:()=>"¿Ves esas motitas que brillan? Es vapor: <b>recógelo</b> al pasar y no te secarás.",ok:q=>save.motes-q.m0>=6,
+  donde:q=>{const m=hNear(motes.filter(m=>m.pre));return m?[m.x,m.y,30]:null}}];
+const preP=()=>{const S=stS();if(S.pre===undefined)S.pre=save.lvl>1||Object.keys(save.ach).length||S.cap>1||stH().seen.h1?PRE.length:0;if(S.cap>1&&S.pre<PRE.length)S.pre=PRE.length;return S.pre}; // pasado el capítulo 1 (también al saltar de capítulo), la presentación cuenta como hecha
+const preHecha=()=>preP()>=PRE.length;
+const PRQ={sv:null,i:-1,t:0,d:0}; // el paso en marcha (lo que no hace falta guardar)
+// los pasos, como consejos de Jugabilidad: salen en orden y no caducan
+function preTips(){return PRE.map((s,i)=>["pre_"+s.k,()=>preP()===i&&PRQ.i===i&&PRQ.t>.6,()=>'<span class="vn">La vieja nube</span>'+s.t(),()=>preP()>i,1e9])}
+function preNube(q){const a0=Math.hypot(P.vx,P.vy)>30?Math.atan2(P.vy,P.vx):Math.random()*TAU;
+  for(let k=0;k<24;k++){const a=a0+(k%2?1:-1)*Math.floor((k+1)/2)*.4,r=rnd(380,470),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
+    if(!stLibreR(x,y)||WATER[zoneAt(x,y)])continue;const c=mkCloud(x,y,{m:1,age:1.6,life:1e6,stC:1,pre:1});c.r=46;clouds.push(c);q.c=c;q.ax=x;q.ay=y;return}}
+function preCampo(q){let b=null,bd=1e9;for(const f of fields){if(f.busy)continue;const d=dist(f.x+f.w/2,f.y+f.h/2,P.x,P.y);if(d<bd){bd=d;b=f}}
+  if(b&&b.st!==1){b.st=1;b.g=0;b.t=0}q.f=b}
+function preVapor(q){const a0=Math.hypot(P.vx,P.vy)>30?Math.atan2(P.vy,P.vx):Math.random()*TAU;let x=P.x+Math.cos(a0)*(rad()+220),y=P.y+Math.sin(a0)*(rad()+220),h=a0+rnd(-.5,.5);
+  for(let i=0;i<12;i++){if(stLibreR(x,y))motes.push({x,y,t:70,ph:Math.random()*6,pre:1});h+=rnd(-.25,.25);x+=Math.cos(h)*60;y+=Math.sin(h)*60}}
+function preUpdate(dt){const S=stS();
+  if(PRQ.sv!==save){PRQ.sv=save;PRQ.i=-1;const p=preP(),J0=stJ();
+    if(p<PRE.length){for(const k of ["mover","comer","beber","llover"])J0.tips[k]=1;for(let i=p;i<PRE.length;i++)delete J0.tips["pre_"+PRE[i].k]}} // al volver a una partida a medias, el paso se repite
+  rinUpdate(dt);
+  if(!started||preHecha())return;
+  const p=S.pre,s=PRE[p],q=PRQ;
+  if(q.i!==p){q.i=p;q.t=0;q.d=0;q.r=0;q.e0=ct("eat");q.m0=save.motes;q.c=null;q.f=null;q.ini=0}
+  q.t+=dt;if(dist(P.tx,P.ty,P.x,P.y)>40)q.d+=P.gs*dt; // lo que vuelas tú (no lo que te lleva el viento)
+  if(!q.ini&&(J.tip&&J.tip[0]==="pre_"+s.k||q.t>4)){q.ini=1;if(s.k==="nube")preNube(q);if(s.k==="llover")preCampo(q);if(s.k==="vapor")preVapor(q)}
+  // la nubecita se queda cerca de donde nació, y el huerto espera sembrado
+  if(q.c&&clouds.includes(q.c)){q.c.x+=(q.ax+Math.sin(time*.6)*40-q.c.x)*Math.min(1,dt*2);q.c.y+=(q.ay+Math.cos(time*.5)*25-q.c.y)*Math.min(1,dt*2)}
+  else if(q.ini&&s.k==="nube"&&ct("eat")===q.e0)preNube(q);
+  if(q.f){if(q.f.st!==1){q.f.st=1;q.f.g=Math.min(q.f.g,.9)}const [wx,wy]=windAt(P.x,P.y),rx=P.x+wx*.3,ry=P.y+wy*.3,R=rad();
+    if(P.rain&&rx>q.f.x-R*.5&&rx<q.f.x+q.f.w+R*.5&&ry>q.f.y-R*.5&&ry<q.f.y+q.f.h+R*.5)q.r+=dt}
+  if(q.ini&&s.k==="vapor"&&motes.filter(m=>m.pre).length<3&&save.motes-q.m0<6)preVapor(q);
+  // mientras dura: calma alrededor y sin secarse del todo
+  petCd=Math.max(petCd,20);FUN.evT=Math.max(FUN.evT,15);FUN.jetT=Math.max(FUN.jetT,10);FUN.trailT=time;galeT=Math.max(galeT,40);
+  if(!P.rain)P.w=Math.max(P.w,cap()*.12);
+  if(q.t>1&&s.ok(q)){S.pre=p+1;chime();hMisT=0;misSig="";
+    if(s.k==="llover"){floats.push({x:q.f.x+q.f.w/2,y:q.f.y-30,t:2.4,txt:"¡gracias, nube!"});karma(2)}
+    if(preHecha()){const A=MUNDO.E.ann;for(const k in A)if(A[k]===save.day)delete A[k]; // los avisos del valle que se callaron pueden volver a salir
+      petCd=Math.max(petCd,70);FUN.evT=Math.max(FUN.evT,45);for(const m of motes)m.pre=0;FUN.quiet=0;hStoryT=1.5}
+    persist()}}
+// la flecha dorada, Objetivos y la tarjeta del Glotón esperan a que acabe la presentación
+{const h0=hMisCalc;hMisCalc=function(){if(curCap()!==1||preHecha())return h0();const s=PRE[preP()];return s.donde?s.donde(PRQ):null}}
+// rumbo: si una barrera se interpone entre la nube y el destino, la flecha dorada señala antes el paso para rodearla.
+// Mapa de distancias por la rejilla de capítulos (celdas abiertas, 128 px) desde la celda del destino; se rehace al cambiar de
+// destino o de capítulo. De la celda de la nube se baja por él y se apunta a la última celda que aún se ve en línea recta.
+const RUM={key:"",d:null,q:null};
+function stRecta(ax,ay,bx,by){const n=Math.ceil(dist(ax,ay,bx,by)/64);for(let k=1;k<=n;k++){const t=k/n;if(!stLibreR(lerp(ax,bx,t),lerp(ay,by,t)))return false}return true}
+function stRumbo(tx,ty,fx,fy){fx=fx===undefined?P.x:fx;fy=fy===undefined?P.y:fy;if(stAbierto()>=NCAP||stRecta(fx,fy,tx,ty))return null;
+  const cap=stAbierto(),NX=ST_NX,ti=clamp((tx/ST_G)|0,0,NX-1),tj=clamp((ty/ST_G)|0,0,ST_NY-1),key=ti+","+tj+","+cap;
+  if(RUM.key!==key){RUM.key=key;const D=RUM.d||(RUM.d=new Int32Array(NX*ST_NY)),Q=RUM.q||(RUM.q=new Int32Array(NX*ST_NY));D.fill(-1);let h=0,t=0;D[tj*NX+ti]=0;Q[t++]=tj*NX+ti;
+    while(h<t){const k=Q[h++],i=k%NX,j=(k/NX)|0,d=D[k]+1;
+      for(let n=0;n<4;n++){const ni=i+(n===0?1:n===1?-1:0),nj=j+(n===2?1:n===3?-1:0);if(ni<0||nj<0||ni>=NX||nj>=ST_NY)continue;const nk=nj*NX+ni;if(D[nk]>=0||capCell(ni,nj)>cap)continue;D[nk]=d;Q[t++]=nk}}}
+  const D=RUM.d;let i=(fx/ST_G)|0,j=(fy/ST_G)|0,best=null;if(D[j*NX+i]<0)return null;
+  for(let n=0;n<500;n++){let bi=-1,bj=-1,bd=D[j*NX+i];if(bd<=0)break;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const ni=i+a,nj=j+b;if((!a&&!b)||ni<0||nj<0||ni>=NX||nj>=ST_NY)continue;const v=D[nj*NX+ni];if(v>=0&&v<bd){bd=v;bi=ni;bj=nj}}
+    if(bi<0)break;i=bi;j=bj;const cx=i*ST_G+ST_G/2,cy=j*ST_G+ST_G/2;if(stRecta(fx,fy,cx,cy))best=[cx,cy];else if(best)break}
+  return best}
+{const h1=hMisCalc;hMisCalc=function(){const p=h1();if(!p)return p;const w=stRumbo(p[0],p[1]);return w?[w[0],w[1],90]:p}}
+// durante la presentación no llegan avisos del valle (mercado, boda…): se dan al acabar, si siguen en marcha
+{const t0=toast;toast=function(label,title,text,snd,cls){if(label==="En el valle"&&started&&curCap()===1&&!preHecha())return;return t0(label,title,text,snd,cls)}}
+{const n0=hNext;hNext=function(){const k=n0();return k==="h1"&&!preHecha()?null:k}}
+{const r0=refreshMis;refreshMis=function(){if(curCap()!==1||preHecha())return r0();const p=preP(),sig="pre"+p;if(misSig===sig)return;misSig=sig;
+  $("misCap").textContent="Capítulo 1 · "+CAPS[1];const ul=$("misList");ul.textContent="";const li=document.createElement("li");li.textContent="La vieja nube te enseña el valle: "+PRE[p].c+".";ul.appendChild(li)}}
+{const o0=stObjDom;stObjDom=function(){if(curCap()!==1||preHecha())return o0();const box=$("objCapB");if(!box)return;box.textContent="";
+  const e=document.createElement("p");e.className="oc-p";e.textContent="Primero, la vieja nube te enseña el valle. Lo demás llegará después.";box.appendChild(e)}}
+// dibujo: el campo que hay que regar, con un borde que palpita
+function preSuelo(vis){rinSuelo(vis);if(started&&!preHecha()&&PRQ.f&&PRE[preP()].k==="llover"){const f=PRQ.f,C=funCol(),pu=.5+.5*Math.sin(time*3);if(!vis(f.x+f.w/2,f.y+f.h/2,f.w))return;
+  ctx.strokeStyle="rgba("+C.amberR+","+(.45+.35*pu)+")";ctx.lineWidth=5;ctx.setLineDash([18,12]);ctx.lineDashOffset=-time*24;ctx.strokeRect(f.x-6,f.y-6,f.w+12,f.h+12);ctx.setLineDash([])}}
+
+/* rincones del capítulo 1: detalles escondidos en la zona. Brillan un poco mientras no los has visto; al pasar por encima se
+   descubren (un nombre y algo de experiencia). Con cuatro se cumple la misión k1f; con todos, el logro "Nube curiosa". */
+const RIN=[{n:"El espantapájaros",x:1720,y:4550,k:"esp"},{n:"Un corro de setas",x:760,y:3720,k:"set"},{n:"El puente de piedra",x:4362,y:4140,k:"pue"},
+  {n:"La garza del río",x:4420,y:4790,k:"gar"},{n:"El columpio del roble",x:5330,y:4720,k:"col"},{n:"Las colmenas",x:900,y:5120,k:"col2"}];
+ACH.push(["c1_rincones","Nube curiosa","Descubre los seis rincones escondidos del lago y la granja."]);RL_LIST.viajes.push("c1_rincones");
+const rinN=()=>{const v=stS().rin||0;let n=0;for(let i=0;i<RIN.length;i++)if(v>>i&1)n++;return n};
+function rinUpdate(dt){if(!started)return;const S=stS(),R=rad();
+  for(let i=0;i<RIN.length;i++){const o=RIN[i];if((S.rin||0)>>i&1||Math.abs(o.x-P.x)>R+60||dist(o.x,o.y,P.x,P.y)>R*.7+40||!stLibreR(o.x,o.y))continue;
+    S.rin=(S.rin||0)|1<<i;gain(12,o.x,o.y);chime();floats.push({x:o.x,y:o.y-60,t:2.6,txt:o.n});for(let k=0;k<10;k++){const a=k/10*TAU;sparks.push({x:o.x,y:o.y-20,vx:Math.cos(a)*120,vy:Math.sin(a)*80,t:.6})}
+    if(rinN()>=RIN.length)unlock("c1_rincones");persist()}}
+function rinSuelo(vis){const S=stS(),el=(x,y,rx,ry,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()},ln=(c,w,pts)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()};
+  ctx.lineCap="round";
+  for(let i=0;i<RIN.length;i++){const o=RIN[i],{x,y}=o;if(!vis(x,y,120))continue;
+    if(o.k==="esp"){el(x+10,y+6,16,6,"rgba(8,14,18,.3)");ln("#6b4a32",4,[[x,y+4],[x,y-34]]);ln("#6b4a32",4,[[x-20,y-22],[x+20,y-22]]);el(x,y-22,9,13,"#a0623a");el(x,y-40,8,8,"#e2c58a");
+      ctx.fillStyle="#6a4b2a";ctx.beginPath();ctx.moveTo(x-13,y-43);ctx.lineTo(x+13,y-43);ctx.lineTo(x,y-56);ctx.fill();ln("#e2c58a",2,[[x-20,y-22],[x-25,y-18+Math.sin(time*3)*2],[x+20,y-22],[x+25,y-18+Math.cos(time*3)*2]])}
+    else if(o.k==="set"){for(let k=0;k<11;k++){const a=k/11*TAU,sx=x+Math.cos(a)*42,sy=y+Math.sin(a)*28;el(sx,sy+3,6,3,"rgba(8,14,18,.3)");ln("#e7dcc2",3,[[sx,sy+2],[sx,sy-4]]);el(sx,sy-6,6,4,k%3?"#b5583f":"#d9b48c");if(k%3)el(sx-2,sy-7,1.4,1,"#f0e6d0")}}
+    else if(o.k==="pue"){ctx.save();ctx.translate(x,y);ctx.rotate(.31);ctx.fillStyle="rgba(8,14,18,.3)";ctx.fillRect(-58+6,-14+8,116,28);ctx.fillStyle="#9a9384";ctx.fillRect(-58,-14,116,28);
+      ctx.fillStyle="#b7ad94";ctx.fillRect(-58,-14,116,6);ctx.fillRect(-58,8,116,6);ctx.strokeStyle="rgba(60,55,48,.6)";ctx.lineWidth=1.5;for(let k=-48;k<58;k+=16){ctx.beginPath();ctx.moveTo(k,-8);ctx.lineTo(k,8);ctx.stroke()}ctx.restore()}
+    else if(o.k==="gar"){const b=Math.sin(time*1.3)>.7?6:0;el(x+6,y+4,12,4,"rgba(8,14,18,.25)");ln("#3a3f44",2,[[x-3,y+2],[x-3,y-14]]);ln("#3a3f44",2,[[x+3,y+2],[x+3,y-14]]);el(x,y-20,8,11,"#cfd6d8");
+      ln("#cfd6d8",3,[[x+2,y-28],[x+7,y-38+b],[x+5,y-46+b]]);el(x+6,y-47+b,4,3.5,"#e7eef0");ln("#e2a94b",2,[[x+9,y-47+b],[x+19,y-45+b*1.3]]);el(x-6,y-18,7,9,"#9aa7b0")}
+    else if(o.k==="col"){el(x+14,y+10,64,24,"rgba(8,14,18,.3)");ln("#5a4030",9,[[x,y+8],[x,y-40]]);el(x-10,y-58,52,40,"#3f5f2f");el(x+22,y-50,40,32,"#4a6b35");el(x-2,y-74,40,28,"#55783d");
+      const sw=Math.sin(time*1.8)*14;ln("#c7c2b4",1.5,[[x+30,y-36],[x+30+sw,y]]);ln("#c7c2b4",1.5,[[x+44,y-36],[x+44+sw,y]]);ln("#8a623f",5,[[x+28+sw,y],[x+46+sw,y]])}
+    else if(o.k==="col2"){for(let k=0;k<3;k++){const bx=x+k*30-30;el(bx+5,y+5,13,5,"rgba(8,14,18,.3)");ctx.fillStyle="#d9a441";ctx.fillRect(bx-10,y-18,20,20);ctx.fillStyle="#b7862f";ctx.fillRect(bx-10,y-11,20,3);ctx.fillRect(bx-10,y-4,20,3);ctx.fillStyle="#7a5a2a";ctx.fillRect(bx-12,y-21,24,4)}
+      ctx.fillStyle="#2b2f33";for(let k=0;k<7;k++){const a=time*(2+k*.3)+k*1.7;ctx.fillRect(x+Math.cos(a)*(30+k*4)-1,y-26+Math.sin(a*1.3)*14-1,2.4,2.4)}}
+    // lo que aún no has visto brilla de vez en cuando (no durante la presentación: que no distraiga)
+    if(!((S.rin||0)>>i&1)&&preHecha()){const tw=Math.max(0,Math.sin(time*1.4+i*2.1));if(tw>.2){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=(tw-.2)*.7;glow(GA,x,y-30,34);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
+  ctx.lineCap="butt"}
+/* ---------- Capítulo 2: la Escuadrilla ---------- */
+// Capítulo 2: la ciudad, el aeródromo y la feria. Poder: el rayo. Jefe: la Escuadrilla Siembranubes. Todo vive aquí (ESC, esc*).
+// · Misiones (k2r…; sustituyen a las k2a…k2e de antes, que ya no se usan): tres rayos; un rayo al pararrayos del rascacielos
+//   (apuntar: el rayo cae en lo que tienes justo debajo); mojar el transformador viejo de la plaza y apagarlo con un rayo
+//   (lo seco aguanta el rayo, lo mojado no: así se vence la fase 2); asustar con un rayo a la avioneta del aeródromo.
+// · Preparación (prep): las misiones, tamaño 3, los tres vigías de la ciudad (Rosa: riégale las macetas; Tomás: cómete la
+//   nubecilla que le tapa el catalejo; los niños: quédate sobre el patio sin llover) y llegar al aeródromo con más de
+//   media carga. Los vigías son los vecinos que, en el combate, gritan por dónde vienen las avionetas.
+// · El jefe (JEFES.escuadrilla): avionetas que despegan del aeródromo, te rondan y pasan rociando yoduro por una franja
+//   avisada (te deshace: pierdes agua; 7 pasadas encima y gana ella). Fase 1: rayo en la torre de control. Fase 2: la
+//   torre tira del generador del hangar: mójalo con lluvia y, mojado, rayo. Fase 3: despega toda la escuadrilla y la
+//   antena de la torre las guía: rayo en la antena y sal corriendo del círculo, que vienen todas a por ti.
+//   Un rayo con una avioneta justo encima se va a ella: la asusta y vuelve a la pista (y se pierde su pasada).
+// Ganchos (envolturas, sin tocar el código compartido): stUpdate → escUpdate, stSuelo → escSuelo, stAire → escAire,
+// stCielo → escCielo (gritos de los vigías en el borde), airTarget → escRayoAvion. Estado en save.esc (stEsc): vigías ganados.
+CAPI[2].jefe="escuadrilla"; // la zona (CAPI[2].zona) la lleva el capítulo 1
+HIST.h2=["Cosquillas de tormenta","El viento del este se ha calmado: ya puedes ir a la ciudad, y al oeste del lago, al aeródromo y a la feria. Cargada de agua y con tamaño 3 notarás un cosquilleo: es el rayo, y cae justo debajo de ti. Ojo: en el aeródromo vive la Escuadrilla Siembranubes, avionetas que deshacen nubes. En la ciudad hay vecinos que vigilan el cielo desde las azoteas: gánatelos."];
+HIST.v2=["La ciudad te conoce","En la ciudad ya saben quién eres y en el aeródromo miran al cielo con respeto. Al norte se levanta la niebla: empieza el bosque."];
+for(let i=MIS.length-1;i>=0;i--)if(MIS[i][0]===2)MIS.splice(i,1);
+MIS.push([2,"k2ra","Lanza 3 rayos (E o botón Rayo, con tamaño 3 y agua)",()=>ct("ray"),3],
+ [2,"k2rb","Rayo al pararrayos del rascacielos: ponte justo encima",()=>ct("k2par"),1],
+ [2,"k2rc","Moja el transformador de la plaza y luego, ¡rayo!",()=>ct("k2trf"),1],
+ [2,"k2rd","Asusta con un rayo a la avioneta del aeródromo",()=>ct("k2avi")+ct("planes"),1]);
+ACH.push(["jf_escuadrilla","Torre a oscuras","Deja sin luz la torre del aeródromo y vence a la Escuadrilla Siembranubes."],
+ ["jf_ilesa","Ni una gota de yoduro","Vence a la Escuadrilla sin que te alcance ninguna pasada."]);
+RL_LIST.estaciones.push("jf_escuadrilla","?jf_ilesa");RL_HINT.jf_ilesa="Las siembranubes avisan antes de pasar. ¿Y si no te tocan ni una vez?";
+function stEsc(){if(!save.esc)save.esc={v:1,vig:{}};if(!save.esc.vig)save.esc.vig={};return save.esc}
+const ESC={TWR:{x:3700,y:3610},GEN:{x:3918,y:3402},RWY:{x:3560,y0:3150,y1:4250},PAR:{x:8450,y:5300},TRF:{x:7930,y:5434},
+  VIG:[{id:"rosa",n:"Rosa",q:"la jardinera de la azotea",x:8030,y:5317,need:"rain",t:3,pide:"Rosa: ¿me riegas las macetas?",ok:"Desde mi azotea veo todo el cielo. Si vienen las avionetas, te gritaré por dónde."},
+   {id:"tomas",n:"Tomás",q:"el vigía del rascacielos",x:8592,y:5171,need:"eat",pide:"Tomás: una nubecilla me tapa el catalejo, ¿te la comes?",ok:"¡Ya veo hasta el aeródromo! En cuanto despegue una avioneta, te aviso."},
+   {id:"ninos",n:"Los niños",q:"del colegio",x:8870,y:5610,need:"dry",t:4,pide:"Los niños: ¡quédate encima, sin llover!",ok:"¡Hala, qué grande! Si vemos avionetas, gritaremos muy fuerte por dónde vienen."}],
+  trf:{wet:0,off:0,av:0},par:0,vp:{},vAv:{},llov:0,gritos:[],sv:null,pista:0};
+const escVigN=()=>{const v=stEsc().vig;return ESC.VIG.filter(V=>v[V.id]).length};
+const escCap2=()=>curCap()===2&&!stS().jef.escuadrilla;
+const escJefe=()=>{const b=JF.b;return b&&!b.out&&b.D===JEFES.escuadrilla?b:null};
+// la nubecilla que tapa el catalejo de Tomás (en el aire, junto a su azotea)
+const ESC_NUBE={x:8650,y:5225,pf:mkPuffs(5),ph:0};
+// rayos especiales: el pararrayos, el transformador, la torre de control y el generador del hangar
+SPECIAL.push({x:ESC.PAR.x,y:ESC.PAR.y,hit:escPararrayos},{x:ESC.TRF.x,y:ESC.TRF.y,hit:escTrafo},{x:ESC.TWR.x,y:ESC.TWR.y,hit:escTorre},{x:ESC.GEN.x,y:ESC.GEN.y,hit:escGen});
+function escPararrayos(){cnt("k2par");ESC.par=1.6;if(curCap()===2&&ct("k2par")===1)floats.push({x:ESC.PAR.x,y:ESC.PAR.y-90,t:2.6,txt:"¡justo en el pararrayos! el rayo va a lo que tienes debajo"});
+  else floats.push({x:ESC.PAR.x,y:ESC.PAR.y-80,t:1.6,txt:"¡pararrayos!"})}
+function escTrafo(){const T=ESC.trf;
+  if(T.off>0)return void floats.push({x:ESC.TRF.x,y:ESC.TRF.y-50,t:1.8,txt:"ya está apagado"});
+  if(T.wet>=.99){T.off=90;T.wet=0;cnt("k2trf");karma(1);sOk();for(let i=0;i<22;i++){const a=Math.random()*TAU,v=rnd(80,260);sparks.push({x:ESC.TRF.x,y:ESC.TRF.y-10,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-40,t:rnd(.4,1)})}
+    floats.push({x:ESC.TRF.x,y:ESC.TRF.y-70,t:3,txt:"¡zas! se apaga: lo mojado no aguanta el rayo"});return}
+  T.av=3;tone("square",220,160,.25,.05,AU.sfx);floats.push({x:ESC.TRF.x,y:ESC.TRF.y-60,t:2.6,txt:"seco, aguanta el rayo: mójalo antes",bad:1})}
+function escTorre(){const b=escJefe();if(b){if(b.lock>0&&b.ph!==2)floats.push({x:ESC.TWR.x,y:ESC.TWR.y-120,t:2.2,txt:"se está reiniciando: espera a que vuelva la luz",bad:1});if(b.ph===2)floats.push({x:ESC.TWR.x,y:ESC.TWR.y-120,t:2.4,txt:"la torre ya está a oscuras: ahora la alimenta el generador",bad:1});return}
+  if(stS().jef.escuadrilla)return void floats.push({x:ESC.TWR.x,y:ESC.TWR.y-100,t:1.8,txt:"la torre sigue a oscuras"});
+  ESC.pista=1.2;floats.push({x:ESC.TWR.x,y:ESC.TWR.y-100,t:2.2,txt:"la torre parpadea… y vuelve la luz"})}
+function escGen(){const b=escJefe();if(!b)return void floats.push({x:ESC.GEN.x,y:ESC.GEN.y-60,t:1.8,txt:"el generador del hangar ni se inmuta"});
+  if(b.ph===1)floats.push({x:ESC.GEN.x,y:ESC.GEN.y-60,t:2,txt:"primero, la torre",bad:1});
+  else if(b.ph===2&&b.gwet<1){tone("square",220,160,.25,.05,AU.sfx);floats.push({x:ESC.GEN.x,y:ESC.GEN.y-70,t:2.6,txt:"seco, aguanta el rayo: mójalo con lluvia",bad:1})}}
+// el rayo prefiere una avioneta que pase justo encima: la de la escuadrilla, o la del aeródromo (misión)
+function escRayoAvion(Rd){const b=escJefe(),A=alt();
+  if(b){let best=null,bd=Rd*1.5;for(const pl of b.pl){if(pl.h<.35||pl.st==="vuelve"||pl.st==="aterriza")continue;const d=dist(pl.x,pl.y,P.x,P.y);if(d<bd){bd=d;best=pl}}
+    if(best){escAsusta(b,best);return[best.x,best.y-best.h*ESC_ALT]}}
+  const v=MUNDO.E.av;if(!v||b)return null;
+  if(v.h>.3&&dist(v.x,v.y-v.h*90,P.x,P.y-A)<Rd*2.4){if(v.st==="air"||v.st==="final"){v.st="final";v.ga=1}cnt("k2avi");gain(10,v.x,v.y);floats.push({x:v.x,y:v.y-v.h*90-40,t:2.2,txt:"¡la avioneta vuelve a tierra!"});return[v.x,v.y-v.h*90]}
+  if(v.h<=.3&&dist(v.x,v.y,P.x,P.y)<Rd*1.1){if(v.st==="park")v.t=Math.max(v.t,40);else if(v.st==="taxi"||v.st==="roll"){v.st="taxi";v.back=1;v.v=40}
+    cnt("k2avi");gain(10,v.x,v.y);floats.push({x:v.x,y:v.y-50,t:2.2,txt:"¡el piloto sale corriendo!"});return[v.x,v.y]}
+  return null}
+// ----- cada fotograma: transformador, pararrayos, vigías y lo que rodea al combate -----
+function escUpdate(dt,z,Rd,A,C){
+  if(ESC.sv!==save){ESC.sv=save;ESC.trf.wet=ESC.trf.off=0;ESC.vp={};ESC.gritos.length=0;ESC.llov=0;
+    if(stS().cap>2)for(const m of misDe(2))save.mis[m[1]]=1} // partidas que ya pasaron el capítulo 2: sus misiones nuevas, hechas
+  ESC.par=Math.max(0,ESC.par-dt);ESC.pista=Math.max(0,ESC.pista-dt);ESC.llov=Math.max(0,ESC.llov-dt);ESC_NUBE.ph+=dt;
+  for(const g of ESC.gritos)g.t-=dt;if(ESC.gritos.length&&ESC.gritos[0].t<=0)ESC.gritos.shift();
+  const T=ESC.trf;T.off=Math.max(0,T.off-dt);T.av=Math.max(0,T.av-dt);
+  if(!started)return;
+  const w=windAt(P.x,P.y),rx=P.x+w[0]*.3,ry=P.y+w[1]*.3;
+  // transformador: la lluvia lo moja (y se seca solo)
+  if(!T.off&&Math.abs(ESC.TRF.x-P.x)<1200&&Math.abs(ESC.TRF.y-P.y)<1200){
+    if(P.rain&&dist(rx,ry,ESC.TRF.x,ESC.TRF.y)<Rd*.9+50){const o=T.wet;T.wet=Math.min(1,T.wet+dt/2.2);if(o<1&&T.wet>=1){chime();floats.push({x:ESC.TRF.x,y:ESC.TRF.y-60,t:2.4,txt:"¡empapado! ahora, un rayo"})}}
+    else T.wet=Math.max(0,T.wet-dt/12)}
+  else T.wet=Math.max(0,T.wet-dt/12);
+  // vigías: solo mientras el capítulo 2 está por acabar
+  if(escCap2()&&P.x>7300&&P.y>4600){const S=stEsc();
+    for(const V of ESC.VIG){if(S.vig[V.id])continue;const d=dist(P.x,P.y,V.x,V.y);let p=ESC.vp[V.id]||0;
+      if(d<650&&!ESC.vAv[V.id]){ESC.vAv[V.id]=1;tone("sine",1200,1500,.15,.04,AU.ui)}
+      if(V.need==="rain"){if(P.rain&&dist(rx,ry,V.x,V.y)<Rd*.9+50)p+=dt}
+      else if(V.need==="dry"){if(d<Rd*.8+50){if(P.rain){if(p>.3)floats.push({x:V.x,y:V.y-60,t:1.8,txt:"¡que nos mojas!",bad:1});p=0}else p+=dt}else p=Math.max(0,p-dt*.5)}
+      else if(V.need==="eat"&&dist(P.x,P.y,ESC_NUBE.x,ESC_NUBE.y)<Rd*.7+24){p=99;P.w=Math.min(C,P.w+C*.08);sMerge();FEEL.pop=.6}
+      ESC.vp[V.id]=p;if(p>=(V.t||1))escVigia(V)}}
+  // combate: la avioneta del aeródromo se queda en tierra; si te alejas mucho, la escuadrilla vuelve al hangar
+  const b=escJefe();
+  if(b){const v=MUNDO.E.av;if(v&&v.st!=="park"){v.st="park";v.back=0;v.x=3730;v.y=3410;v.a=Math.PI/2;v.h=0;v.v=0}if(v)v.t=Math.max(v.t,8);
+    if(b.lejos>0)for(const pl of b.pl)if(pl.st!=="tierra"){escAparca(pl);pl.t=2+pl.i*1.5}}}
+function escVigia(V){const S=stEsc();S.vig[V.id]=1;ESC.vp[V.id]=0;const n=escVigN();
+  toast("Vigía "+n+" de 3",V.n+", "+V.q,V.ok,sOk);gain(20,V.x,V.y);karma(2);feedback("small",V.x,V.y);
+  floats.push({x:V.x,y:V.y-80,t:2.4,txt:"¡gracias, nube!"});for(let i=0;i<10;i++){const a=i/10*TAU;sparks.push({x:V.x,y:V.y-30,vx:Math.cos(a)*120,vy:Math.sin(a)*80,t:.6})}
+  if(n>=3)toast("Vigías","Ya tienes a los tres vigías","Desde las azoteas te gritarán por dónde vienen las avionetas.",chime);misSig="";persist()}
+// ----- dibujo de lo del capítulo (suelo: azoteas, plaza y aeródromo; aire: nubecilla y bocadillos) -----
+const ESC_ALT=110;let ESC_GW=null;const escGlowW=()=>ESC_GW||(ESC_GW=mkGlow("150,200,255"));
+function escEl(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()}
+function escPersona(x,y,body,head,ph){const sw=Math.sin(time*3+ph)*1.2;escEl(x+2,y+3,6,4,"rgba(8,14,18,.3)");escEl(x,y,6,4.4,body);escEl(x+sw*.3,y-1,3.3,3.3,head)}
+function escAnillo(x,y,r,col,k){ctx.strokeStyle="rgba("+col+","+(.45+.3*Math.sin(time*3))+")";ctx.lineWidth=3/Math.max(.4,zoom);ctx.setLineDash([12,10]);ctx.lineDashOffset=-time*20;
+  ctx.beginPath();ctx.ellipse(x,y,r,r*.75,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
+  if(k>0){ctx.strokeStyle="rgba("+col+",.95)";ctx.lineWidth=5/Math.max(.4,zoom);ctx.beginPath();ctx.ellipse(x,y,r,r*.75,0,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,k));ctx.stroke()}}
+function escTexto(t,x,y,col,sz){const C=funCol();ctx.font="700 "+Math.round((sz||13)/Math.max(.45,zoom))+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+  const tw=ctx.measureText(t).width/2+8/zoom;if(VW>tw*2)x=clamp(x,X0+tw,X0+VW-tw); // que no se corte en el borde (móvil)
+  ctx.lineWidth=3.5/Math.max(.45,zoom);ctx.strokeStyle=C.ink;ctx.strokeText(t,x,y);ctx.fillStyle=col||C.paper;ctx.fillText(t,x,y);ctx.textBaseline="alphabetic"}
+function escSuelo(vis){const C=funCol(),c2=escCap2();
+  // pararrayos del rascacielos más alto
+  const Q=ESC.PAR;if(vis(Q.x,Q.y,200)){if(c2&&!save.mis.k2rb)escAnillo(Q.x,Q.y+4,70,C.amberR,0);
+    ctx.strokeStyle="#2a2f31";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(Q.x,Q.y);ctx.lineTo(Q.x,Q.y-52);ctx.stroke();escEl(Q.x,Q.y-54,4,4,"#d8d0b8");
+    if(ESC.par>0){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=Math.min(1,ESC.par);glow(GW,Q.x,Q.y-54,60);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}}
+  // transformador viejo de la plaza: zumba y chisporrotea; mojado brilla azul; con un rayo, se apaga
+  const T=ESC.trf,X=ESC.TRF;if(vis(X.x,X.y,200)){if(c2&&!save.mis.k2rc&&!T.off)escAnillo(X.x,X.y,64,C.waterR,T.wet);
+    ctx.fillStyle="rgba(8,14,18,.35)";ctx.fillRect(X.x-13,X.y-7,32,24);ctx.fillStyle=T.off?"#3f4a48":"#5d7360";ctx.fillRect(X.x-16,X.y-12,32,24);ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(X.x-16,X.y-12,32,4);
+    ctx.fillStyle=T.off?"#6b6658":C.amber;ctx.beginPath();ctx.moveTo(X.x+2,X.y-9);ctx.lineTo(X.x-5,X.y+1);ctx.lineTo(X.x,X.y+1);ctx.lineTo(X.x-3,X.y+9);ctx.lineTo(X.x+5,X.y-2);ctx.lineTo(X.x,X.y-2);ctx.closePath();ctx.fill();
+    if(T.wet>0){ctx.globalAlpha=T.wet*.6;ctx.fillStyle=C.water;ctx.fillRect(X.x-16,X.y-12,32,24);ctx.globalAlpha=1}
+    if(!T.off&&!cfg.calm&&Math.random()<.06){const a=Math.random()*TAU;sparks.push({x:X.x+rnd(-10,10),y:X.y-12,vx:Math.cos(a)*60,vy:-rnd(20,80),t:rnd(.2,.4)})}
+    if(T.off>80){ctx.globalAlpha=(T.off-80)/10*.5;ctx.fillStyle="#3a3a3a";for(let i=0;i<3;i++)escEl(X.x+Math.sin(time*2+i)*8,X.y-20-i*14-(time*20%14),8+i*3,6+i*2,"#4a4a48");ctx.globalAlpha=1}}
+  // generador del hangar (el punto débil de la fase 2)
+  const G=ESC.GEN,b=escJefe();if(vis(G.x,G.y,200)){ctx.fillStyle="rgba(8,14,18,.35)";ctx.fillRect(G.x-18,G.y-8,42,30);ctx.fillStyle=b&&b.ph>=3||stS().jef.escuadrilla?"#5a5a50":"#c4a24a";ctx.fillRect(G.x-21,G.y-14,42,28);
+    ctx.fillStyle="rgba(0,0,0,.35)";for(let i=0;i<5;i++)ctx.fillRect(G.x-16+i*7,G.y-8,4,16);ctx.fillStyle="#2a2f31";ctx.fillRect(G.x+12,G.y-22,6,10);
+    if(b&&b.ph===2){if(b.gwet>0){ctx.globalAlpha=b.gwet*.6;ctx.fillStyle=C.water;ctx.fillRect(G.x-21,G.y-14,42,28);ctx.globalAlpha=1}
+      if(!cfg.calm&&Math.random()<.15)puff(G.x+15,G.y-26,rnd(-10,10),-40,8,1)}}
+  // la escuadrilla aparcada junto a la pista mientras no hay combate
+  if(!b&&curCap()>=2&&vis(ESC.RWY.x+70,ESC.RWY.y1-140,260)){const gris=!!stS().jef.escuadrilla;for(let i=0;i<4;i++){const x=ESC.RWY.x+70,y=ESC.RWY.y1-60-i*55;
+    ctx.save();ctx.translate(x+3,y+4);ctx.rotate(Math.PI);ctx.scale(.78,.78);ctx.globalAlpha=.25;ctx.fillStyle="#060c10";planeShape();ctx.restore();ctx.globalAlpha=1;escAvion(x,y,Math.PI,.78,gris,null)}}
+  // vigías en sus azoteas y los niños en el patio
+  if(c2){const S=stEsc();for(const V of ESC.VIG){if(!vis(V.x,V.y,200))continue;const ok=S.vig[V.id];
+    if(!ok&&V.need!=="eat")escAnillo(V.x,V.y,V.need==="dry"?78:58,V.need==="rain"?C.waterR:C.amberR,(ESC.vp[V.id]||0)/V.t);
+    if(V.id==="rosa"){for(let i=0;i<5;i++){const a=i*1.26+.4,mx=V.x+Math.cos(a)*24,my=V.y+Math.sin(a)*16;escEl(mx,my,6,5,"#9a5a3a");escEl(mx,my-3,6,5,ok?"#6f9a55":"#8a8a5a");if(ok)escEl(mx+2,my-5,2.2,2.2,["#e2a94b","#d5562f","#a06a8c"][i%3])}
+      escPersona(V.x,V.y,"#7d8f5a","#d9b48c",0)}
+    else if(V.id==="tomas"){escPersona(V.x,V.y,"#3f5f78","#c99a72",1);ctx.strokeStyle="#2a2f31";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(V.x+3,V.y-2);ctx.lineTo(V.x+16,V.y-8);ctx.stroke()}
+    else for(let i=0;i<4;i++)escPersona(V.x-30+i*20,V.y+Math.sin(time*(ok?6:2)+i)*(ok?4:1),["#b5583f","#5fb0c0","#e2a94b","#7d8f5a"][i],"#d9b48c",i)}}
+  // combate: la torre con su baliza (luz que gira por el suelo)
+  if(b){const W=ESC.TWR;if(vis(W.x,W.y,400)&&b.luz>0&&b.flick<=0&&b.lock<=0){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.07*b.luz;ctx.fillStyle="rgb(255,210,120)";const a=time*2.2;
+    ctx.beginPath();ctx.moveTo(W.x,W.y);ctx.arc(W.x,W.y,240,a-.14,a+.14);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(W.x,W.y);ctx.arc(W.x,W.y,240,a+Math.PI-.14,a+Math.PI+.14);ctx.closePath();ctx.fill();ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}}}
+function escAire(vis){const C=funCol();
+  if(escCap2()){const S=stEsc();
+    // la nubecilla que tapa el catalejo de Tomás
+    if(!S.vig.tomas&&vis(ESC_NUBE.x,ESC_NUBE.y,120)){const n=ESC_NUBE,y=n.y-60+Math.sin(n.ph*1.7)*5;ctx.globalAlpha=.22;escEl(n.x,n.y,26,14,"#060c10");ctx.globalAlpha=.95;drawCloud(n.x,y,26,n.pf,.1);ctx.globalAlpha=1;
+      ctx.fillStyle="#1b2226";escEl(n.x-5,y-2,1.8,1.8,"#1b2226");escEl(n.x+5,y-2,1.8,1.8,"#1b2226")}
+    // bocadillo encima de cada vigía que aún no te conoce, y lo que pide si estás cerca
+    for(const V of ESC.VIG){if(S.vig[V.id]||!vis(V.x,V.y,300))continue;const k=1/Math.max(.45,zoom),bx=V.x,by=V.y-48*k-Math.abs(Math.sin(time*2.4))*6*k;
+      ctx.fillStyle=C.paper;ctx.strokeStyle=C.ink;ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(bx,by,13*k,0,TAU);ctx.moveTo(bx-4*k,by+11*k);ctx.lineTo(bx,by+19*k);ctx.lineTo(bx+4*k,by+11*k);ctx.fill();ctx.stroke();
+      if(V.need==="rain"){ctx.fillStyle=C.water;ctx.beginPath();ctx.moveTo(bx,by-8*k);ctx.quadraticCurveTo(bx+7*k,by+2*k,bx,by+6*k);ctx.quadraticCurveTo(bx-7*k,by+2*k,bx,by-8*k);ctx.fill()}
+      else if(V.need==="eat"){ctx.fillStyle=C.dim;for(const [dx,dy,r] of [[-4,1,5],[3,-1,6],[6,3,4]]){ctx.beginPath();ctx.arc(bx+dx*k,by+dy*k,r*k,0,TAU);ctx.fill()}}
+      else{ctx.fillStyle=C.amber;ctx.beginPath();ctx.arc(bx,by,5*k,0,TAU);ctx.fill();ctx.strokeStyle=C.amber;ctx.lineWidth=1.6*k;ctx.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8;ctx.moveTo(bx+Math.cos(a)*7*k,by+Math.sin(a)*7*k);ctx.lineTo(bx+Math.cos(a)*10*k,by+Math.sin(a)*10*k)}ctx.stroke()}
+      if(dist(P.x,P.y,V.x,V.y)<700)escTexto(V.pide,V.x,by-24*k,C.paper,11)}
+    // rótulos de las misiones
+    if(!save.mis.k2rc&&dist(P.x,P.y,ESC.TRF.x,ESC.TRF.y)<700)escTexto("Transformador",ESC.TRF.x,ESC.TRF.y+34/Math.max(.45,zoom),C.amber,12);
+    if(!save.mis.k2rb&&dist(P.x,P.y,ESC.PAR.x,ESC.PAR.y)<800)escTexto("Pararrayos",ESC.PAR.x,ESC.PAR.y-74,C.amber,12)}
+  // la nube sembrada: suelta lluvia sin querer
+  if(ESC.llov>0){const R=rad(),y0=P.y-alt();ctx.strokeStyle="rgba("+C.waterR+","+Math.min(.8,ESC.llov)+")";ctx.lineWidth=2;ctx.beginPath();
+    for(let i=0;i<26;i++){const x=P.x+Math.sin(i*12.9)*R*.7,t=(time*2.2+i*.37)%1,y=y0+R*.2+t*alt()*.9;ctx.moveTo(x,y);ctx.lineTo(x-3,y+14)}ctx.stroke()}}
+// gritos de los vigías: en el borde de la pantalla, del lado por donde viene la avioneta
+function escCielo(){if(!started||!ESC.gritos.length||hCard)return;const C=funCol();ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+  for(const g of ESC.gritos){const al=Math.min(1,g.t*2,(2.6-g.t)*4),q=hEdge(vw/2+Math.cos(g.a)*vw,vh/2+Math.sin(g.a)*vh),a=q[2];ctx.globalAlpha=al;
+    ctx.fillStyle=C.amber;ctx.strokeStyle=C.ink;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q[0]+Math.cos(a)*16,q[1]+Math.sin(a)*16);ctx.lineTo(q[0]+Math.cos(a+2.4)*13,q[1]+Math.sin(a+2.4)*13);ctx.lineTo(q[0]+Math.cos(a-2.4)*13,q[1]+Math.sin(a-2.4)*13);ctx.closePath();ctx.stroke();ctx.fill();
+    const tx=clamp(q[0]-Math.cos(a)*70,80,vw-80),ty=clamp(q[1]-Math.sin(a)*34,20,vh-20);funText(ctx,g.txt,tx,ty,C.amber,C,14)}
+  ctx.globalAlpha=1;ctx.restore()}
+// envolturas (una línea cada una): así el capítulo no toca el código compartido
+{const u0=stUpdate;stUpdate=function(dt,z,Rd,A,C){escUpdate(dt,z,Rd,A,C);u0(dt,z,Rd,A,C)}}
+{const s0=stSuelo;stSuelo=function(vis){escSuelo(vis);s0(vis)}}
+{const a0=stAire;stAire=function(vis){escAire(vis);a0(vis)}}
+{const c0=stCielo;stCielo=function(){c0();escCielo()}}
+{const t0=airTarget;airTarget=function(Rd){return escRayoAvion(Rd)||t0(Rd)}}
+// dónde cumplir cada misión (flecha dorada)
+Object.assign(MIS_WHERE,{k2ra:()=>P.m<3?hCloud():P.w<cap()*.35?[LAKE.x,LAKE.y,400]:null,k2rb:()=>[ESC.PAR.x,ESC.PAR.y,70],k2rc:()=>[ESC.TRF.x,ESC.TRF.y,70],
+  k2rd:()=>{const v=MUNDO.E.av;return v?[v.x,v.y,80]:[3600,3700,300]}});
+
+/* ----- el jefe: la Escuadrilla Siembranubes ----- */
+const ESC_DIR=["este","sureste","sur","suroeste","oeste","noroeste","norte","noreste"];
+function escGrito(b,pl){const a=Math.atan2(pl.y-P.y,pl.x-P.x),d=ESC_DIR[((Math.round(a/(Math.PI/4))%8)+8)%8],V=ESC.VIG[b.k%3];
+  ESC.gritos.push({txt:V.n+": ¡por el "+d+"!",a,t:2.6});if(ESC.gritos.length>2)ESC.gritos.shift();
+  tone("sine",1400,1900,.16,.05,AU.ui);tone("sine",1900,1300,.2,.05,AU.ui,.18)}
+function escAsusta(b,pl){if(pl.o&&!pl.o.fired){const i=b.av.indexOf(pl.o);if(i>=0)b.av.splice(i,1)}pl.o=null;if(pl.trail){pl.trail.t=1.2;b.trails.push(pl.trail);pl.trail=null}pl.st="vuelve";pl.v=360;b.sust++;cnt("planes");gain(8,pl.x,pl.y);
+  floats.push({x:pl.x,y:pl.y-pl.h*ESC_ALT-40,t:2,txt:"¡se asusta y vuelve a la pista!"})}
+const ESC_TOC=7; // pasadas que aguantas en un mismo combate
+function escToca(b,k,txt){hurt(.13*k,0);b.toc++;b.tocT++;ESC.llov=1.4;feedback("medium",P.x,P.y-alt());zap();tone("sawtooth",300,120,.4,.05,AU.sfx);
+  floats.push({x:P.x,y:P.y-alt()-rad()*.8,t:2,txt:txt+" ("+b.toc+"/"+ESC_TOC+")",bad:1});if(b.toc>=ESC_TOC)b.pierde="te ha deshecho a base de yoduro"}
+// una pasada: la avioneta se pone en fila (franja avisada) y la cruza en picado rociando yoduro
+function escPasada(b,pl,t){const a=Math.atan2(P.y-pl.y,P.x-pl.x)+rnd(-.12,.12),back=650,c=Math.cos(a),s=Math.sin(a);
+  const o=jfAviso(b,{k:"franja",x:P.x-c*back,y:P.y-s*back,a,l:back+950,w:220+b.ph*12,t,golpe:o=>{o.fired=1;if(pl.o!==o)return;pl.st="pasada";pl.v=320;pl.x=o.x;pl.y=o.y;pl.a=o.a;pl.paso=0;pl.trail={o,u:-o.w*.3,t:-1};
+    whoosh();tone("sawtooth",190,110,1,.05,AU.sfx)}});
+  pl.st="entra";pl.o=o;pl.p0=[pl.x,pl.y];escGrito(b,pl);return o}
+// una bomba de yoduro: un círculo donde estás; la avioneta pasa por encima y lo suelta
+function escBomba(b,pl,t,r,x,y){const o=jfAviso(b,{k:"circulo",x:x===undefined?P.x:x,y:y===undefined?P.y:y,r,t,golpe:o=>{o.fired=1;b.boom.push({x:o.x,y:o.y,r:o.r,t:0});noiseShot(.6,"highpass",2600,900,.25,AU.sfx);
+    if(jfDentro(o,P.x,P.y))escToca(b,1,"¡yoduro!");else if(dist(P.x,P.y,o.x,o.y)<o.r+260){b.esq++;floats.push({x:P.x,y:P.y-alt()-rad(),t:1.2,txt:"¡esquivada!"})}}});
+  pl.st="bomba";pl.o=o;pl.p0=[pl.x,pl.y];pl.c=[o.x+rnd(-60,60),o.y+rnd(-60,60)];escGrito(b,pl);return o}
+function escSteer(pl,tx,ty,turn,dt){let da=Math.atan2(ty-pl.y,tx-pl.x)-pl.a;da=Math.atan2(Math.sin(da),Math.cos(da));pl.a+=clamp(da,-turn*dt,turn*dt);pl.x+=Math.cos(pl.a)*pl.v*dt;pl.y+=Math.sin(pl.a)*pl.v*dt;return dist(pl.x,pl.y,tx,ty)}
+function escAparca(pl){pl.st="tierra";pl.x=ESC.RWY.x+70;pl.y=ESC.RWY.y1-60-pl.i*55;pl.a=Math.PI;pl.h=0;pl.v=0;pl.o=null;if(pl.trail)pl.trail=null}
+function escAvion(x,y,a,s,gris,pa){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);ctx.fillStyle=gris?"#8a8680":"#c0392f";planeShape();ctx.fillStyle="#dfe7ee";ctx.fillRect(-12,-34,7,68);
+  ctx.fillStyle="#9aa7ad";ctx.beginPath();ctx.ellipse(2,0,12,5,0,0,TAU);ctx.fill();if(pa!==null&&pa!==undefined){ctx.strokeStyle="rgba(30,30,30,.6)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(36,Math.sin(pa)*13);ctx.lineTo(36,-Math.sin(pa)*13);ctx.stroke()}ctx.restore()}
+const escNAire=b=>b.fin?0:b.ph+1,escEnAire=b=>b.pl.filter(p=>p.st!=="tierra").length;
+function escPlUpdate(b,pl,dt){const R=ESC.RWY;
+  if((pl.st==="entra"||pl.st==="bomba")&&pl.o&&!pl.o.fired&&b.av.indexOf(pl.o)<0){pl.o=null;pl.st="sube";pl.t=1} // el aviso se ha borrado (cambio de fase)
+  switch(pl.st){
+    case "tierra":pl.h=0;pl.v=0;pl.t-=dt;if(pl.t<=0&&escEnAire(b)<escNAire(b)){pl.st="rueda";pl.x=R.x;pl.y=R.y1-40;pl.a=-Math.PI/2;pl.v=60;
+      if(dist(P.x,P.y,R.x,R.y1)<2200)tone("sawtooth",90,160,1.6,.04,AU.sfx)}break;
+    case "rueda":pl.v=Math.min(440,pl.v+dt*320);pl.y-=pl.v*dt;pl.x+=(R.x-pl.x)*Math.min(1,dt*3);pl.h=clamp((R.y1-300-pl.y)/420,0,1);if(pl.y<R.y0+150){pl.st="sube";pl.t=1}break;
+    case "sube":pl.h=Math.min(1,pl.h+dt*.8);pl.v+=(330-pl.v)*Math.min(1,dt*2);pl.x+=Math.cos(pl.a)*pl.v*dt;pl.y+=Math.sin(pl.a)*pl.v*dt;pl.t-=dt;if(pl.t<=0&&pl.h>.95)pl.st="ronda";break;
+    case "ronda":{pl.h=Math.min(1,pl.h+dt);pl.v=300;const Ro=880+pl.i*90,ang=Math.atan2(pl.y-P.y,pl.x-P.x)+(pl.i%2?-.6:.6);escSteer(pl,P.x+Math.cos(ang)*Ro,P.y+Math.sin(ang)*Ro,1.8,dt);break}
+    case "entra":{const o=pl.o;if(!o){pl.st="sube";pl.t=1;break}const k=clamp(1-o.t/o.t0,0,1),c=Math.cos(o.a),s=Math.sin(o.a),p0=pl.p0,D=dist(p0[0],p0[1],o.x,o.y),cx=o.x-c*D*.5,cy=o.y-s*D*.5,q=1-k;
+      pl.x=q*q*p0[0]+2*q*k*cx+k*k*o.x;pl.y=q*q*p0[1]+2*q*k*cy+k*k*o.y;const dx=2*q*(cx-p0[0])+2*k*(o.x-cx),dy=2*q*(cy-p0[1])+2*k*(o.y-cy);if(dx||dy)pl.a=Math.atan2(dy,dx);pl.h=1-.3*k;pl.v=300;break}
+    case "pasada":{const o=pl.o;if(!o){pl.st="sube";pl.t=1;break}pl.v=Math.min(1050+b.ph*80,pl.v+dt*2400);pl.x+=Math.cos(o.a)*pl.v*dt;pl.y+=Math.sin(o.a)*pl.v*dt;pl.h=Math.max(.6,pl.h-dt);
+      const c=Math.cos(o.a),s=Math.sin(o.a),u=(pl.x-o.x)*c+(pl.y-o.y)*s;if(pl.trail)pl.trail.u=Math.min(o.l,u);
+      if(!pl.paso){const pu=(P.x-o.x)*c+(P.y-o.y)*s,pv=-(P.x-o.x)*s+(P.y-o.y)*c;if(u>=pu){pl.paso=1;const en=pu>-o.w*.3&&pu<o.l;
+        if(en&&Math.abs(pv)<o.w/2)escToca(b,1,"¡yoduro!");else if(en&&Math.abs(pv)<o.w/2+260){b.esq++;floats.push({x:P.x,y:P.y-alt()-rad(),t:1.2,txt:"¡esquivada!"});tone("triangle",880,1320,.15,.05,AU.ui)}}}
+      if(Math.random()<dt*30)sparks.push({x:pl.x-c*20,y:pl.y-pl.h*ESC_ALT,vx:rnd(-30,30),vy:rnd(20,90),t:.6});
+      if(u>o.l+150){pl.st="sube";pl.t=1.2;pl.o=null;if(pl.trail){pl.trail.t=1.2;b.trails.push(pl.trail);pl.trail=null}}break}
+    case "bomba":{const o=pl.o;if(!o){pl.st="sube";pl.t=1;break}const k=clamp(1-o.t/o.t0,0,1),p0=pl.p0;pl.x=lerp(p0[0],pl.c[0],k);pl.y=lerp(p0[1],pl.c[1],k);pl.a=Math.atan2(pl.c[1]-p0[1],pl.c[0]-p0[0]);pl.h=1-.35*k;pl.v=Math.max(300,dist(p0[0],p0[1],pl.c[0],pl.c[1])/o.t0);
+      if(o.fired){pl.st="sube";pl.t=1;pl.o=null}break}
+    case "vuelve":{pl.v=360;const d=escSteer(pl,R.x,R.y0+60,2.2,dt);pl.h=Math.max(.15,Math.min(pl.h,d/900));if(d<120){pl.st="aterriza";pl.a=Math.PI/2}break}
+    case "aterriza":pl.x+=(R.x-pl.x)*Math.min(1,dt*3);pl.v=Math.max(70,pl.v-dt*220);pl.y+=pl.v*dt;pl.a=Math.PI/2;pl.h=Math.max(0,pl.h-dt*1.4);if(pl.y>R.y1-60){escAparca(pl);pl.t=b.ph===3?5:7}break}}
+JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avionetas que deshacen nubes",col:"192,57,47",r:150,espera:20,exp:260,tam:2,
+  arena:{x:3700,y:3700,r:1900},
+  aviso:"Rosa grita desde su azotea: «¡Despegan las siembranubes!». Vienen del aeródromo.",
+  h:"Esquiva las franjas rojas: por ahí pasan rociando yoduro. Con el rayo, deja sin luz la torre de control.",
+  prep:[["Cumple las misiones del capítulo",()=>misHechas(2)],["Ten tamaño 3 para lanzar rayos",()=>P.m>=3,()=>"tienes "+P.m],
+    ["Gánate a los tres vigías de la ciudad",()=>escVigN()>=3,()=>escVigN()+"/3"],
+    ["Ve al aeródromo con el depósito a más de la mitad",()=>P.w>=cap()*.5&&dist(P.x,P.y,ESC.TWR.x,ESC.TWR.y)<1400,()=>P.w<cap()*.5?"bebe en el lago":"vuela hasta allí"]],
+  prepDonde(){if(P.m<3)return hCloud();const S=stEsc();let v=null,vd=1e9;for(const V of ESC.VIG)if(!S.vig[V.id]){const d=dist(V.x,V.y,P.x,P.y);if(d<vd){vd=d;v=V}}
+    if(v)return[v.x,v.y,90];if(P.w<cap()*.5)return[LAKE.x,LAKE.y,400];return[ESC.TWR.x,ESC.TWR.y,300]},
+  fases:{2:"¡La torre tira del generador del hangar! Lo seco aguanta el rayo: mójalo con lluvia y luego, ¡rayo!",
+    3:"¡Despega toda la escuadrilla! Queda la antena de la torre: rayo y sal corriendo, que vienen todas a por ti."},
+  premioTxt:"Las avionetas se quedan en el hangar. Los vigías lo celebran desde las azoteas.",
+  carta:["Torre a oscuras","¡Bien hecho! Sin luz en la torre, las siembranubes no tienen quien las guíe y se quedan en el hangar. Tus vigías han gritado tanto que media ciudad ha salido a los balcones a aplaudirte. Mira al norte: la niebla que tapaba el bosque empieza a levantarse."],
+  ini(b){b.x=ESC.TWR.x;b.y=ESC.TWR.y;b.pl=[];for(let i=0;i<4;i++)b.pl.push({i,st:"tierra",x:ESC.RWY.x+70,y:ESC.RWY.y1-60-i*55,a:Math.PI,v:0,h:0,t:.4+i*1.6,o:null});
+    b.atk=3;b.lock=0;b.k=0;b.toc=0;b.tocT=0;b.esq=0;b.sust=0;b.gwet=0;b.gT=0;b.luz=1;b.flick=0;b.trails=[];b.boom=[];b.aguaT=0;b.fin=0;
+    for(let i=0;i<2;i++){const pl=b.pl[i],a=Math.atan2(P.y-ESC.RWY.y0,P.x-ESC.RWY.x)+Math.PI+(i?.9:-.9);pl.st="ronda";pl.h=1;pl.v=300;pl.x=P.x+Math.cos(a)*1000;pl.y=P.y+Math.sin(a)*1000;pl.a=a+Math.PI/2}
+    rivals=rivals.filter(c=>dist(c.x,c.y,b.x,b.y)>2600); // las rivales se apartan del aeródromo
+    floats.push({x:P.x,y:P.y-alt()-rad(),t:2.6,txt:"los vigías te avisarán por dónde vienen"})},
+  fase(b,ph){b.atk=3.5;b.flick=1.2;if(b.toc>0){b.toc=Math.max(0,b.toc-2);floats.push({x:P.x,y:P.y-alt()-rad()*1.1,t:2.6,txt:"¡ánimo, nube! te sacudes el yoduro"})}if(ph===2){b.luz=.6;b.gwet=0;floats.push({x:ESC.GEN.x,y:ESC.GEN.y-70,t:3,txt:"el generador del hangar arranca"})}
+    if(ph===3){b.luz=0;b.gwet=0;b.lock=0;floats.push({x:ESC.TWR.x,y:ESC.TWR.y-200,t:3,txt:"la antena aún parpadea"});for(const pl of b.pl)if(pl.st==="tierra")pl.t=Math.min(pl.t,.5+pl.i*.8)}},
+  update(b,dt,E){const {Rd,C}=E;b.flick=Math.max(0,b.flick-dt);b.lock=Math.max(0,b.lock-dt);
+    for(const pl of b.pl)escPlUpdate(b,pl,dt);
+    for(const t of b.trails)t.t-=dt;b.trails=b.trails.filter(t=>t.t>0);for(const o of b.boom)o.t+=dt;b.boom=b.boom.filter(o=>o.t<1);
+    // fase 2: la lluvia moja el generador; mojado aguanta un rato y luego se seca
+    if(b.ph===2){const G=ESC.GEN;if(P.rain&&dist(E.rcx,E.rcy,G.x,G.y)<Rd*.9+60&&b.gwet<1){b.gwet=Math.min(1,b.gwet+dt/2);if(b.gwet>=1){b.gT=8;chime();floats.push({x:G.x,y:G.y-70,t:2.4,txt:"¡empapado! ¡ahora, rayo!"})}}
+      else if(b.gwet>=1){b.gT-=dt;if(b.gT<=0)b.gwet=.99}else b.gwet=Math.max(0,b.gwet-dt/20)}
+    // sin agua para el rayo: que se note adónde ir
+    if(P.w<C*.3){b.aguaT-=dt;if(b.aguaT<=0){b.aguaT=14;mecFloat("sin agua para el rayo: bebe en el lago",1)}}else b.aguaT=Math.min(b.aguaT,3);
+    // ataques: pasadas avisadas (y en las fases 2 y 3, bombas y pasadas cruzadas)
+    b.atk-=dt;const ocup=b.pl.filter(p=>p.st==="entra"||p.st==="bomba"||p.st==="pasada").length;
+    if(b.atk<=0&&ocup<(b.ph===3?2:1)){const lib=b.pl.filter(p=>p.st==="ronda"&&p.h>.9);
+      if(!lib.length)b.atk=.6;else{b.k++;const pl=lib[(Math.random()*lib.length)|0];
+        if(b.ph===1)escPasada(b,pl,1.9);
+        else if(b.ph===2){if(b.k%2)escPasada(b,pl,1.7);else escBomba(b,pl,2,160)}
+        else if(b.k%3===0&&lib.length>=2){escPasada(b,lib[0],1.7);escPasada(b,lib[1],1.7)}else escPasada(b,pl,1.6);
+        b.atk=[0,5.2,5,4.6][b.ph]}}},
+  debil:{poder:"rayo",pos:b=>b.ph===2?(b.gwet>=1?[ESC.GEN.x,ESC.GEN.y,60]:null):b.lock>0?null:[ESC.TWR.x,ESC.TWR.y,60],
+    golpe(b,dt,p){const bl=bolts[bolts.length-1];if(bl){const sx=bl.pts[0][0],sy=bl.pts[0][1],ty=p[1]-(b.ph===2?10:50);bl.pts=[[sx,sy]];for(let i=1;i<7;i++){const k=i/7;bl.pts.push([lerp(sx,p[0],k)+(Math.random()-.5)*36,lerp(sy,ty,k)+(Math.random()-.5)*14])}bl.pts.push([p[0],ty]);bl.x=p[0];bl.y=ty}
+      b.flick=1;feedback("large",p[0],p[1]-40);for(let i=0;i<18;i++){const a=Math.random()*TAU,v=rnd(80,280);sparks.push({x:p[0],y:p[1]-40,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-60,t:rnd(.4,1)})}
+      if(b.ph===1){b.hp-=12;b.lock=b.hp>66?6:0;floats.push({x:p[0],y:p[1]-140,t:2.2,txt:b.hp>66?"¡la torre se apaga… y se reinicia!":"¡torre a oscuras!"})}
+      else if(b.ph===2){b.hp-=18;b.gwet=0;b.gT=0;floats.push({x:p[0],y:p[1]-90,t:2.2,txt:"¡cortocircuito!"});noiseShot(.5,"bandpass",900,200,.3,AU.sfx,2)}
+      else{b.hp-=10;b.lock=6;if(b.hp>0){floats.push({x:p[0],y:p[1]-150,t:2.4,txt:"¡vienen todas a por ti! ¡sal del círculo!",bad:1});
+        const pls=b.pl.filter(q=>q.st==="ronda"||q.st==="sube").slice(0,3);const o=jfAviso(b,{k:"circulo",x:ESC.TWR.x,y:ESC.TWR.y,r:230,t:2.5,golpe:o=>{o.fired=1;b.boom.push({x:o.x,y:o.y,r:o.r,t:0});noiseShot(.8,"highpass",2400,700,.3,AU.sfx);
+          if(jfDentro(o,P.x,P.y))escToca(b,1.5,"¡te rocían todas!");else{b.esq++;floats.push({x:P.x,y:P.y-alt()-rad(),t:1.2,txt:"¡por los pelos!"})}}});
+        for(const q of pls){q.st="bomba";q.o=o;q.p0=[q.x,q.y];q.c=[o.x+rnd(-90,90),o.y+rnd(-90,90)]}}}}},
+  flecha(b){if(P.w<cap()*.3)return[LAKE.x,LAKE.y,380];return b.ph===2?[ESC.GEN.x,ESC.GEN.y,80]:[ESC.TWR.x,ESC.TWR.y,80]},
+  textoFase(b){const f="Fase "+b.ph+" · ",y=" · yoduro "+b.toc+"/"+ESC_TOC;if(P.w<cap()*.3)return f+"sin agua para el rayo: bebe en el lago"+y;
+    if(b.lock>0)return f+(b.ph===1?"la torre se reinicia: esquiva y espera":"la antena se reinicia: ¡aléjate!")+" ("+Math.ceil(b.lock)+" s)"+y;
+    if(b.ph===1)return f+"rayo en la torre de control"+y;
+    if(b.ph===2)return f+(b.gwet>=1?"¡generador mojado: rayo ya!":"moja con lluvia el generador del hangar ("+Math.round(b.gwet*10)*10+" %)")+y;
+    return f+"rayo en la antena de la torre y aléjate"+y},
+  perder(b){b.trails.length=0;b.boom.length=0},
+  premio(b){unlock("jf_escuadrilla");if(!b.tocT)unlock("jf_ilesa")},
+  suelo(b,vis){const C=funCol(),al=b.out?Math.max(0,1-b.out/3):1;
+    // dónde dar: un anillo en el punto débil de la fase
+    if(!b.out){const p=b.ph===2?ESC.GEN:ESC.TWR;if(vis(p.x,p.y,300))escAnillo(p.x,p.y,b.ph===2?70:80,C.amberR,b.ph===2?b.gwet:0)}
+    // los avisos de la escuadrilla, bien visibles: bordes gruesos, flechas por donde pasará y una cuenta atrás
+    const lw=Math.max(5,5/Math.max(.35,zoom)),pu=.5+.5*Math.sin(time*14);
+    for(const o of b.av){const p=1-o.t/o.t0;if(o.k==="franja"){if(!vis(o.x+Math.cos(o.a)*o.l/2,o.y+Math.sin(o.a)*o.l/2,o.l))continue;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);
+        ctx.fillStyle="rgba("+C.rustR+","+(.16+.22*p)+")";ctx.fillRect(-o.w*.3,-o.w/2,o.l+o.w*.3,o.w);
+        ctx.strokeStyle="rgba(255,138,106,"+(.65+.35*pu)+")";ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-o.w*.3,-o.w/2);ctx.lineTo(o.l,-o.w/2);ctx.moveTo(-o.w*.3,o.w/2);ctx.lineTo(o.l,o.w/2);ctx.stroke();
+        ctx.strokeStyle="rgba("+C.paperR+","+(.35+.4*p)+")";ctx.lineWidth=lw*.9;ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();const ch=o.w*.22;
+        for(let u=(time*520)%200;u<o.l-ch;u+=200){ctx.moveTo(u-ch,-ch);ctx.lineTo(u,0);ctx.lineTo(u-ch,ch)}ctx.stroke();ctx.lineCap="butt";ctx.restore()}
+      else{if(!vis(o.x,o.y,o.r))continue;ctx.fillStyle="rgba("+C.rustR+","+(.14+.22*p)+")";ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,TAU);ctx.fill();
+        ctx.strokeStyle="rgba(255,138,106,"+(.65+.35*pu)+")";ctx.lineWidth=lw;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,TAU);ctx.stroke();
+        ctx.strokeStyle="rgba("+C.paperR+",.6)";ctx.lineWidth=lw*.7;ctx.beginPath();ctx.arc(o.x,o.y,Math.max(4,o.r*(1-p)),0,TAU);ctx.stroke()}}
+    // rastros de yoduro (plata) que deja cada pasada
+    const tr=b.pl.map(p=>p.trail).filter(Boolean).concat(b.trails);
+    for(const t of tr){const o=t.o,k=t.t<0?1:t.t/1.2;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.globalAlpha=.5*k*al;
+      for(let u=-o.w*.3,i=0;u<t.u;u+=70,i++)glow(GW,u,Math.sin(i*2.1+time*3)*o.w*.15,o.w*(.5+.12*Math.sin(i*1.7)));
+      ctx.globalAlpha=.7*k*al;ctx.fillStyle="#ffffff";for(let i=0;i<18;i++){const u=-o.w*.3+((i*97+time*40)%Math.max(1,t.u+o.w*.3)),v=Math.sin(i*7.7)*o.w*.42;ctx.fillRect(u,v,3,3)}ctx.restore()}
+    for(const o of b.boom){ctx.globalAlpha=(1-o.t)*.5*al;ctx.fillStyle="#dfe7ee";ctx.beginPath();ctx.ellipse(o.x,o.y,o.r*(.6+.4*o.t),o.r*(.6+.4*o.t)*.75,0,0,TAU);ctx.fill()}
+    ctx.globalAlpha=1;
+    // sombras de las avionetas
+    for(const pl of b.pl){if(pl.st==="tierra"||!vis(pl.x,pl.y,200))continue;ctx.save();ctx.translate(pl.x+pl.h*40,pl.y+pl.h*55);ctx.rotate(pl.a);ctx.scale(.8,.8);ctx.globalAlpha=.25*al;ctx.fillStyle="#060c10";planeShape();ctx.restore()}
+    ctx.globalAlpha=1},
+  draw(b,vis){const C=funCol(),al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),W=ESC.TWR;
+    // la torre: mástil, baliza que gira y, en la fase 3, la antena con su luz roja
+    if(vis(W.x,W.y,300)){const on=b.flick>0?Math.sin(time*40)>0:!b.out&&(b.lock<=0||b.lock<1.2&&Math.sin(time*30)>0);ctx.strokeStyle="#2a2f31";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(W.x,W.y-4);ctx.lineTo(W.x,W.y-60);ctx.stroke();
+      ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W.x-10,W.y-44);ctx.lineTo(W.x+10,W.y-44);ctx.moveTo(W.x-7,W.y-54);ctx.lineTo(W.x+7,W.y-54);ctx.stroke();
+      ctx.globalCompositeOperation="lighter";
+      if(b.luz>0&&on){ctx.globalAlpha=(.6+.3*Math.sin(time*6))*b.luz*al;glow(b.ph===2?GF:GA,W.x,W.y-22,46)}
+      if(b.ph===3&&on&&Math.sin(time*5)>-.3){ctx.globalAlpha=al;glow(GE,W.x,W.y-62,30)}
+      ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+      if(!b.out)escTexto(b.ph===3?"Antena":b.ph===1?"Torre de control":"",W.x,W.y-92,C.amber,12)}
+    if(b.ph===2&&!b.out&&vis(ESC.GEN.x,ESC.GEN.y,300))escTexto(b.gwet>=1?"¡mojado!":"Generador",ESC.GEN.x,ESC.GEN.y-44,b.gwet>=1?C.water:C.amber,12);
+    // las avionetas: rojas, con el depósito de yoduro plateado
+    for(const pl of b.pl){if(!vis(pl.x,pl.y-ESC_ALT,200))continue;const y=pl.y-pl.h*ESC_ALT;ctx.globalAlpha=al;escAvion(pl.x,y,pl.a,.78+.16*pl.h,pl.st==="vuelve"||pl.st==="aterriza",pl.v>20?time*40+pl.i:null);
+      if(pl.st==="pasada"&&!cfg.calm){ctx.globalAlpha=.5*al;ctx.fillStyle="#eef3f6";for(let i=0;i<6;i++){const k=i/6,bx=pl.x-Math.cos(pl.a)*(20+k*60),by=y-Math.sin(pl.a)*(20+k*60)+k*pl.h*ESC_ALT;ctx.beginPath();ctx.arc(bx+Math.sin(time*9+i)*6,by,6+k*10,0,TAU);ctx.fill()}ctx.globalAlpha=1}}
+    ctx.globalAlpha=1}};
+queueMicrotask(()=>{const N=window.__nube;if(N)N.esc={ESC,stEsc,escVigN,ESC_NUBE,get b(){return escJefe()}}});
 
 /* lo ya visto, para la niebla del mapa grande: celdas de 400 px, guardadas en save.story.vis (hexadecimal, 4 por letra) */
 const NV_C=400,NV_X=Math.ceil(W/NV_C),NV_Y=Math.ceil(H/NV_C),ST_VIS=new Uint8Array(NV_X*NV_Y);
@@ -5930,6 +6731,34 @@ function stVisMarca(x,y,force){const R=1150;let nuevo=force;
     const k=j*NV_X+i;if(!ST_VIS[k]&&dist(i*NV_C+NV_C/2,j*NV_C+NV_C/2,x,y)<R){ST_VIS[k]=1;nuevo=true}}
   if(!nuevo)return;let s="";for(let i=0;i<ST_VIS.length;i+=4)s+=(ST_VIS[i]|ST_VIS[i+1]<<1|ST_VIS[i+2]<<2|ST_VIS[i+3]<<3).toString(16);stS().vis=s;MAPA.nv=-1}
 
+/* nada que hacer tras una barrera: lo que nace, deriva o vuela al otro lado se muda, se deshace o da la vuelta.
+   Corre cada 0,2 s desde stUpdate con la rejilla en caché (capAt). Nubes sueltas: si nacen (o están al empezar) tras una barrera
+   y no se ven, se mudan a un sitio abierto; si derivan hasta el muro, se deshacen en jirones. Vapor: se esfuma. Rivales: media
+   vuelta. Bandadas: viran hacia lo abierto. Fuego: no pasa la barrera (el muro lo apaga). Lo demás (sucesos, corrientes,
+   peticiones, avisos, gotas doradas, la avioneta del aeródromo) ya mira stLibre donde nace. */
+const stLibreR=(x,y)=>capAt(x,y)<=stAbierto();
+function stSitioLibre(){for(let k=0;k<16;k++){const x=clamp(P.x+rnd(-W0/2,W0/2),80,W-80),y=clamp(P.y+rnd(-H0/2,H0/2),80,H-80);
+    if(stLibreR(x,y)&&!inView(x,y,250)&&!WATER[zoneAt(x,y)])return[x,y]}return null}
+// cuántas nubes sueltas caben: las de siempre (42) por la parte abierta de la caja del valle alrededor de la nube, y algo
+// menos (×0,75): antes muchas quedaban tras las barreras y no se podían comer, y con todas a mano se crecía demasiado deprisa
+function stNubesMeta(){ST.metT=(ST.metT||0)-1;if(ST.metT>0&&ST.met)return ST.met;ST.metT=25;let n=0;
+  for(let j=0;j<15;j++)for(let i=0;i<20;i++)if(stLibreR(P.x+(i/19-.5)*W0,P.y+(j/14-.5)*H0))n++;return ST.met=Math.max(6,Math.round(42*.75*n/300))}
+function stLimpia(dt){if(stAbierto()>=NCAP)return;
+  // en cada paso: nubes, vapor y rivales (son pocos y la rejilla está en caché)
+  let vivas=0;for(const c of clouds)if(!c.fixed&&!c.stFin&&c.stC)vivas++;const meta=stNubesMeta();
+  for(let i=clouds.length-1;i>=0;i--){const c=clouds[i];if(c.fixed||c.stFin)continue;const ok=stLibreR(c.x,c.y);
+    // recién nacida (aún no se ve: crece desde cero) o del principio: tras una barrera se muda a lo abierto si caben más
+    // (las que ya hay en la parte abierta: las 42 de siempre por la fracción abierta del valle); si no caben, ni llega a verse
+    if(!c.stC){c.stC=1;if(!c.fv&&!c.pre&&c.life>100&&(c.age<.6||!inView(c.x,c.y,200))){if(vivas>=meta){clouds.splice(i,1);continue}
+        if(!ok){const q=stSitioLibre();if(!q){clouds.splice(i,1);continue}c.x=q[0];c.y=q[1];c.age=0}vivas++;continue}vivas++}
+    if(ok)continue;c.stFin=1;c.life=Math.min(c.life,c.age-.5); // se deshace en unos segundos (el dibujo ya la desvanece)
+    if(inView(c.x,c.y,100))for(let k=0;k<5;k++){const a=Math.random()*TAU;puff(c.x+Math.cos(a)*c.r*.5,c.y+Math.sin(a)*c.r*.3,Math.cos(a)*60,Math.sin(a)*30-20,c.r*.25,.9)}}
+  for(let i=motes.length-1;i>=0;i--){const m=motes[i];if(!stLibreR(m.x,m.y))motes.splice(i,1)}
+  for(let i=rivals.length-1;i>=0;i--){const c=rivals[i];if(stLibreR(c.x,c.y)){c.stx=c.x;c.sty=c.y;continue}if(c.stx===undefined){rivals.splice(i,1);continue}c.x=c.stx;c.y=c.sty;c.h+=Math.PI}
+  // cada 0,2 s: bandadas; cada segundo: fuego
+  ST.limT=(ST.limT||0)-dt;if(ST.limT>0)return;ST.limT=.2;
+  for(const f of flocks)if(!stLibreR(f.x,f.y)){const a=Math.atan2(P.y-f.y,P.x-f.x);let d=a-f.h;d=Math.atan2(Math.sin(d),Math.cos(d));f.h+=clamp(d,-.25,.25)}
+  ST.arbT=(ST.arbT||0)-1;if(ST.arbT<=0){ST.arbT=5;for(const t of trees)if(t.st===1&&!stLibreR(t.x,t.y)){t.st=0;t.fire=0;t.wet=4}}}
 /* actualización: una llamada al final de update() */
 function stUpdate(dt,z,Rd,A,C){
   if(ST.sv!==save){ST.sv=save;JF.b=null;JF.cd=0;JF.warn=0;STB.ok=0;STB.abre=null;STB.visto={};TRU.ondas.length=0;TRU.cd=0;GLO.port=null;stVisLoad();misSig="";jfUI()} // partida nueva o cargada
@@ -5940,9 +6769,9 @@ function stUpdate(dt,z,Rd,A,C){
   jfUpdate(dt,z,Rd,A,C);
   ST.visT-=dt;if(ST.visT<=0){ST.visT=.5;stVisMarca(P.x,P.y)}
   const S=stS();if(S.ir&&dist(P.x,P.y,S.ir.x,S.ir.y)<320){floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.2,txt:"¡has llegado!"});chime();S.ir=null;hMisT=0}
-  stBarrera(dt)}
+  stLimpia(dt);preUpdate(dt);stBarrera(dt)}
 /* dibujo */
-function stSuelo(vis){jfSuelo(vis)}
+function stSuelo(vis){preSuelo(vis);jfSuelo(vis)}
 function stAire(vis){
   for(const o of TRU.ondas){const k=o.t/1.2,r=o.R*(.2+.8*(1-(1-k)*(1-k)));ctx.strokeStyle="rgba(236,240,250,1)";ctx.globalAlpha=(1-k)*.8;ctx.lineWidth=10*(1-k)+2;
     ctx.beginPath();ctx.ellipse(o.x,o.y,r,r*.6,0,0,TAU);ctx.stroke();ctx.globalAlpha=(1-k)*.45;ctx.beginPath();ctx.ellipse(o.x,o.y-alt()*.6,r*.8,r*.45,0,0,TAU);ctx.stroke()}
@@ -5986,7 +6815,7 @@ function stObjDom(){const box=$("objCapB");if(!box)return;const S=stS(),c=S.cap;
 // para pruebas: saltar al capítulo c (como si hubieras vencido todo lo anterior)
 function stSaltar(c){const S=stS(),h=stH();c=clamp(c,1,NCAP+1);for(let k=1;k<c&&k<=NCAP;k++){for(const m of misDe(k))save.mis[m[1]]=1;h.seen["h"+k]=h.seen["v"+k]=1;if(CAPI[k].jefe)S.jef[CAPI[k].jefe]=1}
   S.cap=c;stPoderes(c,true);STB.abre=null;JF.b=null;jfUI();misSig="";persist()}
-queueMicrotask(()=>{const N=window.__nube;if(N)N.story={stS,CAPI,NCAP,JEFES,JF,GLO,TRU,STB,capAt0,capAt,stLibre,stSaltar,stCompleta,jfDef,jfListo,misHechas,trueno,gloPortillo,stCh1,
+queueMicrotask(()=>{const N=window.__nube;if(N)N.story={stS,CAPI,NCAP,JEFES,JF,GLO,TRU,STB,capAt0,capAt,stLibre,stSaltar,stCompleta,jfDef,jfListo,misHechas,trueno,gloPortillo,stCh1,stCh1z,stRumbo,stRecta,stLibreR,MUNDO,PRE,preP,preHecha,PRQ,RIN,rinN,
   get b(){return JF.b},hNext:()=>hNext(),stObjDom}});
 
 /* ---------- Mapa grande ---------- */
@@ -7207,7 +8036,7 @@ ACH.push(["sinevap","Ni una gota perdida","Vive un día entero, de amanecer a am
 const touchy=()=>COARSE||cfg.ctrl==="joy";
 const DIRS=["al este","al sureste","al sur","al suroeste","al oeste","al noroeste","al norte","al noreste"];
 function nearWater(){let bx=LAKE.x,by=LAKE.y,bd=dist(P.x,P.y,bx,by)-LAKE.r*.8;
-  const tryP=(x,y,r)=>{const d=dist(P.x,P.y,x,y)-(r||0);if(d<bd){bd=d;bx=x;by=y}};
+  const tryP=(x,y,r)=>{if(!stLibre(x,y))return;const d=dist(P.x,P.y,x,y)-(r||0);if(d<bd){bd=d;bx=x;by=y}}; // modo historia: solo agua a la que se puede llegar
   for(const p of PONDS)tryP(p.x,p.y,p.r);for(const R2 of [RIV_A,RIV_B])for(const q of R2)tryP(q[0],q[1]);{const q=nearSea(P.x,P.y,80);tryP(q[0],q[1])}regAgua(tryP);
   return{x:bx,y:by,d:bd}}
 function dirTo(x,y){const a=Math.atan2(y-P.y,x-P.x);return DIRS[((Math.round(a/(TAU/8))%8)+8)%8]}
@@ -7215,16 +8044,17 @@ const nearBy=(arr,r,f)=>arr.some(o=>Math.abs(o.x-P.x)<r&&Math.abs(o.y-P.y)<r&&(!
 const bigNear=r=>rivals.some(c=>c.m>P.m&&dist(c.x,c.y,P.x,P.y)<r);
 let jz="prado",jC=100;
 // [id, cuándo aparece, texto, cuándo se da por seguido (o null), segundos máximos]
-// Modo historia: un mini tutorial de cinco consejos (moverse, beber, comer nubes, llover y abrir Objetivos) y un aviso de
-// sed por si te quedas sin agua. Lo demás (rivales, avioneta, vapor, poderes, formas…) se descubre jugando: lo enseñan las
-// misiones de cada capítulo.
-const TIPS=[
+// Modo historia: en una partida nueva, la presentación del capítulo 1 (pre*, en "Modo historia") va primero: flotar,
+// atrapar una nube, beber, llover sobre el huerto y recoger vapor. Al empezarla se dan por vistos "mover", "comer", "beber"
+// y "llover" (siguen ahí para partidas de antes que no los vieron). Después, el aviso de sed y el de abrir Objetivos (cuando
+// la vieja nube ya ha presentado al Glotón). Lo demás se descubre jugando: lo enseñan las misiones de cada capítulo.
+const TIPS=[...preTips(),
  ["mover",()=>J.t>2.5,()=>cfg.ctrl==="joy"?"Arrastra el <b>joystick</b> para flotar: cuanto más lejos, más deprisa.":COARSE?"<b>Toca el mapa</b> donde quieras ir. Mantén el dedo y te sigue.":"<b>Haz clic</b> donde quieras ir, o mantén pulsado. También valen <b>WASD</b> y las flechas.",()=>J.moved>1.2,9],
- ["sed",()=>!WATER[jz]&&P.w<jC*.25,()=>"Te queda poca agua y el sol te seca. Ve a <b>beber</b>: el agua más cercana está "+dirTo(nearWater().x,nearWater().y)+".",()=>WATER[jz],9],
+ ["sed",()=>preHecha()&&!WATER[jz]&&P.w<jC*.25,()=>"Te queda poca agua y el sol te seca. Ve a <b>beber</b>: el agua más cercana está "+dirTo(nearWater().x,nearWater().y)+".",()=>WATER[jz],9],
  ["beber",()=>WATER[jz]&&P.w<jC*.9&&!P.rain,()=>"Así se bebe: quédate encima del agua hasta llenar la barra azul.",()=>P.w>=jC*.85,7],
  ["comer",()=>nearBy(clouds,520,c=>c.age>1.5&&!c.fixed),()=>"Las nubes blancas se comen: <b>pásales por encima</b> para fundirte y crecer.",()=>ct("eat")>=J.e0+1,8],
  ["llover",()=>hasA("sorbo")&&!hasA("gotas")&&P.w>jC*.5&&!WATER[jz],()=>"Ya vas cargada. "+(touchy()?"Pulsa el botón <b>Llover</b>":"Pulsa <b>espacio</b> o el botón Llover")+" y mira qué pasa abajo.",()=>P.rain,8],
- ["objetivos",()=>J.t>30&&!stObjVisto,()=>"Toca <b>Objetivos</b>, arriba a la izquierda"+(touchy()?"":" (o pulsa <b>O</b>)")+": ahí están tus misiones y el jefe del capítulo.",()=>stObjVisto,9]
+ ["objetivos",()=>J.t>30&&!stObjVisto&&preHecha()&&!!stH().seen.h1&&!hCard,()=>"Toca <b>Objetivos</b>, arriba a la izquierda"+(touchy()?"":" (o pulsa <b>O</b>)")+": ahí están tus misiones y el jefe del capítulo.",()=>stObjVisto,9]
 ];
 const J={t:0,moved:0,m0:0,e0:0,r0:0,tip:null,tipT:0,gap:2.6,okT:0,chk:0,plane:null,dry:false,day:save.day,dayT:0,dayBad:false};
 const TIP=$("jugTip");
@@ -7798,6 +8628,52 @@ if(cfg.edgeAll===undefined)cfg.edgeAll=false;
   const row=document.createElement("div");row.className="jugRow";
   row.innerHTML='<label class="chk" for="cEdge"><input type="checkbox" id="cEdge">Avisos en los bordes de la pantalla (peticiones, sucesos y corrientes)</label>';
   $("cfgBody").appendChild(row);$("cEdge").checked=cfg.edgeAll;$("cEdge").onchange=e=>{cfg.edgeAll=e.target.checked;saveCfg()}}
+
+/* ---------- Capítulos (menú de pausa) ---------- */
+// Pausa → Capítulos: ver los 10 capítulos, viajar a la zona de uno ya abierto ("Ir allí") y probar cualquier capítulo en una
+// partida de prueba aparte ("Probar"): la partida de verdad se guarda en vidanube.respaldo y vuelve con "Volver a mi partida".
+const CAPN={pk:"vidanube.prueba",rk:"vidanube.respaldo",c:{}};
+function capCentro(c){if(CAPN.c[c])return CAPN.c[c];let sx=0,sy=0,n=0;
+  for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)===c){sx+=i;sy+=j;n++}
+  if(!n)return null;const mx=sx/n,my=sy/n;let best=null,bd=1e18;
+  for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)===c){const x=i*ST_G+ST_G/2,y=j*ST_G+ST_G/2,d=(i-mx)**2+(j-my)**2;if(d<bd&&stLibre(x,y)&&!WATER[zoneAt(x,y)]){bd=d;best=[x,y]}}
+  if(!best)for(let j=0;j<ST_NY;j++)for(let i=0;i<ST_NX;i++)if(capCell(i,j)===c){const d=(i-mx)**2+(j-my)**2;if(d<bd){bd=d;best=[i*ST_G+ST_G/2,j*ST_G+ST_G/2]}}
+  return CAPN.c[c]=best}
+const capPrueba=()=>{try{return localStorage.getItem(CAPN.rk)!==null}catch(e){return false}};
+function capLista(){const box=$("capList"),cur=curCap(),S=stS();box.textContent="";
+  $("capPruebaTxt").hidden=!capPrueba();$("capVolver").hidden=!capPrueba();
+  for(let c=1;c<=NCAP;c++){const I=CAPI[c]||{},hecho=c<cur||(S.cap>NCAP),abierto=c<=cur,li=document.createElement("li");li.className=hecho?"hecho":abierto?"actual":"cerrado";
+    const t=document.createElement("div");t.className="capT";
+    t.append(Object.assign(document.createElement("strong"),{textContent:c+". "+(CAPS[c]||I.n||"Capítulo "+c)}),
+      Object.assign(document.createElement("span"),{textContent:(I.zona?I.zona+" · ":"")+(I.jn?"Jefe: "+I.jn:"")}),
+      Object.assign(document.createElement("small"),{textContent:hecho?"Completado":abierto?"Estás aquí":"Se abre al terminar el "+(c-1)}));
+    const bs=document.createElement("div");bs.className="capB";
+    if(abierto){const b=document.createElement("button");b.type="button";b.className="pbtn";b.textContent="Ir allí";b.onclick=()=>capIr(c);bs.appendChild(b)}
+    const q=document.createElement("button");q.type="button";q.className="pbtn";q.textContent="Probar";q.title="Partida de prueba desde este capítulo; tu partida se guarda aparte";q.onclick=()=>capProbar(c,q);bs.appendChild(q);
+    li.append(t,bs);box.appendChild(li)}}
+function capIr(c){const p=capCentro(c);if(!p)return;P.x=P.tx=p[0];P.y=P.ty=p[1];P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;if(typeof STB!=="undefined"){STB.lx=P.x;STB.ly=P.y;STB.ok=1;STB.pegado=0}
+  if(FUN.rideJ)FUN.rideJ=null;$("capPanel").hidden=true;if(typeof jBack!=="undefined")jBack=false;PP.hidden=true;paused=false;persist();
+  floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:2.4,txt:"Capítulo "+c+": "+(CAPS[c]||"")})}
+let capArm=null;
+function capProbar(c,btn){if(capArm!==c){capArm=c;btn.textContent="¿Seguro? Pulsa otra vez";btn.classList.add("sure");return}
+  try{persist();if(!capPrueba())localStorage.setItem(CAPN.rk,localStorage.getItem(KEY)||"");localStorage.removeItem(KEY);localStorage.setItem(CAPN.pk,String(c))}catch(e){return}
+  started=false;location.reload()} // started=false: que el guardado al cerrar la página no pise el cambio
+function capVolver(){try{const r=localStorage.getItem(CAPN.rk);if(r)localStorage.setItem(KEY,r);else localStorage.removeItem(KEY);localStorage.removeItem(CAPN.rk);localStorage.removeItem(CAPN.pk)}catch(e){return}started=false;location.reload()}
+// al empezar una partida de prueba, se salta al capítulo elegido
+{let pc=null;try{pc=localStorage.getItem(CAPN.pk)}catch(e){}
+  if(pc){const c=+pc;const st0=$("btnStart").onclick;$("btnStart").textContent="Probar el capítulo "+c;
+    $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}if(c>1)setTimeout(()=>{stSaltar(c);const p=capCentro(c);if(p){P.x=P.tx=p[0];P.y=P.ty=p[1];cam.x=P.x;cam.y=P.y;STB.lx=P.x;STB.ly=P.y;STB.ok=1}persist()},60)}}}
+{const ov=document.createElement("div");ov.className="overlay";ov.id="capPanel";ov.hidden=true;
+  ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="capH"><header><h2 id="capH">Capítulos</h2><button id="btnCapClose" type="button">Cerrar</button></header>'+
+    '<div id="capBody"><p id="capPruebaTxt" hidden>Estás en una <b>partida de prueba</b>. Tu partida de verdad está guardada aparte.</p>'+
+    '<button class="cta" id="capVolver" type="button" hidden>Volver a mi partida</button>'+
+    '<p class="capAyuda"><b>Ir allí</b> te lleva a la zona de un capítulo ya abierto. <b>Probar</b> empieza una partida de prueba desde ese capítulo sin perder la tuya.</p><ul id="capList"></ul></div></div>';
+  $("game").appendChild(ov);
+  const b=document.createElement("button");b.className="pbtn";b.id="pCap";b.type="button";b.textContent="Capítulos";$("pHelp").before(b);
+  b.onclick=()=>fromPause("capPanel",()=>{capArm=null;capLista();ov.hidden=false});
+  $("btnCapClose").onclick=()=>{ov.hidden=true;capArm=null;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};
+  $("btnCapClose").addEventListener("click",backToPause);$("capVolver").onclick=capVolver}
+if(window.__nube)window.__nube.cap={capCentro,capIr,capLista,capPrueba};
 
 /* ---------- Bucle ---------- */
 refreshAch();refreshForms();refreshPts();refreshMis();sky();

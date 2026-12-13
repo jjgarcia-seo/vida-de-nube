@@ -59,8 +59,11 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   cada capítulo, `v1…v10` al completarlo; si el capítulo tiene jefe se usa su `carta`), flecha de objetivo y favores de
   los vecinos (solo en sitios abiertos).
 - **Animación** (`AN`, `anim*`, `draw*` auxiliares): nube viva, lluvia, gente, árboles y cielo.
-- **Jugabilidad** (`jug*`, estado `save.jug`): mini tutorial de cinco consejos (moverse, beber, comer, llover, abrir
-  Objetivos) más el aviso de sed, y menú de pausa. Durante un jefe no salen consejos.
+- **Jugabilidad** (`jug*`, estado `save.jug`): consejos en el bocadillo `#jugTip` (`TIPS`) y menú de pausa. En una partida
+  nueva, los primeros `TIPS` son los pasos de la presentación del capítulo 1 (`preTips()`, ver "Modo historia"); "mover",
+  "comer", "beber" y "llover" se dan por vistos al empezarla (quedan para partidas de antes). Después salen el aviso de sed
+  (solo con agua a la que se puede llegar: `nearWater` mira `stLibre`) y el de abrir Objetivos, tras la tarjeta del Glotón.
+  Durante un jefe no salen consejos.
 - **Ritmo de logros** (`rl*`, estado `save.rl`): pequeños momentos, logros compuestos, con niveles y
   secretos, y avisos agrupados (como mucho uno cada 50 s). Para logros nuevos, revisa esta sección.
 - **Diversión** (`fun*`, estado `save.fun`): corrientes de viento, sucesos, rachas, maniobras,
@@ -76,10 +79,30 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   - `CAPI[c]`: nombre, zona, poder (clave de `UPS` o `"sigilo"`), cómo se usa, jefe (id de `JEFES` si ya existe), nombre
     del jefe y tipo de barrera (`MURO`: viento, niebla, bruma, tormenta, humo, arena). `save.story`: `cap` (1–10; 11 = fin),
     `jef` (jefes vencidos), `vis` (celdas de 400 px vistas, hexadecimal), `ir` (destino de "Ir aquí"), `migr`.
-  - `capAt0(x,y)`: capítulo en que se abre cada punto (cápsula del lago y el pueblo = 1; ciudad, aeródromo, granja y feria
-    = 2; bosque y viñedo = 3; costa, puerto e isla = 4; montañas y alta montaña = 5; industria y deshielo = 6; desierto = 7;
-    base = 8; mar abierto y archipiélago = 9). `capCell/capAt` lo guardan en una rejilla de 128 px. `stLibre(x,y)`: ya está
-    abierto. Úsalo para que nada nuevo (sucesos, peticiones, rivales, avisos, corrientes) aparezca tras una barrera.
+  - `capAt0(x,y)`: capítulo en que se abre cada punto (capítulo 1 = `stCh1z`: la cápsula del lago y el pueblo, `stCh1`, que es
+    el valle del Glotón, más la granja con su pasto y su molino, las praderas del oeste, el paso entre el aeródromo y la feria
+    y el río abajo; ciudad, aeródromo y feria = 2 (`ST_AER`, `ST_FER`); bosque con su linde y viñedo = 3; costa, puerto e
+    isla = 4; montañas y alta montaña = 5; industria y deshielo = 6; desierto = 7; base = 8; mar abierto y archipiélago = 9).
+    `capCell/capAt` lo guardan en una rejilla de 128 px (con ella se pinta el velo). `stLibre(x,y)`: ya está abierto según
+    las dos (lo que se ve tapado nunca es zona abierta); `stLibreR` solo mira la rejilla (rápido, para cada paso). Úsalo para
+    que nada nuevo (sucesos, peticiones, rivales, avisos, corrientes) aparezca tras una barrera.
+  - Nada tras las barreras (`stLimpia`, desde `stUpdate`): las nubes sueltas que nacen tras una barrera se mudan a lo
+    abierto (como mucho `stNubesMeta()`: 42 × 0,75 × la parte abierta del valle alrededor) y las que derivan hasta el muro se
+    deshacen; el vapor se esfuma; las rivales dan media vuelta; las bandadas viran; el fuego no pasa. Las corrientes, el
+    frente de nubes, el fuego de Diversión, las gotas doradas y la avioneta del aeródromo (no despega) miran `stLibre`/`stLibreR`
+    donde nacen. `node tests/barreras.js` lo comprueba en 10 minutos de partida.
+  - Rumbo (`stRumbo(tx,ty)`): si una barrera se interpone, la flecha dorada (`hMisCalc`) señala antes el paso para rodearla
+    (mapa de distancias por la rejilla). El bot lo usa para no atascarse.
+  - Capítulo 1, presentación (`pre*`, `PRE`, `save.story.pre`): en una partida nueva, la vieja nube enseña paso a paso en el
+    bocadillo de los consejos, y cada paso espera: flotar → atrapar una nubecita (aparece delante) → beber → llover sobre el
+    huerto de la granja (un campo sembrado, con borde que palpita) → recoger vapor. La flecha dorada señala cada paso.
+    Mientras dura no hay sucesos, corrientes, peticiones, vendaval ni avisos del valle, el agua no baja del 12 % y las misiones
+    esperan (`checkProg`); al acabar, la tarjeta `h1` presenta al Glotón y empiezan las misiones (k1d pueblo, k1b
+    comer 6 nubes, k1e vacas, k1f cuatro rincones, k1g ayudar a un vecino; la primera petición llega a los 70 s).
+    Partidas que ya tenían algo hecho la saltan (`preP()`).
+  - Rincones del capítulo 1 (`RIN`, `rin*`, `save.story.rin`): seis detalles escondidos (espantapájaros, corro de setas,
+    puente de piedra, garza, columpio del roble, colmenas) que brillan un poco hasta que pasas por encima. Cuatro = misión
+    k1f; todos = logro `c1_rincones`. Se dibujan en `preSuelo` (desde `stSuelo`).
   - Barreras (`stBarrera`, al final de `update()`): te devuelven al último sitio abierto; `stMuro()` las pinta (velo suave
     y muro animado) y `STB.abre` las disuelve al abrirse un capítulo (después de la tarjeta de la vieja nube).
   - Al abrir un capítulo (`stAbreYa`) se da su poder (`stPoderes`). Las mejoras de nivel no enseñan acciones nuevas
@@ -87,9 +110,18 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   - Capítulos sin jefe todavía (2–10): se completan al cumplir sus misiones (`stMisionesHechas` → `stCompleta`).
   - Partidas de antes: `stCapViejo()` las coloca en el capítulo más alto que justifiquen sus poderes, sitios vistos o jefas
     vencidas; marca hechas las misiones anteriores, da los poderes y una tarjeta "El cielo por capítulos". No se quita nada.
-  - Ganchos: `stUpdate` en `update()`; `stSuelo(vis)` tras `natArboles`, `stAire(vis)` tras `mecDraw`, `stMuro()` antes
+  - Ganchos: `stUpdate` en `update()` (al final llama a `stLimpia`, `preUpdate` y `stBarrera`); `stSuelo(vis)` tras `natArboles`, `stAire(vis)` tras `mecDraw`, `stMuro()` antes
     del velo de la noche, `stCielo()` tras `vjCielo`; `stMini` en `drawMini()`. Pruebas: `window.__nube.story`
     (`stSaltar(c)` salta al capítulo c con todo lo anterior hecho).
+  - Capítulo 2 (`esc*`, `ESC`, estado `save.esc` con `stEsc()`; subsección "Capítulo 2: la Escuadrilla", tras `JEFES.gloton`):
+    misiones `k2ra…k2rd` (rayos, pararrayos `ESC.PAR`, transformador mojado `ESC.TRF`, susto a la avioneta del aeródromo),
+    vigías de la ciudad `ESC.VIG` (preparación del jefe y voces que avisan en el combate) y `JEFES.escuadrilla` (torre
+    `ESC.TWR`, generador `ESC.GEN`, avionetas en `b.pl`). Se engancha envolviendo `stUpdate`, `stSuelo`, `stAire`, `stCielo`
+    y `airTarget`; no toca el código compartido.
+- **Capítulos** (`cap*`, `CAPN`; menú de pausa → Capítulos): lista de los 10 capítulos; "Ir allí" lleva a la zona de un
+  capítulo ya abierto (`capCentro(c)`: celda libre más céntrica de ese capítulo); "Probar" guarda la partida en
+  `vidanube.respaldo`, borra `vidanube.v2`, apunta `vidanube.prueba` y recarga: al pulsar empezar se salta a ese capítulo.
+  "Volver a mi partida" lo deshace. Antes de recargar se pone `started=false` para que el guardado al salir no pise nada.
 - **Mapa grande** (`mapa*`, `MAPA`): tocar el minimapa, M o el botón de Objetivos. Pausa el juego y `draw()` pinta solo el
   mapa. Fondo `paint(g,ALL)` a escala `MAPA_S` (se hace la primera vez), niebla de lo no visto (`mapaNiebla`), zonas
   cerradas rayadas (`mapaRayado`) con candado y capítulo, leyenda `MLEY` (en `cfg.mapLey`), sitios con nombre `MLUG`,
@@ -140,11 +172,13 @@ npm test
 ```
 
 `npm test` abre el juego en un Chromium sin ventana, simula un rato de partida y falla si hay
-errores de JavaScript; también comprueba el modo historia (capítulo 1, barrera, el Glotón, capítulo 2 con el rayo, el mapa
-grande y una partida de antes). `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
+errores de JavaScript; también comprueba el modo historia (la presentación del capítulo 1 paso a paso, la zona abierta, que no
+quede nada tras las barreras, la barrera, el Glotón, capítulo 2 con el rayo, la Escuadrilla que abre el capítulo 3, el mapa grande y una partida de antes).
+`node tests/barreras.js [minutos] [semilla]` juega el capítulo 1 paseando junto a los bordes y falla si algo con lo que se
+puede jugar (nubes, vapor, rivales, sucesos, corrientes, peticiones, fuego, avionetas, la flecha) queda tras una barrera. `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
 `VIAJE_HTML=otra/index.html` mide otra versión); úsalo al tocar rutas o corrientes. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
 capítulos, logros por minuto, huecos sin nada que hacer, cuándo llega y cuándo cae el Glotón); úsalo al tocar números de
-equilibrio. El bot no sale del valle viejo ni pasa barreras (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
+equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla; con `BOT_CAP=3`, en el 3 hasta la Humareda). `npm test` encadena `tests/smoke.js` y `tests/capitulo3.js` (el capítulo 3 de principio a fin). El bot juega la presentación y las misiones del capítulo 1, rodea las barreras con `stRumbo`, no sale del valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
 ## Guías disponibles
