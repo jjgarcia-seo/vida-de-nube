@@ -456,6 +456,16 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
   #mapLey{top:auto;right:auto;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:170px;flex-direction:column-reverse}
   #mapInfo{bottom:auto;top:70px;width:calc(100% - 32px)}
 }
+/* Modo desarrollador */
+#devPanel .card{max-width:560px}
+#devBody{overflow-y:auto;padding:6px 18px 18px;display:grid;gap:14px}
+#devBody p{margin:0;font-size:14px;color:var(--paper-dim);line-height:1.4}
+#devBody #devPrueba{color:var(--amber)}
+#devBody h3{margin:0;font-family:var(--display);font-size:16px;color:var(--amber)}
+.devG{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.devG .pbtn{width:100%;min-height:44px}
+.devG .pbtn.on{border-color:var(--amber);color:var(--amber)}
+#devEstado{font-size:13px;color:var(--paper-dim)}
 /* Capítulos */
 #capPanel .card{max-width:560px}
 #capBody{overflow-y:auto;padding:6px 18px 18px;display:grid;gap:12px}
@@ -8661,7 +8671,9 @@ function capProbar(c,btn){if(capArm!==c){capArm=c;btn.textContent="¿Seguro? Pul
 function capVolver(){try{const r=localStorage.getItem(CAPN.rk);if(r)localStorage.setItem(KEY,r);else localStorage.removeItem(KEY);localStorage.removeItem(CAPN.rk);localStorage.removeItem(CAPN.pk)}catch(e){return}started=false;location.reload()}
 // al empezar una partida de prueba, se salta al capítulo elegido
 {let pc=null;try{pc=localStorage.getItem(CAPN.pk)}catch(e){}
-  if(pc){const c=+pc;const st0=$("btnStart").onclick;$("btnStart").textContent="Probar el capítulo "+c;
+  if(pc==="todo"){const st0=$("btnStart").onclick;$("btnStart").textContent="Empezar con todo desbloqueado";
+    $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}setTimeout(()=>devTodo(),60)}}
+  else if(pc){const c=+pc;const st0=$("btnStart").onclick;$("btnStart").textContent=c>1?"Probar el capítulo "+c:"Empezar de cero";
     $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}if(c>1)setTimeout(()=>{stSaltar(c);const p=capCentro(c);if(p){P.x=P.tx=p[0];P.y=P.ty=p[1];cam.x=P.x;cam.y=P.y;STB.lx=P.x;STB.ly=P.y;STB.ok=1}persist()},60)}}}
 {const ov=document.createElement("div");ov.className="overlay";ov.id="capPanel";ov.hidden=true;
   ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="capH"><header><h2 id="capH">Capítulos</h2><button id="btnCapClose" type="button">Cerrar</button></header>'+
@@ -8675,10 +8687,59 @@ function capVolver(){try{const r=localStorage.getItem(CAPN.rk);if(r)localStorage
   $("btnCapClose").addEventListener("click",backToPause);$("capVolver").onclick=capVolver}
 if(window.__nube)window.__nube.cap={capCentro,capIr,capLista,capPrueba};
 
+/* ---------- Modo desarrollador (menú de pausa) ---------- */
+// Pausa → Desarrollador: atajos para probar el juego (subir de nivel, crecer, abrir capítulos, mejoras al máximo, todas las
+// formas, ver el mapa entero, agua infinita, tiempo rápido…) y partidas de prueba desde cero, con o sin todo desbloqueado.
+// Las partidas de prueba usan el mismo respaldo que "Probar" de Capítulos (vidanube.respaldo) y vuelven con "Volver a mi partida".
+const DEV={inf:false,x3:false};
+function devMsg(t){floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:2.2,txt:t});const e=$("devEstado");if(e)e.textContent=t}
+function devNiveles(n){for(let i=0;i<n;i++){save.xp=0;save.lvl++;pendLv++}save.pts=pendLv;if(save.lvl>=5)unlock("nivel5");if(save.lvl>=10)unlock("nivel10");refreshPts();persist();devMsg("Nivel "+save.lvl+" · "+pendLv+" mejoras por elegir")}
+function devMejoras(){for(const k of Object.keys(UPS))save.ups[k]=UPS[k].max;if(save.lvl<10)save.lvl=10;persist();sMerge();devMsg("Todas las mejoras al máximo")}
+function devFormas(){for(const f of FORMS)save.forms[f[0]]=1;refreshForms();persist();devMsg("Tienes todas las formas de nube")}
+function devMapa(){ST_VIS.fill(1);stVisMarca(P.x,P.y,1);persist();devMsg("Mapa entero descubierto")}
+function devCapitulos(){stSaltar(NCAP+1);devMapa();devMsg("Todos los capítulos abiertos")}
+function devTodo(){devCapitulos();devMejoras();devFormas();if(save.lvl<20)save.lvl=20;P.m=Math.max(P.m,14);P.w=cap();refreshPts();refreshMis();persist();devMsg("Todo desbloqueado")}
+function devSiguiente(){const c=curCap();if(c>NCAP)return devMsg("Ya has terminado la historia");stSaltar(c+1);if(c+1<=NCAP){const p=capCentro(c+1);if(p){P.x=P.tx=p[0];P.y=P.ty=p[1];cam.x=P.x;cam.y=P.y;STB.lx=P.x;STB.ly=P.y;STB.ok=1}}
+  refreshMis();persist();devMsg(c+1<=NCAP?"Capítulo "+(c+1)+": "+CAPS[c+1]:"Historia completa")}
+function devJefe(){const b=JF.b;if(!b||b.out)return devMsg("Ahora no hay ningún jefe");b.gana=1;devMsg("Jefe vencido")}
+function devNueva(modo,btn){if(btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="¿Seguro? Pulsa otra vez";btn.classList.add("sure");return}
+  try{persist();if(!capPrueba())localStorage.setItem(CAPN.rk,localStorage.getItem(KEY)||"");localStorage.removeItem(KEY);localStorage.setItem(CAPN.pk,modo)}catch(e){return}
+  started=false;location.reload()}
+function devPinta(){$("devPrueba").hidden=!capPrueba();$("devVolver").hidden=!capPrueba();
+  $("devInf").classList.toggle("on",DEV.inf);$("devInf").textContent="Agua infinita: "+(DEV.inf?"sí":"no");
+  $("devX3").classList.toggle("on",DEV.x3);$("devX3").textContent="Tiempo ×3: "+(DEV.x3?"sí":"no");
+  $("devEstado").textContent="Nivel "+save.lvl+" · tamaño "+P.m+" · capítulo "+(curCap()<=NCAP?curCap():"fin");
+  for(const b of document.querySelectorAll("#devPanel [data-arm]")){b.dataset.arm="";b.classList.remove("sure");b.textContent=b.dataset.t}}
+{const ov=document.createElement("div");ov.className="overlay";ov.id="devPanel";ov.hidden=true;
+  const B=(id,t)=>'<button class="pbtn" id="'+id+'" type="button">'+t+'</button>';
+  ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="devH"><header><h2 id="devH">Modo desarrollador</h2><button id="btnDevClose" type="button">Cerrar</button></header>'+
+    '<div id="devBody"><p>Atajos para probar el juego. Los logros no se regalan: se siguen ganando jugando.</p><p id="devEstado"></p>'+
+    '<p id="devPrueba" hidden>Estás en una <b>partida de prueba</b>. Tu partida de verdad está guardada aparte.</p>'+B("devVolver","Volver a mi partida")+
+    '<h3>Empezar de cero</h3><p>Partida de prueba nueva. Tu partida de verdad se guarda aparte y vuelve con "Volver a mi partida".</p><div class="devG">'+
+    '<button class="pbtn" id="devCero" type="button" data-arm="" data-t="Partida nueva">Partida nueva</button>'+
+    '<button class="pbtn" id="devCeroTodo" type="button" data-arm="" data-t="Partida nueva con todo">Partida nueva con todo</button></div>'+
+    '<h3>Subir rápido</h3><div class="devG">'+B("devLv1","+1 nivel")+B("devLv5","+5 niveles")+B("devT1","+1 tamaño")+B("devT5","+5 tamaño")+B("devAgua","Agua llena")+B("devUps","Mejoras al máximo")+B("devForm","Todas las formas")+'</div>'+
+    '<h3>Historia y mapa</h3><div class="devG">'+B("devSig","Completar este capítulo")+B("devJefe","Vencer al jefe")+B("devCaps","Abrir todos los capítulos")+B("devMap","Descubrir el mapa")+B("devAll","Desbloquearlo todo")+'</div>'+
+    '<h3>Trucos</h3><div class="devG">'+B("devInf","Agua infinita")+B("devX3","Tiempo ×3")+B("devDia","Hacer de día")+B("devNoche","Hacer de noche")+'</div></div></div>';
+  $("game").appendChild(ov);
+  const b=document.createElement("button");b.className="pbtn";b.id="pDev";b.type="button";b.textContent="Desarrollador";$("pHelp").before(b);
+  b.onclick=()=>fromPause("devPanel",()=>{devPinta();ov.hidden=false});
+  $("btnDevClose").onclick=()=>{ov.hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};
+  $("btnDevClose").addEventListener("click",backToPause);
+  const on=(id,f)=>{$(id).onclick=()=>{f();devPinta()}};
+  $("devVolver").onclick=capVolver;$("devCero").onclick=e=>devNueva("1",e.currentTarget);$("devCeroTodo").onclick=e=>devNueva("todo",e.currentTarget);
+  on("devLv1",()=>devNiveles(1));on("devLv5",()=>devNiveles(5));
+  on("devT1",()=>{P.m+=1;P.w=Math.min(cap(),P.w);persist();devMsg("Tamaño "+P.m)});on("devT5",()=>{P.m+=5;persist();devMsg("Tamaño "+P.m)});
+  on("devAgua",()=>{P.w=cap();devMsg("Agua llena")});on("devUps",devMejoras);on("devForm",devFormas);
+  on("devSig",devSiguiente);on("devJefe",devJefe);on("devCaps",devCapitulos);on("devMap",devMapa);on("devAll",devTodo);
+  on("devInf",()=>{DEV.inf=!DEV.inf;devMsg(DEV.inf?"Agua infinita":"Agua normal")});on("devX3",()=>{DEV.x3=!DEV.x3;devMsg(DEV.x3?"Tiempo ×3":"Tiempo normal")});
+  on("devDia",()=>{tday=.3;sky();devMsg("Mediodía")});on("devNoche",()=>{tday=.8;sky();devMsg("Medianoche")})}
+if(window.__nube)window.__nube.dev={DEV,devTodo,devNiveles,devSiguiente,devJefe,devCapitulos,devMapa,devMejoras,devFormas};
+
 /* ---------- Bucle ---------- */
 refreshAch();refreshForms();refreshPts();refreshMis();sky();
 let last=performance.now();
-function frame(now){const dt=clamp((now-last)/1000,0,.05);last=now;feelFrame(dt);audioFrame(dt);if(!paused)update(dt*(now<FEEL.hsEnd?.05:1));toastPump();draw(dt);requestAnimationFrame(frame)}
+function frame(now){const dt=clamp((now-last)/1000,0,.05);last=now;feelFrame(dt);audioFrame(dt);if(!paused){const ud=dt*(now<FEEL.hsEnd?.05:1);update(ud);if(DEV.x3){update(ud);update(ud)}if(DEV.inf&&started)P.w=cap()}toastPump();draw(dt);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.addEventListener("pagehide",()=>{if(started)persist()});
 window.__nube={get mis(){return save.mis},curCap,MIS,ACH,joy,openLv,get pend(){return pendLv},fields,LAKE,coastY,zoneAt,W,H,W0,H0,seaD,REG,get zoom(){return zoom},gain,karma,learn,dash,evaporate,get rivals(){return rivals},get seedPlane(){return seedPlane},get motes(){return motes},get season(){return season},newDay,world2,UPS,FEEL,AU,cfg,feedback,feelFrame,strike,P,update,unlock,get save(){return save},clouds,cows,trees,fields,crows,isl,farmer,ISL,WOOD,PARK,STAD,YARD,POWER,CAMP,SHEEP,

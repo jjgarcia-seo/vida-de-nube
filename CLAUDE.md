@@ -122,6 +122,10 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   capítulo ya abierto (`capCentro(c)`: celda libre más céntrica de ese capítulo); "Probar" guarda la partida en
   `vidanube.respaldo`, borra `vidanube.v2`, apunta `vidanube.prueba` y recarga: al pulsar empezar se salta a ese capítulo.
   "Volver a mi partida" lo deshace. Antes de recargar se pone `started=false` para que el guardado al salir no pise nada.
+- **Modo desarrollador** (`dev*`, `DEV`; va justo antes de "Bucle"): botón "Desarrollador" del menú de pausa. Sube niveles,
+  tamaño, mejoras al máximo, todas las formas, completa el capítulo, vence al jefe, abre todos los capítulos, descubre el mapa,
+  agua infinita y tiempo ×3 (`DEV.inf`/`DEV.x3`, en `frame()`). "Partida nueva" y "Partida nueva con todo" usan el respaldo de
+  Capítulos (`vidanube.prueba` = `"1"` o `"todo"`). No regala logros. Pruebas: `window.__nube.dev`.
 - **Mapa grande** (`mapa*`, `MAPA`): tocar el minimapa, M o el botón de Objetivos. Pausa el juego y `draw()` pinta solo el
   mapa. Fondo `paint(g,ALL)` a escala `MAPA_S` (se hace la primera vez), niebla de lo no visto (`mapaNiebla`), zonas
   cerradas rayadas (`mapaRayado`) con candado y capítulo, leyenda `MLEY` (en `cfg.mapLey`), sitios con nombre `MLUG`,
