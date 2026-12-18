@@ -75,6 +75,7 @@ button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .act{background:rgba(13,24,28,.9);border:1px solid var(--line);border-radius:4px;min-width:74px;padding:8px 10px;
   display:flex;flex-direction:column;align-items:center;gap:1px;font-weight:700;font-size:15px}
 .act small{font-weight:400;font-size:11px;color:var(--paper-dim);letter-spacing:.04em}
+.act small:empty{display:none}
 .act.on{background:var(--water);color:var(--ink);border-color:var(--water)}
 .act.on small{color:var(--ink)}
 .act.ready{border-color:var(--amber);color:var(--amber)}
@@ -299,9 +300,9 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 @media (max-width:900px){#mecBtns{position:absolute;right:0;bottom:calc(100% + 6px);display:flex;flex-direction:column;align-items:stretch;gap:6px}}
 #bossBar{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:min(440px,42vw);pointer-events:none;padding:6px 12px 7px;border-color:var(--rust)}
 .overlay:not([hidden])~#bossBar{visibility:hidden} /* que no asome por encima de Mejoras o del Nubario */
-#bossHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#bossHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px} /* si el nombre es largo, el título baja de línea */
 #bossName{font-family:var(--display);font-weight:800;font-size:19px;color:var(--paper)}
-#bossTitle{font-size:11px;color:var(--paper-dim);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bossTitle{font-size:11px;color:var(--paper-dim);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:right}
 #bossHp{height:10px;background:var(--ink);border:1px solid var(--line);margin:5px 0 4px;position:relative}
 #bossHp::before,#bossHp::after{content:"";position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--paper-dim);opacity:.6;z-index:1}
 #bossHp::before{left:66%}#bossHp::after{left:30%}
@@ -309,7 +310,13 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 #bossBar.shield #bossHpF{background:var(--water)}
 #bossBar.weak #bossHpF{background:var(--amber)}
 #bossPh{display:block;font-size:12px;color:var(--paper-dim);line-height:1.25}
-@media (max-width:560px){#bossBar{top:auto;bottom:236px;width:min(300px,72vw);padding:5px 10px 6px}#bossName{font-size:16px}#bossTitle{font-size:10px}}
+/* móvil: arriba, bajo el HUD (no tapa la nube, su lluvia ni los avisos rojos), compacta; el nombre largo cabe y el título baja de línea */
+@media (max-width:560px){#bossBar{top:calc(env(safe-area-inset-top,0px) + 152px);bottom:auto;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));
+  width:auto;transform:none;padding:4px 10px 5px}
+  #bossHead{column-gap:8px}#bossName{font-size:15px;line-height:1.15}#bossTitle{font-size:9.5px}
+  #bossHp{height:8px;margin:3px 0}#bossPh{font-size:11px}
+  #game.jefeOn #toasts{top:calc(env(safe-area-inset-top,0px) + 226px)}
+  #game.jefeOn .toast span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
 /* Jugabilidad */
 #game>.overlay{z-index:10} /* los paneles tapan también el joystick */
 #btnPause{display:flex;align-items:center;justify-content:center;min-width:40px}
@@ -702,6 +709,7 @@ function zoneAt(x,y){
   if(regOK&&(x>=W0||y>=H0))return regZone(x,y); // Mundo grande: todo lo que no es el valle viejo
   if(dist(x,y,LAKE.x,LAKE.y)<lakeR(Math.atan2(y-LAKE.y,x-LAKE.x)))return "lago";
   for(const p of PONDS)if(dist(x,y,p.x,p.y)<p.r)return "lago";
+  if(Math.abs(x-PARKW.x)<PARKW.r&&Math.abs(y-PARKW.y)<PARKW.r&&dist(x,y,PARKW.x,PARKW.y)<PARKW.r)return "lago";
   if(polyD(x,y,RIV_A)<42||polyD(x,y,RIV_B)<42)return "rio";
   if(x>CITY.x-15&&x<CITY.x+CITY.w+15&&y>CITY.y-15&&y<CITY.y+CITY.h+15)return "ciudad";
   if(dist(x,y,VILLAGE.x,VILLAGE.y)<VILLAGE.r)return "pueblo";
@@ -724,6 +732,8 @@ const CT={};
   for(const c of [4,5,6,7,8])set(c,2,"shop");for(const c of [3,4,5,6,7])set(c,6,"shop");})();
 const cell=(c,r,cw,rh)=>({x:CITY.x+c*CELL+15,y:CITY.y+r*CELL+15,w:(cw||1)*CELL-30,h:(rh||1)*CELL-30});
 const PARK=cell(5,3,2,2),STAD=cell(11,4,2,2),YARD=cell(10,6),POWER=cell(13,8);
+// el estanque del parque de la ciudad: se bebe como en el lago (zona "lago"), para no tener que volver al lago en el capítulo 2
+const PARKW={x:PARK.x+PARK.w/2,y:PARK.y+PARK.h/2,r:70};
 const CHIM={x:CITY.x+205,y:CITY.y+50};
 
 /* ---------- Suelo por trozos ---------- */
@@ -809,7 +819,7 @@ let castaway=null;
   while(n<2500){const x=F0.x+rr(-1,1)*F0.rx,y=F0.y+rr(-1,1)*F0.ry;if(inEll(x,y,F0)&&dist(x,y,PONDS[0].x,PONDS[0].y)>150&&dist(x,y,CAMP.x,CAMP.y)>120){addTree(x,y,rr(16,30));n++}}
   n=0;while(n<430){const x=F1.x+rr(-1,1)*F1.rx,y=F1.y+rr(-1,1)*F1.ry;if(inEll(x,y,F1)){addTree(x,y,rr(15,26));n++}}
   n=0;while(n<460){const x=R()*W0,y=R()*H0;if(zoneAt(x,y)==="prado"&&polyD(x,y,RIV_A)>90&&polyD(x,y,RIV_B)>90&&!inRect(x,y,SHEEP)&&y<coastY(x)-70){addTree(x,y,rr(14,24));n++}}
-  n=0;while(n<20){const x=rr(PARK.x+12,PARK.x+PARK.w-12),y=rr(PARK.y+12,PARK.y+PARK.h-12);if(dist(x,y,PARK.x+PARK.w/2,PARK.y+PARK.h/2)>62){addTree(x,y,rr(11,16));n++}}
+  n=0;while(n<20){const x=rr(PARK.x+12,PARK.x+PARK.w-12),y=rr(PARK.y+12,PARK.y+PARK.h-12),d=dist(x,y,PARK.x+PARK.w/2,PARK.y+PARK.h/2);if(d>62){const r=rr(11,16);if(d>96)addTree(x,y,r);else R();n++}} // (mismo azar de siempre; sin árboles sobre el estanque)
   for(const k of ["11,1","2,7"]){const [c,r]=k.split(",").map(Number),q=cell(c,r);for(let i=0;i<5;i++){const a=i/5*TAU;addTree(q.x+55+Math.cos(a)*40,q.y+55+Math.sin(a)*40,11)}}
   n=0;while(n<16){const a=R()*TAU,d=rr(150,440);addTree(VILLAGE.x+Math.cos(a)*d,VILLAGE.y+Math.sin(a)*d,rr(12,18));n++}
   trees.sort((a,b)=>a.y-b.y);
@@ -849,7 +859,7 @@ let castaway=null;
   for(let i=0;i<12;i++){const a=R()*TAU,d=Math.sqrt(R())*.8;walker(deer,{c:1,x:F0.x+Math.cos(a)*d*F0.rx,y:F0.y+Math.sin(a)*d*F0.ry,r:240},13)}
   for(let i=0;i<5;i++)walker(ducks,{c:1,x:PONDS[0].x,y:PONDS[0].y,r:95},8);
   for(let i=0;i<5;i++)walker(ducks,{c:1,x:LAKE.x-200,y:LAKE.y+250,r:150},8);
-  for(let i=0;i<3;i++)walker(ducks,{c:1,x:PARK.x+PARK.w/2,y:PARK.y+PARK.h/2,r:24},4);
+  for(let i=0;i<3;i++)walker(ducks,{c:1,x:PARK.x+PARK.w/2,y:PARK.y+PARK.h/2,r:44},4);
   castaway=walker([],{c:1,x:ISL.x,y:ISL.y+5,r:55},9);
   for(let j=0;j<2;j++)for(let i=0;i<3;i++)fields.push({x:1280+i*460,y:4180+j*400,w:420,h:340,st:(i+j)%3===0?1:0,g:0,seed:1,t:rr(0,10)});
   const vl=[0,2,3,4,5,7,8,9,10,11,13,14],hl=[0,1,2,3,6,7,8,9],cc=["#b5583f","#c7c2b4","#3f5f78","#2b2f33","#d9a441","#7d8f5a"];
@@ -967,7 +977,7 @@ const MUNDO=(function(){
   function crowdStep(c,on,dt){if(on&&!c.on&&c.f<.05){for(const p of c.a){p.home=p.h0;pick(p);p.x=p.tx;p.y=p.ty;pick(p);p.wet=0}c.run=0}
     if(!c.run)c.on=on?1:0;c.f+=((c.on?1:0)-c.f)*Math.min(1,dt*(c.run?.45:1.2));if(c.f>.01)for(const p of c.a)walk(p,2.4,dt)}
   function rainOn(c,rc,Rd,lim,soft){if(c.f<.4)return;for(let i=0;i<c.a.length&&i<(lim||99);i++){const p=c.a[i];if(Math.abs(p.x-rc[0])<Rd&&dist(p.x,p.y,rc[0],rc[1])<Rd*.9){if(soft)p.wet=3;else mWet(p)}}}
-  function announce(k,x,y,title,text){if(!started||E.ann[k]===save.day||!stLibre(x,y))return;E.ann[k]=save.day;const st=stW(); // modo historia: no anuncia lo que hay tras una barrera
+  function announce(k,x,y,title,text){if(!started||E.ann[k]===save.day||!stLibre(x,y)||jfActivo())return; /* durante un jefe, espera */E.ann[k]=save.day;const st=stW(); // modo historia: no anuncia lo que hay tras una barrera
     if(dist(P.x,P.y,x,y)<3200||!st.ev[k]){st.ev[k]=1;toast("En el valle",title,text)}}
   function spoil(e,k){e.sp=save.day;e.wet=0}
   // ----- simulación -----
@@ -3747,7 +3757,9 @@ function persist(){save.m=P.m;save.w=P.w;save.x=P.x;save.y=P.y;save.t=tday;try{l
 const $=id=>document.getElementById(id);
 const TQ=[];let tqNext=0;
 function toast(label,title,text,snd,cls){if(label==="Logro"&&!cfg.notes)return;TQ.push([label,title,text||"",snd,cls]);if(TQ.length>8)TQ.splice(1,1)}
-function toastPump(){const now=performance.now();if(!TQ.length||now<tqNext||paused||(TQ[0][4]==="ach"&&rlBusy()))return;const [label,title,text,snd,cls]=TQ.shift();
+const TQ_JEFE={"Jefe":1,"Jefe vencido":1,"Jefa":1,"Jefa vencida":1,"Aviso":1,"Ciclo del agua":1}; // lo único que sale durante un combate
+function toastPump(){const now=performance.now();if(!TQ.length||now<tqNext||paused)return;
+  const qi=started&&jfActivo()?TQ.findIndex(q=>TQ_JEFE[q[0]]):0;if(qi<0||(TQ[qi][4]==="ach"&&rlBusy()))return;const [label,title,text,snd,cls]=TQ.splice(qi,1)[0];
   const t=document.createElement("div");t.className="toast"+(label==="Aviso"?" warn":"")+(cls?" "+cls:"");t.innerHTML="<small></small><strong></strong><span></span>";
   t.children[0].textContent=label;t.children[1].textContent=title;t.children[2].textContent=text;if(!text)t.children[2].remove();
   const box=$("toasts");while(box.children.length>=1)box.firstChild.remove();box.appendChild(t);setTimeout(()=>t.remove(),label==="Aviso"?4600:cls==="ach"?4200:3400);
@@ -3837,7 +3849,7 @@ function stR(){if(!save.rl)save.rl={nu:{},maxM:1};return save.rl}
 function achN(){let n=0;for(const a of ACH)if(save.ach[a[0]])n++;return n}
 function rlVal(g){const k=g[3],h=save.hist||{};
   return k==="hok"?h.ok||0:k==="oro"?Object.keys((save.mundo&&save.mundo.oro)||{}).length:k==="m"?Math.max(P.m,stR().maxM||1):tv(k)}
-const rlBusy=()=>!RL.ignoreUI&&(paused||!!document.querySelector("#game .overlay:not([hidden])"));
+const rlBusy=()=>!RL.ignoreUI&&(paused||!!document.querySelector("#game .overlay:not([hidden])")||started&&jfActivo()); // durante un jefe, los logros esperan
 const rlSoft=()=>{blip(7);blip(12)};
 // experiencia: antes 6 por cada logro; ahora 5 por cada marca pequeña y más por lo que cuesta (el total casi no cambia)
 function rlXp(id){const M=RL.meta[id]||{};return M.g?[12,20,35,55][M.ti]||55:M.sec?20:RL_COMP[id]?15:12}
@@ -3962,6 +3974,9 @@ const SPECIAL=[
 /* ---------- Ajustes ---------- */
 const SKEY="vidanube.cfg";
 const COARSE=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);
+// atajos de teclado ("tecla E", "espacio"…): en pantallas táctiles no se enseñan (bajo los botones y en los textos de misiones)
+const KH=t=>COARSE?"":t;
+const sinTeclas=t=>!COARSE||typeof t!=="string"?t:t.replace(/\s*\(tecla [A-ZÑ]\)/g,"").replace(/(la )?tecla [A-ZÑ] o (el )?/g,(m,a,b)=>b?"el ":"").replace(/\((?:tecla )?[A-ZÑ](?:,| o) /g,"(");
 const cfg={vol:.8,mus:.7,amb:.8,sfx:.8,shake:1,calm:false,cam:.5,notes:true,ctrl:COARSE?"joy":"tap",miniCerca:false};
 try{const c=JSON.parse(localStorage.getItem(SKEY)||"null");if(c)Object.assign(cfg,c);
   else if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){cfg.shake=0;cfg.calm=true}}catch(e){}
@@ -4129,8 +4144,11 @@ function drawForm(form,r,pf,dk){
 /* ---------- Peligros: nubes rivales, avioneta siembranubes, cañones ---------- */
 let rivals=[],rivalT=6,seedPlane=null,seedT=80,shots=[],motes=[],moteT=0;const CANNONS=[{x:6080,y:4570,t:0},{x:6530,y:4040,t:0}];
 const GR=mkGlow("200,90,255"),GE=mkGlow("255,90,60");
-function evaporate(){toast("Ciclo del agua","Te has evaporado","Renaces pequeña sobre el lago. Conservas nivel, mejoras y formas.");
-  P.m=1;P.w=50;P.x=P.tx=LAKE.x;P.y=P.ty=LAKE.y;P.rain=false;P.zeroT=0;save.xp=Math.floor(save.xp*.8);feedback("large");unlock("evaporada");persist()}
+// Te evaporas: renaces sobre el agua más cercana a la que se puede llegar. No vuelves a tamaño 1 de golpe: el tamaño que
+// pierdes por quedarte seca (P.seca, lo cuenta world2) es como mucho 2 seguidos; luego te evaporas con el tamaño que te quede.
+function evaporate(){const nw=nearWater(),m0=P.m;
+  toast("Ciclo del agua","Te has evaporado",(m0>1?"Renaces sobre el agua más cercana con tamaño "+m0:"Renaces pequeña sobre el agua más cercana")+". Conservas nivel, mejoras y formas.");
+  P.m=Math.max(1,m0);P.w=Math.max(50,cap()*.4);P.x=P.tx=nw.x;P.y=P.ty=nw.y;P.rain=false;P.zeroT=0;P.seca=0;save.xp=Math.floor(save.xp*.8);feedback("large");unlock("evaporada");persist()}
 function hurt(frac,size,x,y){const k=(1-.25*up("coraza"))*(fm().armor||1);P.w=Math.max(0,P.w-cap()*frac*k);
   if(size){if(P.m>1){P.m--;floats.push({x:P.x,y:P.y-alt(),t:1.8,txt:"-1 tamaño",bad:1})}else if(P.w<=0)evaporate()}}
 function airTarget(Rd){ // el rayo prefiere lo que vuela cerca: avioneta o nube rival
@@ -4145,7 +4163,8 @@ function world2(dt,z,Rd,A,C){
   if(!started)return;
   // evaporación: de día pierdes agua; sin agua encoges, y si ya eres mínima, te evaporas
   if(!WATER[z]){const ev=(.25+cap()*.004)*SEA.evap[season]*(1-dark)*(z==="ciudad"?2:z==="bosque"?.4:1)*regEvap(z)*(fm().evap||1)*(1-.2*up("fria"));P.w=Math.max(0,P.w-ev*dt);
-    if(P.w<=0){P.zeroT+=dt;if(P.zeroT>6){P.zeroT=0;if(P.m>1){P.m--;floats.push({x:P.x,y:P.y-A,t:1.8,txt:"-1 tamaño",bad:1});feedback("small")}else evaporate()}}else P.zeroT=0}else P.zeroT=0;
+    if(P.w<=0){P.zeroT+=dt;if(P.zeroT>6){P.zeroT=0;if(P.m>1&&(P.seca||0)<2){P.m--;P.seca=(P.seca||0)+1;floats.push({x:P.x,y:P.y-A,t:1.8,txt:"-1 tamaño",bad:1});feedback("small")}else evaporate()}}else P.zeroT=0}else P.zeroT=0;
+  if(P.seca&&P.w>cap()*.3)P.seca=0; // al volver a cargarte de agua, la cuenta empieza de nuevo
   // formas por descubrir
   if(dark>.5&&z==="mar")ft.estrato=(ft.estrato||0)+dt;if(P.gs>225)ft.cirro=(ft.cirro||0)+dt;if(P.rain)ft.nimbo=(ft.nimbo||0)+dt;
   if(dark>.4&&(z==="rio"||z==="lago")&&P.m<=4)ft.niebla=(ft.niebla||0)+dt;
@@ -4170,12 +4189,15 @@ function world2(dt,z,Rd,A,C){
       if(big){P.steal+=dt*(fm().armor||1);FEEL.trauma=Math.max(FEEL.trauma,.3);hurt(.22*dt,0);if(P.steal>1.6){P.steal=0;zap();if(P.m>1){hurt(0,1);c.m++;c.r=52+24*Math.sqrt(c.m)}else if(P.w<=0)evaporate()}}
       else{const ad=grow(Math.ceil(c.m/2));P.w+=20*c.m;FEEL.pop=1;sMerge();floats.push({x:P.x,y:P.y-A,t:2,txt:growTxt(ad)});cnt("rivE");gain(20+5*c.m,P.x,P.y);unlock("pezgrande");rivals.splice(i,1)}}}
   // avioneta siembranubes: te obliga a soltar agua y te encoge
-  seedT-=dt;if(!seedPlane&&seedT<=0&&save.lvl>=4&&P.m>=5&&!hid&&curCap()>=2){const a=Math.random()*TAU;seedPlane={x:P.x-Math.cos(a)*1900,y:P.y-A-Math.sin(a)*1900,a,t:0,flee:0,hit:0,tr:0};
-    toast("Aviso","Avioneta siembranubes","Viene a deshacerte. Esquívala o recíbela con un rayo.",alarm)}
+  // vencida la Escuadrilla (capítulo 2), ya no hay aviso de peligro: solo alguna rezagada de vez en cuando, mucho más rara
+  seedT-=dt;if(!seedPlane&&seedT<=0&&save.lvl>=4&&P.m>=5&&!hid&&curCap()>=2){const a=Math.random()*TAU,venc=!!(save.story&&save.story.jef&&save.story.jef.escuadrilla);
+    if(venc&&Math.random()<.6)seedT=rnd(200,320);
+    else{seedPlane={x:P.x-Math.cos(a)*1900,y:P.y-A-Math.sin(a)*1900,a,t:0,flee:0,hit:0,tr:0};
+      if(venc)floats.push({x:P.x,y:P.y-A-rad()*.9,t:2.4,txt:"una avioneta rezagada"});else toast("Aviso","Avioneta siembranubes","Viene a deshacerte. Esquívala o recíbela con un rayo.",alarm)}}
   const sp=seedPlane;if(sp){sp.t+=dt;if(!sp.flee&&!sp.hit&&!hid){let da=Math.atan2(P.y-A-sp.y,P.x-sp.x)-sp.a;da=Math.atan2(Math.sin(da),Math.cos(da));sp.a+=clamp(da,-.45*dt,.45*dt)}
     sp.x+=Math.cos(sp.a)*310*dt;sp.y+=Math.sin(sp.a)*310*dt;sp.tr-=dt;if(sp.tr<=0&&!sp.flee){sp.tr=.12;sparks.push({x:sp.x,y:sp.y,vx:rnd(-20,20),vy:rnd(10,50),t:.7})}
     if(!sp.hit&&!sp.flee&&!hid&&dist(sp.x,sp.y,P.x,P.y-A)<Rd*.75){sp.hit=1;hurt(.3,1);feedback("medium",P.x,P.y-A);zap()}
-    if(sp.t>17||((sp.hit||sp.flee)&&sp.t>6&&dist(sp.x,sp.y,P.x,P.y)>1800)){seedPlane=null;seedT=rnd(110,170)}}
+    if(sp.t>17||((sp.hit||sp.flee)&&sp.t>6&&dist(sp.x,sp.y,P.x,P.y)>1800)){seedPlane=null;seedT=save.story&&save.story.jef&&save.story.jef.escuadrilla?rnd(300,480):rnd(110,170)}}
   // cañones antinube del pueblo: solo si tienes mala fama
   if(save.karma<=-15&&save.form!=="cirro")for(const k of CANNONS){k.t-=dt;const d=dist(k.x,k.y,P.x,P.y);if(k.t<=0&&d<780){k.t=2.6;const tx=P.x,ty=P.y-A*.5,l=dist(k.x,k.y,tx,ty)||1;
       shots.push({x:k.x,y:k.y,vx:(tx-k.x)/l*300,vy:(ty-k.y)/l*300,t:3.2});noiseShot(.3,"lowpass",300,80,.3,AU.sfx)}}
@@ -4328,9 +4350,9 @@ function jefaUI(){const bb=$("bossBar"),b=jefa;bb.hidden=!b||!!b.leave;bb._k="";
 function mecAct(id,sub,own,ok,on,txt){const b=$(id),k=(own?1:0)+"|"+(ok?1:0)+"|"+(on?1:0)+"|"+txt;if(b._k===k)return;b._k=k;
   b.hidden=!own;b.disabled=!ok;b.classList.toggle("ready",!!ok);b.classList.toggle("on",!!on);$(sub).textContent=txt}
 function mecHud(){const cd=c=>Math.ceil(c)+" s",nr=fm().noRain;
-  let c=mecHailCost(),on=!!MEC.hail;mecAct("btnHail","hailSub",up("granizo"),!on&&MEC.hcd<=0&&!nr&&P.m>=3&&P.w>=c,on,on?"cayendo":nr?"otra forma":P.m<3?"tamaño 3":MEC.hcd>0?cd(MEC.hcd):P.w<c?"más agua":"tecla R");
-  c=mecFogCost();on=MEC.fogT>0;mecAct("btnFog","fogSub",up("neblina"),!on&&MEC.fcd<=0&&P.w>=c,on,on?"activa":MEC.fcd>0?cd(MEC.fcd):P.w<c?"más agua":"tecla F");
-  c=mecSnowCost();on=MEC.snowT>0;mecAct("btnSnow","snowSub",up("nevada"),!on&&MEC.scd<=0&&!nr&&P.w>=c,on,on?"nevando":nr?"otra forma":MEC.scd>0?cd(MEC.scd):P.w<c?"más agua":season===1?"verano: poca":"tecla G");
+  let c=mecHailCost(),on=!!MEC.hail;mecAct("btnHail","hailSub",up("granizo"),!on&&MEC.hcd<=0&&!nr&&P.m>=3&&P.w>=c,on,on?"cayendo":nr?"otra forma":P.m<3?"tamaño 3":MEC.hcd>0?cd(MEC.hcd):P.w<c?"más agua":KH("tecla R"));
+  c=mecFogCost();on=MEC.fogT>0;mecAct("btnFog","fogSub",up("neblina"),!on&&MEC.fcd<=0&&P.w>=c,on,on?"activa":MEC.fcd>0?cd(MEC.fcd):P.w<c?"más agua":KH("tecla F"));
+  c=mecSnowCost();on=MEC.snowT>0;mecAct("btnSnow","snowSub",up("nevada"),!on&&MEC.scd<=0&&!nr&&P.w>=c,on,on?"nevando":nr?"otra forma":MEC.scd>0?cd(MEC.scd):P.w<c?"más agua":season===1?"verano: poca":KH("tecla G"));
   const b=jefa,bb=$("bossBar");if(!b||bb.hidden)return;
   const txt=b.ph===1?"Fase 1 · "+["lanza rayos","seca el aire","sopla ráfagas","aliento helado"][b.s]:b.ph===2?(b.shield?(up("granizo")?"Fase 2 · acorazada: rómpela con granizo":"Fase 2 · acorazada: espera a que coja aire"):b.brk>0?"Fase 2 · coraza rota: ¡ataca!":"Fase 2 · coge aire sin coraza: ¡ataca!"):(b.abs>0?"Fase 3 · absorbiendo "+Math.round(b.abs/3*100)+" %":"Fase 3 · débil: remátala o absórbela");
   const k=Math.ceil(b.hp)+"|"+txt+"|"+b.shield+"|"+b.ph;if(bb._k===k)return;bb._k=k;
@@ -4568,12 +4590,13 @@ function checkProg(){if(!started)return;
 function refreshMis(){const c=curCap(),ul=$("misList");
   const list=c<=NCAP?misDe(c).filter(m=>!save.mis[m[1]]).slice(0,3):[];
   const J=c<=NCAP&&!list.length?jfEstado():null;
-  const sig=c+"|"+list.map(m=>m[1]+":"+Math.min(Math.floor(m[3]()),m[4])).join(",")+"|"+(J?J.sig:"");if(sig===misSig)return;misSig=sig;
+  const pista=c===1&&list.some(m=>m[1]==="k1f")?rinPista():""; // rincones: pista del más cercano tras un rato sin encontrar ninguno
+  const sig=c+"|"+list.map(m=>m[1]+":"+Math.min(Math.floor(m[3]()),m[4])).join(",")+"|"+(J?J.sig:"")+"|"+pista;if(sig===misSig)return;misSig=sig;
   $("misCap").textContent=c<=NCAP?"Capítulo "+c+" · "+CAPS[c]:"Historia completa";ul.textContent="";
   const li0=t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li);return li};
   if(c>NCAP){li0("Has vivido los diez capítulos. Te quedan "+(ACH.length-achN())+" logros por descubrir.");return}
   if(J){li0(J.linea);return}
-  for(const m of list){const v=Math.min(Math.floor(m[3]()),m[4]),li=document.createElement("li");li.append(m[2]);
+  for(const m of list){const v=Math.min(Math.floor(m[3]()),m[4]),li=document.createElement("li");li.append(m[2]);if(m[1]==="k1f"&&pista)li.append(Object.assign(document.createElement("small"),{textContent:" · "+pista}));
     if(m[4]>1){li.append(Object.assign(document.createElement("small"),{textContent:" "+v+"/"+m[4]}));const pb=document.createElement("div");pb.className="pb";const i=document.createElement("i");i.style.width=(v/m[4]*100)+"%";pb.appendChild(i);li.appendChild(pb)}
     ul.appendChild(li)}}
 // "Todas las misiones": los diez capítulos; de los que aún no se han abierto solo se ve el nombre (lo demás se descubre)
@@ -4613,7 +4636,7 @@ const sCard=()=>{tone("sine",392,392,1.1,.06,AU.ui);tone("sine",587,587,1.2,.05,
 // dónde se cumple cada misión: [x,y,radio]; null si no hay un sitio concreto ahora mismo
 const hNear=(arr,f,max)=>{let b=null,bd=max||1e9;for(const o of arr){if(f&&!f(o))continue;const d=Math.abs(o.x-P.x)+Math.abs(o.y-P.y);if(d<bd){bd=d;b=o}}return b};
 const hXY=(o,r)=>o?[o.x,o.y,o.r||r||60]:null;
-const H_WAT=[{x:LAKE.x,y:LAKE.y,r:LAKE.r*.8}].concat(PONDS.map(p=>({x:p.x,y:p.y,r:p.r})),RIV_A.concat(RIV_B).map(p=>({x:p[0],y:p[1],r:60})));
+const H_WAT=[{x:LAKE.x,y:LAKE.y,r:LAKE.r*.8},{x:PARKW.x,y:PARKW.y,r:PARKW.r*.8}].concat(PONDS.map(p=>({x:p.x,y:p.y,r:p.r})),RIV_A.concat(RIV_B).map(p=>({x:p[0],y:p[1],r:60})));
 const hSea=()=>{const q=nearSea(P.x,P.y,420);return[q[0],q[1],300]};
 const hField=()=>{const f=hNear(fields,f=>f.st===1);return f?[f.x+f.w/2,f.y+f.h/2,160]:[FARM.x+FARM.w/2,FARM.y+FARM.h/2,500]};
 const hCloud=()=>hXY(hNear(clouds,c=>c.age>1.5),40);
@@ -4799,7 +4822,7 @@ function historiaUpdate(dt,z,Rd,A,C){
 // dibujo en una capa propia, encima del mapa y por debajo del HUD: no la oscurece la noche
 const hcv=$("hiCv"),hg=hcv.getContext("2d");let HC=null,hDirty=1,hRects=[],hRectT=0;
 function hRectsUpd(){const gr=$("game").getBoundingClientRect();hRects=[];
-  for(const id of ["tl","tr","bl","br","joy","hint","toasts"]){const e=$(id);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;
+  for(const id of ["tl","tr","bl","br","joy","hint","toasts","bossBar"]){const e=$(id);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;
     hRects.push([r.left-gr.left-18,r.top-gr.top-18,r.right-gr.left+18,r.bottom-gr.top+18])}}
 // punto del borde de la vista en dirección al objetivo; si cae bajo un panel del HUD, se desliza hasta el borde del panel
 function hEdge(sx,sy){const cx=vw/2,cy=vh/2,dx=sx-cx,dy=sy-cy,m=28,inR=(x,y)=>hRects.find(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3]);
@@ -4819,6 +4842,8 @@ function hIcon(g,ic,x,y,s){g.save();g.translate(x,y);g.lineCap="round";
 function hChev(g,x,y,a,s,col){g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(s,0);g.lineTo(-s*.75,s*.8);g.lineTo(-s*.3,0);g.lineTo(-s*.75,-s*.8);g.closePath();
   g.lineJoin="round";g.lineWidth=3;g.strokeStyle=HC.ink;g.stroke();g.fillStyle=col;g.fill();g.restore()}
 function hText(g,t,x,y,col){g.font="700 12px 'Alegreya Sans',sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=3.5;g.strokeStyle=HC.ink;g.strokeText(t,x,y);g.fillStyle=col||HC.paper;g.fillText(t,x,y)}
+// línea corta junto a la flecha dorada, sin salirse de la pantalla
+function hLabel(g,t,x,y){g.font="700 12px 'Alegreya Sans',sans-serif";const w=g.measureText(t).width/2+8;hText(g,t,clamp(x,w,Math.max(w,vw-w)),y,HC.amber)}
 function historiaDraw(){
   const w2=Math.round(vw*dpr),h2=Math.round(vh*dpr),g=hg;if(hcv.width!==w2||hcv.height!==h2){hcv.width=w2;hcv.height=h2;hDirty=1}
   if(hDirty){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w2,h2);hDirty=0}
@@ -4831,9 +4856,11 @@ function historiaDraw(){
   const toS=(x,y)=>[(x-x0)*zz,(y-y0)*zz],inV=(x,y,m)=>x>-m&&x<vw+m&&y>-m&&y<vh+m,Rd=rad();
   // misión: anillo que palpita o flecha en el borde
   if(hMis&&dist(P.x,P.y,hMis[0],hMis[1])>Math.max(hMis[2]||0,Rd*.9)){const [sx,sy]=toS(hMis[0],hMis[1]),pu=.5+.5*Math.sin(time*4);
+    const lt=typeof hMis[3]==="string"?hMis[3]:""; // por qué te lleva ahí antes (p. ej. a crecer o a beber antes de usar un poder)
     if(inV(sx,sy,-12)){g.globalAlpha=.4+.4*pu;g.strokeStyle=HC.amber;g.lineWidth=2.5;g.beginPath();g.arc(sx,sy,13+7*pu,0,TAU);g.stroke();
-      g.globalAlpha=.95;hChev(g,sx,sy-34-5*pu,Math.PI/2,9,HC.amber)}
-    else{const e=hEdge(sx,sy);g.globalAlpha=.7+.25*pu;hChev(g,e[0],e[1],e[2],12,HC.amber)}
+      g.globalAlpha=.95;hChev(g,sx,sy-34-5*pu,Math.PI/2,9,HC.amber);if(lt){g.globalAlpha=1;hLabel(g,lt,sx,Math.max(20,sy-58))}}
+    else{const e=hEdge(sx,sy);g.globalAlpha=.7+.25*pu;hChev(g,e[0],e[1],e[2],12,HC.amber);
+      if(lt){g.globalAlpha=1;hLabel(g,lt,e[0]-Math.cos(e[2])*30,clamp(e[1]-Math.sin(e[2])*30-(Math.abs(Math.sin(e[2]))<.5?18:0),24,vh-24))}}
     g.globalAlpha=1}
   // peticiones: bocadillo sobre quien pide, o aviso en el borde
   for(const q of petQ){const [sx,sy]=toS(q.x,q.y),fr=q.fr!==undefined?q.fr:Math.min(1,q.p/q.need),late=q.t<15;
@@ -5744,7 +5771,7 @@ function trueno(){if(!started||!up("trueno")||TRU.cd>0)return;if(P.m<2)return me
 $("mecBtns").insertAdjacentHTML("afterbegin",'<button class="act" id="btnTrueno" type="button" hidden>Trueno<small id="truenoSub">tecla T</small></button>');
 $("btnTrueno").onclick=trueno;
 window.addEventListener("keydown",e=>{if(!started||paused||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==="t")trueno()});
-function truHud(){const c=truCost(),ok=TRU.cd<=0&&P.m>=2&&P.w>=c;mecAct("btnTrueno","truenoSub",up("trueno"),ok,false,TRU.cd>0?Math.ceil(TRU.cd)+" s":P.m<2?"tamaño 2":P.w<c?"más agua":"tecla T")}
+function truHud(){const c=truCost(),ok=TRU.cd<=0&&P.m>=2&&P.w>=c;mecAct("btnTrueno","truenoSub",up("trueno"),ok,false,TRU.cd>0?Math.ceil(TRU.cd)+" s":P.m<2?"tamaño 2":P.w<c?"más agua":KH("tecla T"))}
 // contadores para las misiones que enseñan cada poder
 {const s0=mecSnow;mecSnow=function(){const a=MEC.snowT;s0();if(MEC.snowT>a)cnt("snow")};$("btnSnow").onclick=mecSnow}
 {const f0=mecFog;mecFog=function(){const a=MEC.fogT;f0();if(MEC.fogT>a)cnt("fogUse")};$("btnFog").onclick=mecFog}
@@ -5770,6 +5797,8 @@ function truHud(){const c=truCost(),ok=TRU.cd<=0&&P.m>=2&&P.w>=c;mecAct("btnTrue
    Ver CLAUDE.md, "Molde de jefes". */
 const JEFES={};
 const JF={b:null,cd:0,warn:0,ev:null,uiK:"",n:0};
+// hay un combate en marcha (jefe del capítulo o jefa de estación): pantalla tranquila, los avisos del valle esperan
+function jfActivo(){return !!(JF.b&&!JF.b.out)||!!jefa}
 function jfDef(){const S=stS(),c=S.cap;if(c>NCAP)return null;const id=CAPI[c].jefe,D=id&&JEFES[id];return D&&!S.jef[id]&&misHechas(c)?D:null}
 const jfListo=D=>D.prep.every(r=>r[1]());
 function jfEvento(k,x,y,R){JF.ev={k,x,y,R,t:time}}
@@ -5816,7 +5845,7 @@ function jfGanar(b){const D=b.D,S=stS();S.jef[D.id]=1;b.out=.001;b.win=1;b.av.le
   if(D.premio)D.premio(b);jfUI();stCompleta(D.cap);persist()}
 // barra del jefe (reutiliza #bossBar de las jefas de estación)
 function jfUI(){const bb=$("bossBar"),b=JF.b;if(jefa)return;bb.hidden=!b||!!b.out;JF.uiK="";if(!b)return;$("bossName").textContent=b.D.n;$("bossTitle").textContent=b.D.t}
-function jfHud(){const b=JF.b,bb=$("bossBar");$("game").classList.toggle("joyOn",!JE.hidden);if(!b||b.out||bb.hidden||jefa)return;const txt=b.lejos>0?"Te espera en su sitio":b.D.textoFase?b.D.textoFase(b):"Fase "+b.ph;
+function jfHud(){const b=JF.b,bb=$("bossBar"),gm=$("game");gm.classList.toggle("joyOn",!JE.hidden);gm.classList.toggle("jefeOn",!bb.hidden);if(!b||b.out||bb.hidden||jefa)return;const txt=b.lejos>0?"Te espera en su sitio":b.D.textoFase?b.D.textoFase(b):"Fase "+b.ph;
   const k=Math.ceil(b.hp)+"|"+txt+"|"+b.ph+"|"+b.dv;if(JF.uiK===k)return;JF.uiK=k;
   $("bossHpF").style.width=clamp(b.hp,0,100)+"%";$("bossPh").textContent=txt;bb.classList.remove("shield");bb.classList.toggle("weak",b.ph===3||!!b.dv)}
 // dibujo: avisos en el suelo, el jefe en el aire y una flecha en el borde si no se ve
@@ -5864,8 +5893,8 @@ const gloSiguen=b=>b.nub.filter(n=>n.st==="sigue");
 function gloSuelta(b){for(const n of b.nub)if(n.st==="sigue"){n.st="libre";n.t=.6;const a=Math.random()*TAU;n.tx=n.x+Math.cos(a)*160;n.ty=n.y+Math.sin(a)*120}}
 JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",col:"150,120,175",r:190,espera:18,exp:220,tam:2,
   arena:{x:5450,y:3800,r:2600},
-  aviso:"Una nube enorme entra por el portillo del norte. Viene a por las nubecitas del valle.",
-  h:"No se puede comer. Rescata a las nubecitas antes que él: pásales por encima y llévalas al campanario del pueblo.",
+  aviso:"Una nube enorme entra por el portillo del norte a por las nubecitas del valle. Pasa por encima de ellas: te seguirán, y llévalas al campanario.",
+  h:"No se puede comer. Lleva las nubecitas al campanario del pueblo (el círculo azul): pasa por encima de ellas y te seguirán, hasta 3 a la vez.",
   prep:[["Cumple las misiones del capítulo",()=>misHechas(1)],["Alcanza tamaño 3",()=>P.m>=3,()=>"tienes "+P.m]],
   prepDonde:()=>P.m<3?hCloud():null,
   fases:{2:"¡Se enfada y embiste en línea recta! Sal de la franja roja y sigue rescatando nubecitas.",
@@ -5888,7 +5917,7 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
         if(dg<430){n.x+=(n.x-b.x)/dg*60*dt;n.y+=(n.y-b.y)/dg*60*dt;n.miedo=1} // huyen un poco más deprisa (antes 52)
         else{n.miedo=0;if(n.t<=0){n.t=rnd(2.5,5);const a=Math.random()*TAU;n.tx=n.x+Math.cos(a)*180;n.ty=n.y+Math.sin(a)*130}const d=dist(n.x,n.y,n.tx,n.ty);if(d>4){n.x+=(n.tx-n.x)/d*22*dt;n.y+=(n.ty-n.y)/d*22*dt}}
         if(!stCh1(n.x,n.y)){n.x-= (n.x-5400)*.02;n.y-=(n.y-3750)*.02}
-        if(nSig<3&&dist(n.x,n.y,P.x,P.y)<Rd*.9+40){n.st="sigue";n.k=nSig++;floats.push({x:n.x,y:n.y-90,t:1.4,txt:"¡voy contigo!"});tone("sine",880,1320,.18,.05,AU.ui)}}
+        if(nSig<3&&dist(n.x,n.y,P.x,P.y)<Rd*.9+40){n.st="sigue";n.k=nSig++;floats.push({x:n.x,y:n.y-90,t:1.8,txt:"¡voy contigo! al campanario"});tone("sine",880,1320,.18,.05,AU.ui)}}
       else if(n.st==="sigue"){const a=time*1.2+n.k*TAU/3,tx=P.x+Math.cos(a)*(Rd+28),ty=P.y+Math.sin(a)*(Rd*.55+20);n.x+=(tx-n.x)*Math.min(1,dt*4);n.y+=(ty-n.y)*Math.min(1,dt*4)}
       else if(n.st==="vuela"||n.st==="salvada"){const a=time*.5+n.ph*3,tx=R.x+Math.cos(a)*R.r*.6,ty=R.y+Math.sin(a)*R.r*.4,d=dist(n.x,n.y,tx,ty)||1,v=n.st==="vuela"?160:40;
         if(d>4){n.x+=(tx-n.x)/d*Math.min(d,v*dt);n.y+=(ty-n.y)/d*Math.min(d,v*dt)}if(n.st==="vuela"&&d<R.r)n.st="salvada"}
@@ -5935,7 +5964,7 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
   flecha(b){if(b.ph===3)return[b.x,b.y,b.r];if(gloSiguen(b).length)return[GLO.ref.x,GLO.ref.y,GLO.ref.r];let t=null,td=1e9;for(const n of b.nub)if(n.st==="libre"){const d=dist(n.x,n.y,b.x,b.y);if(d<td){td=d;t=n}}return t?[t.x,t.y,40]:null},
   textoFase(b){const s=gloSiguen(b).length,w=b.nub.filter(n=>n.st==="salvada").length;
     if(b.ph===3)return"Fase 3 · "+(b.dv?"¡así! empújalo con la lluvia":"llueve sobre él y empújalo al portillo del norte");
-    return"Fase "+b.ph+" · "+(s?"lleva "+(s>1?"las "+s+" nubecitas":"la nubecita")+" al campanario":"rescata nubecitas")+" · a salvo "+w+" · comidas "+b.com+"/"+GLO.max},
+    return"Fase "+b.ph+" · "+(s?"te sigue"+(s>1?"n "+s+" nubecitas":" 1 nubecita")+": llévala"+(s>1?"s":"")+" al campanario (círculo azul)":"pasa sobre una nubecita y te seguirá; luego, al campanario")+" · a salvo "+w+" · comidas "+b.com+"/"+GLO.max},
   perder(b){b.nub.length=0},
   premio(b){if(!b.com)unlock("jf_ninguna");unlock("jf_gloton")},
   suelo(b,vis){const R=GLO.ref,po=gloPortillo(),pu=.5+.5*Math.sin(time*3),C=funCol();
@@ -5970,7 +5999,7 @@ JEFES.gloton={id:"gloton",cap:1,n:"El Glotón",t:"la nube que todo se lo traga",
     ctx.font="800 "+Math.round(20/zoom*.8+10)+"px Alegreya,Georgia,serif";ctx.textAlign="center";ctx.fillStyle="#d8c2ef";ctx.fillText(b.D.n,b.x,cy-b.r*1.05);
     ctx.globalAlpha=1;
     // refugio: rótulo encima del campanario
-    const R=GLO.ref;if(vis(R.x,R.y,R.r)&&!b.out){ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=C.water;ctx.fillText("Refugio",R.x,R.y-R.r*.75-14/zoom)}}};
+    const R=GLO.ref;if(vis(R.x,R.y,R.r)&&!b.out){ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=C.water;ctx.fillText("Refugio · campanario",R.x,R.y-R.r*.75-14/zoom)}}};
 let GLO_G=null;const mkGloG=()=>GLO_G||(GLO_G=mkGlow("170,130,210"));
 /* ---------- Capítulo 3: la Humareda ---------- */
 // Todo el capítulo 3 (bosque, viñedo y molinos; poder: el trueno) vive en este bloque. No toca los literales CAPI ni MIS:
@@ -6239,13 +6268,33 @@ function h3FocosDraw(L,a,vis,pista){
   if(pista&&vis(pista.x,pista.y,200)){const C=funCol(),pu=.5+.5*Math.sin(time*5);ctx.strokeStyle="rgba("+C.amberR+","+(.5+.4*pu)+")";ctx.lineWidth=4;ctx.setLineDash([12,10]);ctx.lineDashOffset=-time*24;
     ctx.beginPath();ctx.ellipse(pista.x,pista.y,95,62,0,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.font="700 "+Math.round(13/zoom)+"px 'Alegreya Sans',sans-serif";ctx.textAlign="center";ctx.fillStyle=C.amber;ctx.fillText("empieza por aquí",pista.x,pista.y+78)}}
 function h3Abajo(L,fo,a){let b=null,bp=1e9;const p=h3Pr(fo,a);for(const o of L){if(o===fo||!(o.on||o.rel>0))continue;const q=h3Pr(o,a);if(q>p+40&&dist(o.x,o.y,fo.x,fo.y)<1000&&q-p<bp){bp=q-p;b=o}}return b}
+// el orden de los focos, bien grande (se pinta encima del velo de la noche): 1, 2, 3… de donde viene el viento hacia abajo;
+// el siguiente que toca apagar, en ámbar y palpitando; los apagados, tachados; el que va a volver a prender, en rojo
+function h3Numeros(L,a,vis){if(!L||!L.length)return;const C=funCol(),O=L.slice().sort((p,q)=>h3Pr(p,a)-h3Pr(q,a)),lit=O.filter(f=>f.on),nx=lit.length?lit[0]:null,
+    R=Math.max(15,15/zoom),pu=.5+.5*Math.sin(time*6);
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";
+  O.forEach((fo,i)=>{const s=fo.md?1.9:1.3;if(!vis(fo.x,fo.y,160))return;const x=fo.x-64*s-R*.6,y=fo.y-26*s,hecho=!fo.on&&!(fo.rel>0),es=fo===nx,r=R*(es?1.12+.12*pu:1);
+    ctx.globalAlpha=hecho?.6:1;
+    if(es){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.35+.3*pu;glow(GA,x,y,r*2.4);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}
+    ctx.fillStyle=es?C.amber:fo.rel>0?C.rust:C.ink;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+    ctx.lineWidth=Math.max(2,2.5/zoom);ctx.strokeStyle=es?C.ink:hecho?C.dim:C.paper;ctx.stroke();
+    ctx.font="800 "+Math.round(r*1.3)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=es?C.ink:hecho?C.dim:C.paper;ctx.fillText(String(i+1),x,y+r*.06);
+    if(hecho){ctx.strokeStyle=C.paper;ctx.lineWidth=Math.max(2.5,3/zoom);ctx.beginPath();ctx.moveTo(x-r*.9,y+r*.5);ctx.lineTo(x+r*.9,y-r*.5);ctx.stroke()}
+    if(es){ctx.font="700 "+Math.round(R*.85)+"px 'Alegreya Sans',sans-serif";ctx.lineWidth=Math.max(3,3.5/zoom);ctx.strokeStyle=C.ink;ctx.strokeText("apaga este",x,y+r+R*.75);ctx.fillStyle=C.amber;ctx.fillText("apaga este",x,y+r+R*.75)}});
+  ctx.globalAlpha=1;ctx.textBaseline="alphabetic"}
 // luces de noche (encima del velo): focos, chispas y ojos de brasa
 function h3Luces(vis){const L=[];if(H3.ev)L.push(...H3.ev.fo);const b=JF.b,hu=b&&b.D===JEFES.humareda;if(hu)L.push(...b.fo);
+  // de noche, la Humareda se ve: un poco de su cuerpo por encima del velo y un borde de brasa
+  if(hu&&dark>.05&&vis(b.x,b.y,500)){const al=(b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5))*dark,cy=b.y-b.r*.75-60,e=humE(b);
+    if(e<.5){ctx.save();ctx.translate(b.x,cy);ctx.globalAlpha=al*.32;ctx.fillStyle="#8a7e76";puffPath(0,0,b.r,b.pf,1);ctx.fill();ctx.restore()}
+    ctx.globalCompositeOperation="lighter";ctx.globalAlpha=al*.22;glow(GF,b.x,cy,b.r*1.35);ctx.globalCompositeOperation="source-over";
+    ctx.globalAlpha=al;ctx.font="800 "+Math.round(20/zoom*.8+10)+"px Alegreya,Georgia,serif";ctx.textAlign="center";ctx.fillStyle="#e7c9a8";ctx.fillText(b.D.n,b.x,cy-b.r*(1.05+e*.3));ctx.globalAlpha=1}
   const n=.3+.55*dark;ctx.globalCompositeOperation="lighter";
   for(const fo of L)if(fo.on&&vis(fo.x,fo.y,120)){ctx.globalAlpha=n*(.6+.4*fo.f);glow(GF,fo.x,fo.y-6,(fo.md?95:65)*(.8+.1*Math.sin(time*11+fo.ph)))}
   if(dark>.05){ctx.globalAlpha=dark*.7;for(const o of H3.boc)if(!o.gone&&vis(o.x,o.y,150)){const cy=o.y-100+Math.sin(o.ph*2)*6;glow(GF,o.x-o.r*.25,cy-o.r*.05,o.r*.22);glow(GF,o.x+o.r*.25,cy-o.r*.05,o.r*.22)}
     if(hu&&!b.out&&vis(b.x,b.y,500)&&humE(b)<.6){const cy=b.y-b.r*.75-60;ctx.globalAlpha=dark*.6;glow(GF,b.x-b.r*.27,cy-b.r*.1,b.r*.25);glow(GF,b.x+b.r*.27,cy-b.r*.1,b.r*.25)}}
-  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+  if(H3.ev&&!H3.ev.fin)h3Numeros(H3.ev.fo,H3.ev.wa,vis);if(hu&&!b.out)h3Numeros(b.fo,b.wa,vis)}
 
 /* actualización: una llamada más al final de stUpdate */
 function h3Update(dt,Rd,C){
@@ -6389,7 +6438,7 @@ function stRumbo(tx,ty,fx,fy){fx=fx===undefined?P.x:fx;fy=fy===undefined?P.y:fy;
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const ni=i+a,nj=j+b;if((!a&&!b)||ni<0||nj<0||ni>=NX||nj>=ST_NY)continue;const v=D[nj*NX+ni];if(v>=0&&v<bd){bd=v;bi=ni;bj=nj}}
     if(bi<0)break;i=bi;j=bj;const cx=i*ST_G+ST_G/2,cy=j*ST_G+ST_G/2;if(stRecta(fx,fy,cx,cy))best=[cx,cy];else if(best)break}
   return best}
-{const h1=hMisCalc;hMisCalc=function(){const p=h1();if(!p)return p;const w=stRumbo(p[0],p[1]);return w?[w[0],w[1],90]:p}}
+{const h1=hMisCalc;hMisCalc=function(){const p=h1();if(!p)return p;const w=stRumbo(p[0],p[1]);return w?[w[0],w[1],90,p[3]]:p}}
 // durante la presentación no llegan avisos del valle (mercado, boda…): se dan al acabar, si siguen en marcha
 {const t0=toast;toast=function(label,title,text,snd,cls){if(label==="En el valle"&&started&&curCap()===1&&!preHecha())return;return t0(label,title,text,snd,cls)}}
 {const n0=hNext;hNext=function(){const k=n0();return k==="h1"&&!preHecha()?null:k}}
@@ -6407,13 +6456,20 @@ const RIN=[{n:"El espantapájaros",x:1720,y:4550,k:"esp"},{n:"Un corro de setas"
   {n:"La garza del río",x:4420,y:4790,k:"gar"},{n:"El columpio del roble",x:5330,y:4720,k:"col"},{n:"Las colmenas",x:900,y:5120,k:"col2"}];
 ACH.push(["c1_rincones","Nube curiosa","Descubre los seis rincones escondidos del lago y la granja."]);RL_LIST.viajes.push("c1_rincones");
 const rinN=()=>{const v=stS().rin||0;let n=0;for(let i=0;i<RIN.length;i++)if(v>>i&1)n++;return n};
-function rinUpdate(dt){if(!started)return;const S=stS(),R=rad();
+// pista: si con la misión k1f en marcha llevas un rato (RIN_PISTA s de juego) sin descubrir ninguno, la flecha dorada (cuando no
+// hay otra cosa que señalar) y Objetivos dicen dónde queda el más cercano
+const RIN_PISTA=75;let rinT=0;
+function rinCerca(){if(curCap()!==1||save.mis.k1f||!preHecha()||rinT<RIN_PISTA)return null;const v=stS().rin||0;let b=null,bd=1e18;
+  for(let i=0;i<RIN.length;i++){const o=RIN[i];if(v>>i&1||!stLibre(o.x,o.y))continue;const d=dist(o.x,o.y,P.x,P.y);if(d<bd){bd=d;b=o}}return b}
+const rinPista=()=>{const o=rinCerca();return o?"pista: hay uno "+dirTo(o.x,o.y):""};
+MIS_WHERE.k1f=()=>{const o=rinCerca();return o?[o.x,o.y,60,"Un rincón escondido"]:null};
+function rinUpdate(dt){if(!started)return;const S=stS(),R=rad();if(curCap()===1&&preHecha()&&!save.mis.k1f)rinT+=dt;
   for(let i=0;i<RIN.length;i++){const o=RIN[i];if((S.rin||0)>>i&1||Math.abs(o.x-P.x)>R+60||dist(o.x,o.y,P.x,P.y)>R*.7+40||!stLibreR(o.x,o.y))continue;
-    S.rin=(S.rin||0)|1<<i;gain(12,o.x,o.y);chime();floats.push({x:o.x,y:o.y-60,t:2.6,txt:o.n});for(let k=0;k<10;k++){const a=k/10*TAU;sparks.push({x:o.x,y:o.y-20,vx:Math.cos(a)*120,vy:Math.sin(a)*80,t:.6})}
+    S.rin=(S.rin||0)|1<<i;rinT=0;gain(12,o.x,o.y);chime();floats.push({x:o.x,y:o.y-60,t:2.6,txt:o.n});for(let k=0;k<10;k++){const a=k/10*TAU;sparks.push({x:o.x,y:o.y-20,vx:Math.cos(a)*120,vy:Math.sin(a)*80,t:.6})}
     if(rinN()>=RIN.length)unlock("c1_rincones");persist()}}
 function rinSuelo(vis){const S=stS(),el=(x,y,rx,ry,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()},ln=(c,w,pts)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()};
   ctx.lineCap="round";
-  for(let i=0;i<RIN.length;i++){const o=RIN[i],{x,y}=o;if(!vis(x,y,120))continue;
+  for(let i=0;i<RIN.length;i++){const o=RIN[i],{x,y}=o;if(!vis(x,y,220))continue;
     if(o.k==="esp"){el(x+10,y+6,16,6,"rgba(8,14,18,.3)");ln("#6b4a32",4,[[x,y+4],[x,y-34]]);ln("#6b4a32",4,[[x-20,y-22],[x+20,y-22]]);el(x,y-22,9,13,"#a0623a");el(x,y-40,8,8,"#e2c58a");
       ctx.fillStyle="#6a4b2a";ctx.beginPath();ctx.moveTo(x-13,y-43);ctx.lineTo(x+13,y-43);ctx.lineTo(x,y-56);ctx.fill();ln("#e2c58a",2,[[x-20,y-22],[x-25,y-18+Math.sin(time*3)*2],[x+20,y-22],[x+25,y-18+Math.cos(time*3)*2]])}
     else if(o.k==="set"){for(let k=0;k<11;k++){const a=k/11*TAU,sx=x+Math.cos(a)*42,sy=y+Math.sin(a)*28;el(sx,sy+3,6,3,"rgba(8,14,18,.3)");ln("#e7dcc2",3,[[sx,sy+2],[sx,sy-4]]);el(sx,sy-6,6,4,k%3?"#b5583f":"#d9b48c");if(k%3)el(sx-2,sy-7,1.4,1,"#f0e6d0")}}
@@ -6426,7 +6482,9 @@ function rinSuelo(vis){const S=stS(),el=(x,y,rx,ry,c)=>{ctx.fillStyle=c;ctx.begi
     else if(o.k==="col2"){for(let k=0;k<3;k++){const bx=x+k*30-30;el(bx+5,y+5,13,5,"rgba(8,14,18,.3)");ctx.fillStyle="#d9a441";ctx.fillRect(bx-10,y-18,20,20);ctx.fillStyle="#b7862f";ctx.fillRect(bx-10,y-11,20,3);ctx.fillRect(bx-10,y-4,20,3);ctx.fillStyle="#7a5a2a";ctx.fillRect(bx-12,y-21,24,4)}
       ctx.fillStyle="#2b2f33";for(let k=0;k<7;k++){const a=time*(2+k*.3)+k*1.7;ctx.fillRect(x+Math.cos(a)*(30+k*4)-1,y-26+Math.sin(a*1.3)*14-1,2.4,2.4)}}
     // lo que aún no has visto brilla de vez en cuando (no durante la presentación: que no distraiga)
-    if(!((S.rin||0)>>i&1)&&preHecha()){const tw=Math.max(0,Math.sin(time*1.4+i*2.1));if(tw>.2){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=(tw-.2)*.7;glow(GA,x,y-30,34);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
+    // (un destello mayor y un hilo de luz que sube, para verlo desde más lejos en el móvil)
+    if(!((S.rin||0)>>i&1)&&preHecha()){const tw=Math.max(0,Math.sin(time*1.4+i*2.1));if(tw>.2){const k=(tw-.2)/.8;ctx.globalCompositeOperation="lighter";ctx.globalAlpha=k*.75;glow(GA,x,y-30,52);
+        ctx.globalAlpha=k*.35;ctx.drawImage(GA,x-10,y-200,20,180);ctx.globalAlpha=k*.6;glow(GW,x,y-200+(1-k)*40,14);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
   ctx.lineCap="butt"}
 /* ---------- Capítulo 2: la Escuadrilla ---------- */
 // Capítulo 2: la ciudad, el aeródromo y la feria. Poder: el rayo. Jefe: la Escuadrilla Siembranubes. Todo vive aquí (ESC, esc*).
@@ -6590,8 +6648,13 @@ function escCielo(){if(!started||!ESC.gritos.length||hCard)return;const C=funCol
 {const c0=stCielo;stCielo=function(){c0();escCielo()}}
 {const t0=airTarget;airTarget=function(Rd){return escRayoAvion(Rd)||t0(Rd)}}
 // dónde cumplir cada misión (flecha dorada)
-Object.assign(MIS_WHERE,{k2ra:()=>P.m<3?hCloud():P.w<cap()*.35?[LAKE.x,LAKE.y,400]:null,k2rb:()=>[ESC.PAR.x,ESC.PAR.y,70],k2rc:()=>[ESC.TRF.x,ESC.TRF.y,70],
-  k2rd:()=>{const v=MUNDO.E.av;return v?[v.x,v.y,80]:[3600,3700,300]}});
+// todas piden el rayo: si aún no puedes lanzarlo (tamaño 3 y un 30 % de agua), la flecha lleva antes a crecer o a beber,
+// con una línea corta junto a la flecha (4.º valor; la pinta historiaDraw)
+function escAntes(){if(!up("rayo")||fm().noRay)return null;
+  if(P.m<3){const c=hCloud()||hMote();return c?[c[0],c[1],c[2],"El rayo pide tamaño 3: come nubes"]:null}
+  if(P.w<cap()*.35){const w=nearWater();return[w.x,w.y,90,"El rayo pide agua: ve a beber"]}return null}
+Object.assign(MIS_WHERE,{k2ra:()=>escAntes(),k2rb:()=>escAntes()||[ESC.PAR.x,ESC.PAR.y,70],k2rc:()=>escAntes()||[ESC.TRF.x,ESC.TRF.y,70],
+  k2rd:()=>{const v=MUNDO.E.av;return escAntes()||(v?[v.x,v.y,80]:[3600,3700,300])}});
 
 /* ----- el jefe: la Escuadrilla Siembranubes ----- */
 const ESC_DIR=["este","sureste","sur","suroeste","oeste","noroeste","norte","noreste"];
@@ -6826,7 +6889,7 @@ function stObjDom(){const box=$("objCapB");if(!box)return;const S=stS(),c=S.cap;
 function stSaltar(c){const S=stS(),h=stH();c=clamp(c,1,NCAP+1);for(let k=1;k<c&&k<=NCAP;k++){for(const m of misDe(k))save.mis[m[1]]=1;h.seen["h"+k]=h.seen["v"+k]=1;if(CAPI[k].jefe)S.jef[CAPI[k].jefe]=1}
   S.cap=c;stPoderes(c,true);STB.abre=null;JF.b=null;jfUI();misSig="";persist()}
 queueMicrotask(()=>{const N=window.__nube;if(N)N.story={stS,CAPI,NCAP,JEFES,JF,GLO,TRU,STB,capAt0,capAt,stLibre,stSaltar,stCompleta,jfDef,jfListo,misHechas,trueno,gloPortillo,stCh1,stCh1z,stRumbo,stRecta,stLibreR,MUNDO,PRE,preP,preHecha,PRQ,RIN,rinN,
-  get b(){return JF.b},hNext:()=>hNext(),stObjDom}});
+  get b(){return JF.b},hNext:()=>hNext(),stObjDom,jfNuevo}});
 
 /* ---------- Mapa grande ---------- */
 // Se abre tocando el minimapa, con la tecla M o desde Objetivos, y pausa el juego. Arrastrar mueve el mapa; pellizcar,
@@ -7007,7 +7070,7 @@ function update(dt){
   if(dark>=1)sawNight=true;if(sawNight&&dark===0&&pd>0){sawNight=false;if(started)unlock("amanecer")}
   jugUpdate(dt);
   // vendaval
-  if(started){galeT-=dt;if(galeT<=0&&galeLeft<=0){galeLeft=38;galeT=rnd(150,260);toast("Tiempo","Se levanta vendaval","El viento manda durante un rato.");whoosh();feedback("small")}}
+  if(started&&!jfActivo()){galeT-=dt;if(galeT<=0&&galeLeft<=0){galeLeft=38;galeT=rnd(150,260);toast("Tiempo","Se levanta vendaval","El viento manda durante un rato.");whoosh();feedback("small")}}
   if(galeLeft>0)galeLeft-=dt;gale+=((galeLeft>0?1:0)-gale)*Math.min(1,dt*.5);
   windGlobal();
   // movimiento
@@ -7165,7 +7228,7 @@ function update(dt){
       else if(sh.st===1){goTo(castaway,ISL.x+30,ISL.y+islR(Math.PI/2)-10,30,dt);sh.t-=dt;if(sh.t<=0){sh.st=2;save.rescued=1;gain(120);karma(30);unlock("rescate")}}
       else if(goTo(sh,W0+600,ISL.y+350,80,dt)){isl.ship=null;isl.gone=true}}}
   if(rainbow){rainbow.t-=dt;if(rainbow.t<=0)rainbow=null}
-  for(const f of floats){f.t-=dt;f.y-=dt*(f.vap?40:22)}floats=floats.filter(f=>f.t>0);
+  for(const f of floats){f.t-=dt;f.y-=dt*(f.vap?40:22)}floats=floats.filter(f=>f.t>0);floatSep();
   P.w=clamp(P.w,0,C);saveT+=dt;if(saveT>8&&started){saveT=0;persist()}
   historiaUpdate(dt,z,Rd,A,C);
   stUpdate(dt,z,Rd,A,C); // Modo historia: jefe, barreras (te devuelven: va después de todo lo que mueve la nube) y niebla del mapa
@@ -7184,11 +7247,11 @@ function hud(z){
   if(z!==hz){hz=z;$("zone").textContent=ZNAME[z]}
   const w=Math.round(P.w);if(w!==hw){hw=w;$("wTxt").textContent=w;$("barf").style.width=(P.w/cap()*100)+"%"}
   if(P.m!==hm){hm=P.m;$("mTxt").textContent=P.m}
-  const br=$("btnRain");br.classList.toggle("on",P.rain);$("rainSub").textContent=P.rain?"parar":(P.w<=1?"sin agua":"espacio");
-  const ry=$("btnRay"),st=stormy();ry.hidden=!up("rayo");ry.disabled=!st;ry.classList.toggle("ready",st);$("raySub").textContent=fm().noRay?"otra forma":P.m<3?"tamaño 3":(st?"tecla E":"más agua");
+  const br=$("btnRain");br.classList.toggle("on",P.rain);$("rainSub").textContent=P.rain?"parar":(P.w<=1?"sin agua":KH("espacio"));
+  const ry=$("btnRay"),st=stormy();ry.hidden=!up("rayo");ry.disabled=!st;ry.classList.toggle("ready",st);$("raySub").textContent=fm().noRay?"otra forma":P.m<3?"tamaño 3":(st?KH("tecla E"):"más agua");
   const to=$("btnTor"),tk=P.m>=6&&P.w>=cap()*.6*(fm().torCost||1)&&!tornado;to.hidden=!up("tornado");to.disabled=!tk;to.classList.toggle("ready",tk);
-  $("torSub").textContent=P.m<6?"tamaño 6":(tornado?"girando":(tk?"tecla Q":"más agua"));
-  const da=$("btnDash");da.hidden=!up("rafaga");da.disabled=P.dashCd>0;da.classList.toggle("ready",P.dashCd<=0);$("dashSub").textContent=P.dashCd>0?Math.ceil(P.dashCd)+" s":"mayús";
+  $("torSub").textContent=P.m<6?"tamaño 6":(tornado?"girando":(tk?KH("tecla Q"):"más agua"));
+  const da=$("btnDash");da.hidden=!up("rafaga");da.disabled=P.dashCd>0;da.classList.toggle("ready",P.dashCd<=0);$("dashSub").textContent=P.dashCd>0?Math.ceil(P.dashCd)+" s":KH("mayús");
   if(frameN-hudT>12){hudT=frameN;const kmh=Math.round(WSP*.45);$("windArrow").style.transform="rotate("+Math.atan2(WGY,WGX)+"rad)";
     $("windTxt").textContent=kmh+" km/h";const wl=$("windLbl");wl.textContent=kmh<14?"Brisa":kmh<40?"Viento":"Vendaval";wl.classList.toggle("gale",kmh>=40);
     const hr=(6+tday*24)%24,hh=Math.floor(hr),mm=Math.floor((hr-hh)*6)*10;$("clock").textContent=(hh<10?"0":"")+hh+":"+(mm<10?"0":"")+mm;
@@ -7457,9 +7520,9 @@ const URB=(function(){
       g.globalAlpha=.5;for(const p of PARKP){g.fillStyle=p[3];g.beginPath();g.arc(p[0],p[1],p[2],0,TAU);g.fill()}g.globalAlpha=1;
       g.strokeStyle="#a39572";g.lineWidth=8;g.lineCap="round";g.beginPath();g.moveTo(x+10,y+10);g.lineTo(x+w-10,y+h-10);g.moveTo(x+w-10,y+10);g.lineTo(x+10,y+h-10);g.stroke();
       g.lineWidth=5;g.strokeRect(x+16,y+16,w-32,h-32);g.lineCap="butt";const cx=x+w/2,cy=y+h/2;
-      g.fillStyle="#a39572";g.beginPath();g.arc(cx,cy,48,0,TAU);g.fill();g.fillStyle="#8d8167";g.beginPath();g.arc(cx,cy,38,0,TAU);g.fill();
-      g.fillStyle="#2b5a66";g.beginPath();g.arc(cx,cy,34,0,TAU);g.fill();g.fillStyle="#1f4553";g.beginPath();g.arc(cx+3,cy+3,26,0,TAU);g.fill();
-      g.fillStyle="#6b4f37";for(const a of [.4,1.9,3.5,5.1]){g.save();g.translate(cx+Math.cos(a)*55,cy+Math.sin(a)*55);g.rotate(a+Math.PI/2);g.fillRect(-6,-1.6,12,3.2);g.restore()}return}
+      g.fillStyle="#a39572";g.beginPath();g.arc(cx,cy,76,0,TAU);g.fill();g.fillStyle="#8d8167";g.beginPath();g.arc(cx,cy,67,0,TAU);g.fill();
+      g.fillStyle="#2b5a66";g.beginPath();g.arc(cx,cy,63,0,TAU);g.fill();g.fillStyle="#1f4553";g.beginPath();g.arc(cx+4,cy+4,50,0,TAU);g.fill();
+      g.fillStyle="#6b4f37";for(const a of [.4,1.9,3.5,5.1]){g.save();g.translate(cx+Math.cos(a)*86,cy+Math.sin(a)*86);g.rotate(a+Math.PI/2);g.fillRect(-6,-1.6,12,3.2);g.restore()}return}
     if(t==="park1"){g.fillStyle="#4c7050";g.fillRect(x,y,w,h);g.strokeStyle="#a39572";g.lineWidth=5;g.beginPath();g.moveTo(x+w/2,y);g.lineTo(x+w/2,y+h);g.moveTo(x,y+h/2);g.lineTo(x+w,y+h/2);g.stroke();
       const q=cell(k.c,k.r);g.fillStyle="#a39572";g.beginPath();g.arc(q.x+55,q.y+55,22,0,TAU);g.fill();g.fillStyle="#2b5a66";g.beginPath();g.arc(q.x+55,q.y+55,12,0,TAU);g.fill();g.fillStyle="#5fb0c0";g.beginPath();g.arc(q.x+55,q.y+55,7,0,TAU);g.fill();return}
     if(t==="plaza"||t==="hall"){const hall=t==="hall";g.fillStyle="#8d8774";if(hall)g.fillRect(x,y+50,w,h-50);else g.fillRect(k.x,k.y,k.w,k.h);
@@ -7768,9 +7831,10 @@ function skyWarm(){const dusk=tday<.8,g=dusk?ctx.createLinearGradient(0,0,vw,vh)
   if(dusk){g.addColorStop(0,"rgba(255,165,80,"+warm*.34+")");g.addColorStop(.45,"rgba(240,105,95,"+warm*.18+")");g.addColorStop(1,"rgba(96,60,140,"+warm*.24+")")}
   else{g.addColorStop(0,"rgba(255,200,140,"+warm*.28+")");g.addColorStop(.5,"rgba(236,150,160,"+warm*.1+")");g.addColorStop(1,"rgba(90,110,170,"+warm*.16+")")}
   ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh)}
-function skyNight(){const d=dark*(1-warm*.4); // con el sol bajo, el velo pesa menos y deja ver los colores
-  ctx.fillStyle="rgba(7,12,34,"+d*.56+")";ctx.fillRect(0,0,vw,vh);
-  const g=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.2,vw/2,vh/2,Math.hypot(vw,vh)*.6);g.addColorStop(0,"rgba(4,8,26,0)");g.addColorStop(1,"rgba(4,8,26,"+d*.4+")");ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh)}
+// el velo de la noche: que parezca de noche pero se lea el suelo; con un jefe en marcha, aún más claro (hay que ver sus avisos)
+function skyNight(){const jf=(JF.b&&!JF.b.out)||!!jefa,d=dark*(1-warm*.4)*(jf?.72:1); // con el sol bajo, el velo pesa menos y deja ver los colores
+  ctx.fillStyle="rgba(7,12,34,"+d*.44+")";ctx.fillRect(0,0,vw,vh);
+  const g=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.25,vw/2,vh/2,Math.hypot(vw,vh)*.6);g.addColorStop(0,"rgba(4,8,26,0)");g.addColorStop(1,"rgba(4,8,26,"+d*.3+")");ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh)}
 function drawStars(vis){if(dark<.2||!vis(LAKE.x,LAKE.y,900)&&!vis(PONDS[0].x,PONDS[0].y,300)&&!vis(PONDS[1].x,PONDS[1].y,300))return;const k=(dark-.2)/.8,Rd=rad(),py=P.y-alt();
   const occ=[[P.x,py,Rd*1.4]];for(const c of clouds)if(vis(c.x,c.y,200))occ.push([c.x,c.y,c.r*1.4]);for(const c of rivals)if(vis(c.x,c.y,300))occ.push([c.x,c.y-c.r*.75-50,c.r*1.4]);
   const hid=(x,y)=>{for(const o of occ)if(Math.abs(x-o[0])<o[2]&&Math.abs(y-o[1])<o[2]*.82)return true;return false};
@@ -8000,6 +8064,16 @@ function draw(dt){
   drawMini();
 }
 const rr2=i=>.45+((i*53)%50)/100;
+// textos flotantes sin pisarse: el mismo texto repetido cerca no se duplica, cada uno sube por encima del anterior si
+// coinciden, y a la vez hay como mucho 6 (4 durante un jefe; se van los más viejos)
+function floatSep(){let n=0;for(const f of floats)if(!f.vap)n++;if(n<2)return;
+  const lh=19/zoom,max=jfActivo()?4:6,T=[];
+  for(const f of floats){if(f.vap)continue;const d=T.find(o=>o.txt===f.txt&&Math.abs(o.x-f.x)<400&&Math.abs(o.y-f.y)<300);if(d){d.t=Math.max(d.t,f.t);f.t=0;continue}T.push(f)}
+  if(T.length>max)for(const f of T.slice(0,T.length-max))f.t=Math.min(f.t,.25);
+  const hw=f=>Math.max(70,String(f.txt||"").length*4.2)/zoom;
+  for(let j=1;j<T.length;j++){const f=T[j],w=hw(f);
+    for(let i=0;i<j;i++){const o=T[i];if(o.t<=0)continue;const wo=hw(o);if(Math.abs(o.x-f.x)<w+wo&&Math.abs(o.y-f.y)<lh)f.y=o.y-lh}}
+  if(floats.some(f=>f.t<=0))floats=floats.filter(f=>f.t>0)}
 function drawCow(c,sc){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.fly?c.fly.a:c.ang+(c.wait>0?0:Math.sin(time*4+c.ph)*.07));ctx.scale(sc,sc);
   if(sc>1.05){ctx.fillStyle="rgba(6,12,16,.2)";ctx.beginPath();ctx.ellipse(10*sc,14*sc,13,8,0,0,TAU);ctx.fill()}
   ctx.fillStyle=c.wet>0?"#cfc9bb":"#ece5d6";ctx.beginPath();ctx.ellipse(0,0,14,8.5,0,0,TAU);ctx.fill();
@@ -8047,7 +8121,7 @@ const touchy=()=>COARSE||cfg.ctrl==="joy";
 const DIRS=["al este","al sureste","al sur","al suroeste","al oeste","al noroeste","al norte","al noreste"];
 function nearWater(){let bx=LAKE.x,by=LAKE.y,bd=dist(P.x,P.y,bx,by)-LAKE.r*.8;
   const tryP=(x,y,r)=>{if(!stLibre(x,y))return;const d=dist(P.x,P.y,x,y)-(r||0);if(d<bd){bd=d;bx=x;by=y}}; // modo historia: solo agua a la que se puede llegar
-  for(const p of PONDS)tryP(p.x,p.y,p.r);for(const R2 of [RIV_A,RIV_B])for(const q of R2)tryP(q[0],q[1]);{const q=nearSea(P.x,P.y,80);tryP(q[0],q[1])}regAgua(tryP);
+  for(const p of PONDS)tryP(p.x,p.y,p.r);tryP(PARKW.x,PARKW.y,PARKW.r*.8);for(const R2 of [RIV_A,RIV_B])for(const q of R2)tryP(q[0],q[1]);{const q=nearSea(P.x,P.y,80);tryP(q[0],q[1])}regAgua(tryP);
   return{x:bx,y:by,d:bd}}
 function dirTo(x,y){const a=Math.atan2(y-P.y,x-P.x);return DIRS[((Math.round(a/(TAU/8))%8)+8)%8]}
 const nearBy=(arr,r,f)=>arr.some(o=>Math.abs(o.x-P.x)<r&&Math.abs(o.y-P.y)<r&&(!f||f(o)));
@@ -8669,12 +8743,12 @@ function capProbar(c,btn){if(capArm!==c){capArm=c;btn.textContent="¿Seguro? Pul
   try{persist();if(!capPrueba())localStorage.setItem(CAPN.rk,localStorage.getItem(KEY)||"");localStorage.removeItem(KEY);localStorage.setItem(CAPN.pk,String(c))}catch(e){return}
   started=false;location.reload()} // started=false: que el guardado al cerrar la página no pise el cambio
 function capVolver(){try{const r=localStorage.getItem(CAPN.rk);if(r)localStorage.setItem(KEY,r);else localStorage.removeItem(KEY);localStorage.removeItem(CAPN.rk);localStorage.removeItem(CAPN.pk)}catch(e){return}started=false;location.reload()}
-// al empezar una partida de prueba, se salta al capítulo elegido
+// al empezar una partida de prueba, se salta al capítulo elegido (del 2 en adelante, con tamaño 3 como mínimo y el depósito lleno)
 {let pc=null;try{pc=localStorage.getItem(CAPN.pk)}catch(e){}
   if(pc==="todo"){const st0=$("btnStart").onclick;$("btnStart").textContent="Empezar con todo desbloqueado";
     $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}setTimeout(()=>devTodo(),60)}}
   else if(pc){const c=+pc;const st0=$("btnStart").onclick;$("btnStart").textContent=c>1?"Probar el capítulo "+c:"Empezar de cero";
-    $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}if(c>1)setTimeout(()=>{stSaltar(c);const p=capCentro(c);if(p){P.x=P.tx=p[0];P.y=P.ty=p[1];cam.x=P.x;cam.y=P.y;STB.lx=P.x;STB.ly=P.y;STB.ok=1}persist()},60)}}}
+    $("btnStart").onclick=function(e){st0&&st0.call(this,e);try{localStorage.removeItem(CAPN.pk)}catch(_){}if(c>1)setTimeout(()=>{stSaltar(c);P.m=Math.max(P.m,3);P.w=cap();const p=capCentro(c);if(p){P.x=P.tx=p[0];P.y=P.ty=p[1];cam.x=P.x;cam.y=P.y;STB.lx=P.x;STB.ly=P.y;STB.ok=1}persist()},60)}}}
 {const ov=document.createElement("div");ov.className="overlay";ov.id="capPanel";ov.hidden=true;
   ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="capH"><header><h2 id="capH">Capítulos</h2><button id="btnCapClose" type="button">Cerrar</button></header>'+
     '<div id="capBody"><p id="capPruebaTxt" hidden>Estás en una <b>partida de prueba</b>. Tu partida de verdad está guardada aparte.</p>'+
@@ -8737,6 +8811,8 @@ function devPinta(){$("devPrueba").hidden=!capPrueba();$("devVolver").hidden=!ca
 if(window.__nube)window.__nube.dev={DEV,devTodo,devNiveles,devSiguiente,devJefe,devCapitulos,devMapa,devMejoras,devFormas};
 
 /* ---------- Bucle ---------- */
+if(COARSE){for(const id of ["hailSub","fogSub","snowSub","dashSub","rainSub","truenoSub"]){const e=$(id);if(e&&/tecla|espacio|mayús/.test(e.textContent))e.textContent=""}
+  for(const m of MIS)m[2]=sinTeclas(m[2]);for(const k in CAPI)if(CAPI[k]&&CAPI[k].pt)CAPI[k].pt=sinTeclas(CAPI[k].pt)}
 refreshAch();refreshForms();refreshPts();refreshMis();sky();
 let last=performance.now();
 function frame(now){const dt=clamp((now-last)/1000,0,.05);last=now;feelFrame(dt);audioFrame(dt);if(!paused){const ud=dt*(now<FEEL.hsEnd?.05:1);update(ud);if(DEV.x3){update(ud);update(ud)}if(DEV.inf&&started)P.w=cap()}toastPump();draw(dt);requestAnimationFrame(frame)}
