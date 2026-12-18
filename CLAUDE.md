@@ -21,6 +21,7 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 - **Geografía**: tamaño del mundo (`W`×`H` = 20800×15200; el valle de siempre es `W0`×`H0` = 10400×7600, en el
   noroeste), zonas (`zoneAt`), lago, ríos, ciudad, isla y costa: `coastY` (norte), curva `CO`, `coastX` (este),
   `seaD(x,y)` (distancia a la orilla, positiva en el mar), `nearSea` y `coastPts` (puntos de la orilla a la vista).
+  El estanque del parque de la ciudad (`PARKW`) es zona `"lago"`: se bebe ahí (está en `nearWater` y `H_WAT`).
 - **Suelo por trozos**: el suelo se pinta en trozos de 1040 px y se guarda en caché.
 - **Entidades**: árboles, casas, gente, animales, coches, barcos, pájaros.
 - **Mundo grande** (`REG`, `reg*`, estado `save.reg`): las regiones nuevas alrededor del valle viejo (alta montaña,
@@ -43,11 +44,20 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   `w_ini`/`w_fin`). Pistas `VJP` y peticiones de vecinos en las regiones (`PET` con `reg:1`, no cuentan para `h_todos`). Ganchos: `vjUpdate` en `update()`, `vjSuelo`/`vjCielo` en `draw()`, `vjMini` en
   `drawMini()`. Para un suceso grande nuevo de una región, añade su entrada en `VJE` (`pos()` y, si quieres aviso, `av`).
 - **Logros**: lista `ACH` (`[id, título, descripción]`) y `unlock(id)`.
+- **Avisos y textos flotantes**: `toast()` encola; `toastPump` saca uno cada vez. Durante un combate (`jfActivo()`: jefe del
+  capítulo o jefa de estación) solo salen los de `TQ_JEFE` (Jefe, Aviso…): los del valle, logros agrupados (`rlBusy`),
+  anuncios de `announce` y el vendaval esperan. `floatSep()` evita que los `floats` se pisen (no repite el mismo texto
+  cerca, los apila y deja como mucho 6, o 4 con un jefe).
+- **Táctil**: `COARSE` (`pointer: coarse`). `KH("tecla E")` devuelve "" en táctil (bajo los botones de acción no se ven
+  atajos de teclado) y `sinTeclas()` quita "(tecla T)" y similares de los textos de `MIS` y `CAPI[c].pt` al arrancar.
 - **Estado**: objeto `P` (la nube del jugador) y `save` (partida guardada).
 - **Ajustes**, **Sensación** (temblor, pausa de impacto) y **Sonido** (todo sintetizado).
 - **Progreso**: experiencia (`gain`, tabla `NEED`), mejoras (`UPS`), reputación (`karma`).
 - **Estaciones**, **Formas de nube** (`FM` = efectos, `FORMS` = textos, `FST` = barras).
-- **Peligros**: nubes rivales, avioneta siembranubes, cañones (`world2`).
+- **Peligros**: nubes rivales, avioneta siembranubes, cañones (`world2`). Sin agua (`world2`): cada 6 s seca pierdes 1 de
+  tamaño, como mucho 2 seguidos (`P.seca`, vuelve a 0 al pasar del 30 % de agua); después `evaporate()` te deja sobre el agua
+  más cercana (`nearWater`) con el tamaño que te quede (logro "evaporada"). Vencida la Escuadrilla, la avioneta siembranubes
+  ya no avisa como peligro: solo sale alguna rezagada, mucho más rara.
 - **Misiones y contadores**: `MIS` = `[capítulo 1–10, id, texto, valor(), meta]` (ids `k…`; los `a1…e7` de antes ya no
   se usan), `CAPS` (nombres), `curCap()` = `stS().cap`, `misDe(c)`, `misHechas(c)`, contadores `cnt(k)`, logros `TIERS`.
 - **Lugares y secretos** (`mundo*`, estado `save.mundo`): embalse, aeródromo, feria, playa, viñedo,
@@ -91,6 +101,9 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     deshacen; el vapor se esfuma; las rivales dan media vuelta; las bandadas viran; el fuego no pasa. Las corrientes, el
     frente de nubes, el fuego de Diversión, las gotas doradas y la avioneta del aeródromo (no despega) miran `stLibre`/`stLibreR`
     donde nacen. `node tests/barreras.js` lo comprueba en 10 minutos de partida.
+  - Flecha dorada (`hMisCalc` → `hMis = [x,y,r,texto?]`): un 4.º valor opcional es una línea corta que se pinta junto a la
+    flecha (`hLabel`). La usan las misiones del rayo del capítulo 2 (`escAntes`: si aún no tienes tamaño 3 o agua, primero
+    a comer nubes o a beber) y la pista de los rincones.
   - Rumbo (`stRumbo(tx,ty)`): si una barrera se interpone, la flecha dorada (`hMisCalc`) señala antes el paso para rodearla
     (mapa de distancias por la rejilla). El bot lo usa para no atascarse.
   - Capítulo 1, presentación (`pre*`, `PRE`, `save.story.pre`): en una partida nueva, la vieja nube enseña paso a paso en el
@@ -102,7 +115,9 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     Partidas que ya tenían algo hecho la saltan (`preP()`).
   - Rincones del capítulo 1 (`RIN`, `rin*`, `save.story.rin`): seis detalles escondidos (espantapájaros, corro de setas,
     puente de piedra, garza, columpio del roble, colmenas) que brillan un poco hasta que pasas por encima. Cuatro = misión
-    k1f; todos = logro `c1_rincones`. Se dibujan en `preSuelo` (desde `stSuelo`).
+    k1f; todos = logro `c1_rincones`. Se dibujan en `preSuelo` (desde `stSuelo`), con un destello y un hilo de luz. Pista: si
+    con k1f en marcha pasan `RIN_PISTA` s (75) sin descubrir ninguno, Objetivos dice hacia dónde queda el más cercano
+    (`rinPista`) y la flecha lo señala cuando no hay otra cosa (`MIS_WHERE.k1f` → `rinCerca`).
   - Barreras (`stBarrera`, al final de `update()`): te devuelven al último sitio abierto; `stMuro()` las pinta (velo suave
     y muro animado) y `STB.abre` las disuelve al abrirse un capítulo (después de la tarjeta de la vieja nube).
   - Al abrir un capítulo (`stAbreYa`) se da su poder (`stPoderes`). Las mejoras de nivel no enseñan acciones nuevas
@@ -118,14 +133,20 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     vigías de la ciudad `ESC.VIG` (preparación del jefe y voces que avisan en el combate) y `JEFES.escuadrilla` (torre
     `ESC.TWR`, generador `ESC.GEN`, avionetas en `b.pl`). Se engancha envolviendo `stUpdate`, `stSuelo`, `stAire`, `stCielo`
     y `airTarget`; no toca el código compartido.
+  - Capítulo 3 (`h3*`, `H3`, `JEFES.humareda`; subsección "Capítulo 3: la Humareda"): los focos de los rescoldos y de la
+    Humareda llevan su orden en grande (`h3Numeros`, desde `h3Luces`, encima del velo): 1, 2, 3… de donde viene el viento
+    hacia abajo; el siguiente en ámbar palpitando ("apaga este"), los apagados tachados y el que va a volver a prender en rojo.
 - **Capítulos** (`cap*`, `CAPN`; menú de pausa → Capítulos): lista de los 10 capítulos; "Ir allí" lleva a la zona de un
   capítulo ya abierto (`capCentro(c)`: celda libre más céntrica de ese capítulo); "Probar" guarda la partida en
   `vidanube.respaldo`, borra `vidanube.v2`, apunta `vidanube.prueba` y recarga: al pulsar empezar se salta a ese capítulo.
   "Volver a mi partida" lo deshace. Antes de recargar se pone `started=false` para que el guardado al salir no pise nada.
+  Al probar un capítulo del 2 en adelante se empieza con tamaño 3 como mínimo y el depósito lleno.
 - **Modo desarrollador** (`dev*`, `DEV`; va justo antes de "Bucle"): botón "Desarrollador" del menú de pausa. Sube niveles,
   tamaño, mejoras al máximo, todas las formas, completa el capítulo, vence al jefe, abre todos los capítulos, descubre el mapa,
   agua infinita y tiempo ×3 (`DEV.inf`/`DEV.x3`, en `frame()`). "Partida nueva" y "Partida nueva con todo" usan el respaldo de
   Capítulos (`vidanube.prueba` = `"1"` o `"todo"`). No regala logros. Pruebas: `window.__nube.dev`.
+- **Noche** (`skyNight`): velo azul suave (que se vea el suelo); con un jefe en marcha, aún más claro. Lo que deba leerse de
+  noche se pinta encima del velo (en `stCielo`/`h3Luces`, como los números de los focos y el brillo de la Humareda).
 - **Mapa grande** (`mapa*`, `MAPA`): tocar el minimapa, M o el botón de Objetivos. Pausa el juego y `draw()` pinta solo el
   mapa. Fondo `paint(g,ALL)` a escala `MAPA_S` (se hace la primera vez), niebla de lo no visto (`mapaNiebla`), zonas
   cerradas rayadas (`mapaRayado`) con candado y capítulo, leyenda `MLEY` (en `cfg.mapLey`), sitios con nombre `MLUG`,
@@ -134,7 +155,8 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 ## Molde de jefes (para crear un jefe nuevo)
 
 Cada jefe es una entrada de `JEFES` (sección "Modo historia", junto a `JEFES.gloton`, que sirve de ejemplo completo).
-El molde (`jf*`) se encarga del aviso y la aparición, la barra (`#bossBar`), las fases, los ataques avisados, el punto
+El molde (`jf*`) se encarga del aviso y la aparición, la barra (`#bossBar`: abajo en ordenador; en el móvil, arriba bajo el
+HUD, y entonces `#game.jefeOn` baja los avisos), las fases, los ataques avisados, el punto
 débil, la derrota sin muerte con reintento, la recompensa, la tarjeta y abrir el capítulo siguiente. Pasos:
 
 1. Pon su id en `CAPI[c].jefe` (p. ej. `"escuadrilla"` en el capítulo 2). Mientras no exista `JEFES[id]`, el capítulo se
