@@ -315,8 +315,10 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
   width:auto;transform:none;padding:4px 10px 5px}
   #bossHead{column-gap:8px}#bossName{font-size:15px;line-height:1.15}#bossTitle{font-size:9.5px}
   #bossHp{height:8px;margin:3px 0}#bossPh{font-size:11px}
-  #game.jefeOn #toasts{top:calc(env(safe-area-inset-top,0px) + 226px)}
-  #game.jefeOn .toast span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+  /* con jefe, los avisos salen arriba, sobre el marcador (unos segundos; los toques pasan a través), y nunca encima de la nube */
+  #game.jefeOn #toasts{top:calc(env(safe-area-inset-top,0px) + 8px);left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:auto;z-index:5}
+  #game.jefeOn .toast{width:100%;box-sizing:border-box;background:rgba(22,39,45,.97)}
+  #game.jefeOn .toast span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}}
 /* Jugabilidad */
 #game>.overlay{z-index:10} /* los paneles tapan también el joystick */
 #btnPause{display:flex;align-items:center;justify-content:center;min-width:40px}
@@ -603,7 +605,15 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
           <button class="pbtn" id="pHome" type="button">Volver al inicio</button>
         </div>
         <div id="pHelpBox" hidden>
-          <dl>
+          <dl id="pHelpTouch" hidden>
+            <dt>Moverte</dt><dd>Usa el joystick de abajo a la izquierda, o toca el mapa (mantén el dedo para que la nube lo siga).</dd>
+            <dt>Llover</dt><dd>Botón Llover. Cae donde está tu sombra.</dd>
+            <dt>Poderes</dt><dd>Se ganan con los capítulos (rayo, trueno, ráfaga, nevada, niebla densa, granizo y tornado) y salen como botones junto a Llover. En Mejoras los haces más fuertes.</dd>
+            <dt>Mapa</dt><dd>Toca el minimapa. Las misiones están en el botón Objetivos, arriba a la izquierda.</dd>
+            <dt>Cámara</dt><dd>Distancia de cámara en Ajustes.</dd>
+            <dt>Pausa</dt><dd>El botón de pausa de arriba.</dd>
+          </dl>
+          <dl id="pHelpKeys">
             <dt>Moverte</dt><dd>Toca o haz clic en el mapa (mantén para seguir el dedo), joystick en pantalla, o WASD / flechas.</dd>
             <dt>Llover</dt><dd>Espacio o botón Llover. Cae donde está tu sombra.</dd>
             <dt>Poderes</dt><dd>Se ganan con los capítulos: rayo (E), trueno (T), ráfaga (Mayús), nevada (G), niebla densa (F), granizo (R) y tornado (Q). En Mejoras los haces más fuertes.</dd>
@@ -4126,7 +4136,8 @@ function refreshForms(){const ul=$("formList");ul.textContent="";
     li.append(Object.assign(document.createElement("strong"),{textContent:has?f[1]:"???"}),Object.assign(document.createElement("span"),{textContent:has?f[2]:f[3]}));
     if(has){const st=document.createElement("div");st.className="fst";FSTL.forEach((n,i)=>{const r=document.createElement("span");r.textContent=n;const m=document.createElement("b");m.style.setProperty("--v",FST[f[0]][i]);r.appendChild(m);st.appendChild(r)});li.appendChild(st)}
     if(has){const b=document.createElement("button");b.type="button";b.textContent=save.form===f[0]?"En uso":"Usar";b.disabled=save.form===f[0];
-      b.onclick=()=>{const tN=performance.now();if(tN-(P.formT||0)<1200)return;P.formT=tN;P.formCd=0;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};li.appendChild(b)} // al elegir forma, el juego sigue (antes se quedaba en pausa)
+      b.onclick=()=>{const tN=performance.now(),dT=tN-(P.formT||0);if(dT<1200){if(!b.esp){b.esp=1;b.textContent="Un momento…";setTimeout(()=>{b.esp=0;b.onclick()},1220-dT)}return} // muy seguido: se cambia en un momento, no se ignora
+      P.formT=tN;P.formCd=0;save.form=f[0];P.formCd=3;FEEL.pop=1;toast("Forma",f[1],f[2]);if(fm().noRain)stopRain();sMerge();persist();refreshForms();$("formPanel").hidden=true;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};li.appendChild(b)} // al elegir forma, el juego sigue (antes se quedaba en pausa)
     ul.appendChild(li)}}
 function drawForm(form,r,pf,dk){
   const base=mix(mix("#b9b8ae","#2c343c",dk),"#b0705f",warm*.45),mid=mix(mix("#ece6d8","#56606a",dk),"#f0b592",warm*.5),top=mix(mix("#fbf7ec","#6f7a84",dk),"#ffd9b0",warm*.5);
@@ -6706,9 +6717,9 @@ JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avi
   h:"Esquiva las franjas rojas: por ahí pasan rociando yoduro. Con el rayo, deja sin luz la torre de control.",
   prep:[["Cumple las misiones del capítulo",()=>misHechas(2)],["Ten tamaño 3 para lanzar rayos",()=>P.m>=3,()=>"tienes "+P.m],
     ["Gánate a los tres vigías de la ciudad",()=>escVigN()>=3,()=>escVigN()+"/3"],
-    ["Ve al aeródromo con el depósito a más de la mitad",()=>P.w>=cap()*.5&&dist(P.x,P.y,ESC.TWR.x,ESC.TWR.y)<1400,()=>P.w<cap()*.5?"bebe en el lago":"vuela hasta allí"]],
+    ["Ve al aeródromo con el depósito a más de la mitad",()=>P.w>=cap()*.5&&dist(P.x,P.y,ESC.TWR.x,ESC.TWR.y)<1400,()=>P.w<cap()*.5?"bebe en el agua más cercana (el estanque del parque está a mano)":"vuela hasta allí"]],
   prepDonde(){if(P.m<3)return hCloud();const S=stEsc();let v=null,vd=1e9;for(const V of ESC.VIG)if(!S.vig[V.id]){const d=dist(V.x,V.y,P.x,P.y);if(d<vd){vd=d;v=V}}
-    if(v)return[v.x,v.y,90];if(P.w<cap()*.5)return[LAKE.x,LAKE.y,400];return[ESC.TWR.x,ESC.TWR.y,300]},
+    if(v)return[v.x,v.y,90];if(P.w<cap()*.5)return hXY(hNear(H_WAT,o=>stLibre(o.x,o.y)));return[ESC.TWR.x,ESC.TWR.y,300]},
   fases:{2:"¡La torre tira del generador del hangar! Lo seco aguanta el rayo: mójalo con lluvia y luego, ¡rayo!",
     3:"¡Despega toda la escuadrilla! Queda la antena de la torre: rayo y sal corriendo, que vienen todas a por ti."},
   premioTxt:"Las avionetas se quedan en el hangar. Los vigías lo celebran desde las azoteas.",
@@ -8134,7 +8145,7 @@ let jz="prado",jC=100;
 // la vieja nube ya ha presentado al Glotón). Lo demás se descubre jugando: lo enseñan las misiones de cada capítulo.
 const TIPS=[...preTips(),
  ["mover",()=>J.t>2.5,()=>cfg.ctrl==="joy"?"Arrastra el <b>joystick</b> para flotar: cuanto más lejos, más deprisa.":COARSE?"<b>Toca el mapa</b> donde quieras ir. Mantén el dedo y te sigue.":"<b>Haz clic</b> donde quieras ir, o mantén pulsado. También valen <b>WASD</b> y las flechas.",()=>J.moved>1.2,9],
- ["sed",()=>preHecha()&&!WATER[jz]&&P.w<jC*.25,()=>"Te queda poca agua y el sol te seca. Ve a <b>beber</b>: el agua más cercana está "+dirTo(nearWater().x,nearWater().y)+".",()=>WATER[jz],9],
+ ["sed",()=>preHecha()&&!WATER[jz]&&P.w<jC*.25,()=>"Te queda poca agua y el sol te seca. Ve a <b>beber</b>: el agua más cercana está "+dirTo(nearWater().x,nearWater().y)+".",()=>WATER[jz]||P.w>=cap()*.4,9],
  ["beber",()=>WATER[jz]&&P.w<jC*.9&&!P.rain,()=>"Así se bebe: quédate encima del agua hasta llenar la barra azul.",()=>P.w>=jC*.85,7],
  ["comer",()=>nearBy(clouds,520,c=>c.age>1.5&&!c.fixed),()=>"Las nubes blancas se comen: <b>pásales por encima</b> para fundirte y crecer.",()=>ct("eat")>=J.e0+1,8],
  ["llover",()=>hasA("sorbo")&&!hasA("gotas")&&P.w>jC*.5&&!WATER[jz],()=>"Ya vas cargada. "+(touchy()?"Pulsa el botón <b>Llover</b>":"Pulsa <b>espacio</b> o el botón Llover")+" y mira qué pasa abajo.",()=>P.rain,8],
@@ -8203,6 +8214,7 @@ $("pMis").onclick=()=>fromPause("misPanel",()=>{buildMisAll();$("misPanel").hidd
 $("pAch").onclick=()=>fromPause("achPanel",()=>{$("achPanel").hidden=false});
 $("pCfg").onclick=()=>fromPause("cfgPanel",()=>{$("cfgPanel").hidden=false});
 $("pUp").onclick=()=>fromPause("lvPanel",openLv);
+$("pHelpTouch").hidden=!COARSE;$("pHelpKeys").hidden=COARSE; // en el móvil, ayuda sin teclas
 $("pHelp").onclick=()=>{const b=$("pHelpBox");b.hidden=!b.hidden;$("pHelp").setAttribute("aria-expanded",String(!b.hidden));if(!b.hidden)b.scrollIntoView({block:"nearest"})};
 $("pHome").onclick=()=>{jBack=false;persist();if(P.rain)stopRain();joyEnd();PP.hidden=true;started=false;paused=false;if(J.tip)tipHide();
   $("btnStart").textContent="Seguir flotando";$("intro").hidden=false;if(AU.ctx)AU.ctx.suspend();setTimeout(()=>$("btnStart").focus(),0)};
@@ -8690,7 +8702,7 @@ if(cfg.edgeAll===undefined)cfg.edgeAll=false;
   const ov=document.createElement("div");ov.className="overlay";ov.id="objPanel";ov.hidden=true;
   ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="objH"><header><h2 id="objH">Objetivos</h2><button id="btnObjClose" type="button">Volver al cielo</button></header>'+
     '<div id="objBody"><section id="objMis"><h3>Misiones</h3></section><section id="objCapI"><h3>Este capítulo</h3><div id="objCapB"></div></section><section id="objPet"><h3>Peticiones de los vecinos</h3><p id="objNoPet">Ahora mismo nadie te pide nada.</p></section>'+
-    '<div id="objBtns"><button class="pbtn" id="objMapa" type="button">Mapa (M)</button><button class="pbtn" id="objAll" type="button">Todas las misiones</button><button class="pbtn" id="objForm" type="button">Forma de nube: <b id="objFormTxt"></b></button></div></div></div>';
+    '<div id="objBtns"><button class="pbtn" id="objMapa" type="button">Mapa'+KH(" (M)")+'</button><button class="pbtn" id="objAll" type="button">Todas las misiones</button><button class="pbtn" id="objForm" type="button">Forma de nube: <b id="objFormTxt"></b></button></div></div></div>';
   $("game").appendChild(ov);
   const mis=$("mis"),pet=$("petBox");$("objMis").appendChild(mis);$("objPet").appendChild(pet);
   mis.querySelector("#misHead").removeAttribute("aria-label");
@@ -8759,7 +8771,7 @@ function capVolver(){try{const r=localStorage.getItem(CAPN.rk);if(r)localStorage
   b.onclick=()=>fromPause("capPanel",()=>{capArm=null;capLista();ov.hidden=false});
   $("btnCapClose").onclick=()=>{ov.hidden=true;capArm=null;paused=[...document.querySelectorAll("#game .overlay")].some(o=>!o.hidden&&o.id!=="intro")};
   $("btnCapClose").addEventListener("click",backToPause);$("capVolver").onclick=capVolver}
-if(window.__nube)window.__nube.cap={capCentro,capIr,capLista,capPrueba};
+queueMicrotask(()=>{if(window.__nube)window.__nube.cap={capCentro,capIr,capLista,capPrueba}}); // window.__nube se crea al final del script
 
 /* ---------- Modo desarrollador (menú de pausa) ---------- */
 // Pausa → Desarrollador: atajos para probar el juego (subir de nivel, crecer, abrir capítulos, mejoras al máximo, todas las
@@ -8787,7 +8799,7 @@ function devPinta(){$("devPrueba").hidden=!capPrueba();$("devVolver").hidden=!ca
 {const ov=document.createElement("div");ov.className="overlay";ov.id="devPanel";ov.hidden=true;
   const B=(id,t)=>'<button class="pbtn" id="'+id+'" type="button">'+t+'</button>';
   ov.innerHTML='<div class="card" role="dialog" aria-modal="true" aria-labelledby="devH"><header><h2 id="devH">Modo desarrollador</h2><button id="btnDevClose" type="button">Cerrar</button></header>'+
-    '<div id="devBody"><p>Atajos para probar el juego. Los logros no se regalan: se siguen ganando jugando.</p><p id="devEstado"></p>'+
+    '<div id="devBody"><p>Atajos para probar el juego. No regala logros, pero los de nivel y tamaño saltan solos si subes nivel o tamaño.</p><p id="devEstado"></p>'+
     '<p id="devPrueba" hidden>Estás en una <b>partida de prueba</b>. Tu partida de verdad está guardada aparte.</p>'+B("devVolver","Volver a mi partida")+
     '<h3>Empezar de cero</h3><p>Partida de prueba nueva. Tu partida de verdad se guarda aparte y vuelve con "Volver a mi partida".</p><div class="devG">'+
     '<button class="pbtn" id="devCero" type="button" data-arm="" data-t="Partida nueva">Partida nueva</button>'+
@@ -8808,7 +8820,7 @@ function devPinta(){$("devPrueba").hidden=!capPrueba();$("devVolver").hidden=!ca
   on("devSig",devSiguiente);on("devJefe",devJefe);on("devCaps",devCapitulos);on("devMap",devMapa);on("devAll",devTodo);
   on("devInf",()=>{DEV.inf=!DEV.inf;devMsg(DEV.inf?"Agua infinita":"Agua normal")});on("devX3",()=>{DEV.x3=!DEV.x3;devMsg(DEV.x3?"Tiempo ×3":"Tiempo normal")});
   on("devDia",()=>{tday=.3;sky();devMsg("Mediodía")});on("devNoche",()=>{tday=.8;sky();devMsg("Medianoche")})}
-if(window.__nube)window.__nube.dev={DEV,devTodo,devNiveles,devSiguiente,devJefe,devCapitulos,devMapa,devMejoras,devFormas};
+queueMicrotask(()=>{if(window.__nube)window.__nube.dev={DEV,devTodo,devNiveles,devSiguiente,devJefe,devCapitulos,devMapa,devMejoras,devFormas}});
 
 /* ---------- Bucle ---------- */
 if(COARSE){for(const id of ["hailSub","fogSub","snowSub","dashSub","rainSub","truenoSub"]){const e=$(id);if(e&&/tecla|espacio|mayús/.test(e.textContent))e.textContent=""}
