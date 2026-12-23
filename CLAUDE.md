@@ -136,6 +136,14 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   - Capítulo 3 (`h3*`, `H3`, `JEFES.humareda`; subsección "Capítulo 3: la Humareda"): los focos de los rescoldos y de la
     Humareda llevan su orden en grande (`h3Numeros`, desde `h3Luces`, encima del velo): 1, 2, 3… de donde viene el viento
     hacia abajo; el siguiente en ámbar palpitando ("apaga este"), los apagados tachados y el que va a volver a prender en rojo.
+- **Crecer** (`cre*`, `CRE`, estado `save.crecer` con `stCre()`; va justo antes de "Capítulos (menú de pausa)"): formas de crecer
+  además de comer nubes. `grow(1)` = una nube pequeña (vale menos cuanto más grande eres). Vapor (`CRE.vap` por brillo), aire
+  caliente (`CRE.sit`: sitios con carga que se gasta en 25 s y vuelve en 140; `sol:1` solo de día y sin invierno; una línea por
+  sitio nuevo), mar templado (verano, y otoño a media fuerza, con el depósito lleno y moviéndote), fusión (nubes seguidas valen
+  más, `creFusion`; la ráfaga empuja y junta las de delante, `c.emp`) y premios de misiones y peticiones (`crePremio`). En el
+  capítulo 1 suman menos (`creK`). La fracción hacia el siguiente tamaño es `P.mf` (se guarda en `save.mf`; hilo `#mfBar` bajo
+  "Tamaño"). Ganchos: `creUpdate`, `creSuelo`, `creAire`. Pruebas: `window.__nube.cre`. Si tocas estos números, compara tamaños
+  con `BOT_HTML` en varias semillas: el vapor se recoge a unos 30 brillos por minuto.
 - **Capítulos** (`cap*`, `CAPN`; menú de pausa → Capítulos): lista de los 10 capítulos; "Ir allí" lleva a la zona de un
   capítulo ya abierto (`capCentro(c)`: celda libre más céntrica de ese capítulo); "Probar" guarda la partida en
   `vidanube.respaldo`, borra `vidanube.v2`, apunta `vidanube.prueba` y recarga: al pulsar empezar se salta a ese capítulo.
