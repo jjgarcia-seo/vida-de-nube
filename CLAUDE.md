@@ -54,7 +54,7 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 - **Ajustes**, **Sensación** (temblor, pausa de impacto) y **Sonido** (todo sintetizado).
 - **Progreso**: experiencia (`gain`, tabla `NEED`), mejoras (`UPS`), reputación (`karma`).
 - **Estaciones**, **Formas de nube** (`FM` = efectos, `FORMS` = textos, `FST` = barras).
-- **Peligros**: nubes rivales, avioneta siembranubes, cañones (`world2`). Sin agua (`world2`): cada 6 s seca pierdes 1 de
+- **Peligros**: nubes rivales (muerden: tras cada bocado tienes `P.salvo` = 6 s a salvo y la rival se aparta), avioneta siembranubes, cañones (`world2`). Sin agua (`world2`): cada 6 s seca pierdes 1 de
   tamaño, como mucho 2 seguidos (`P.seca`, vuelve a 0 al pasar del 30 % de agua); después `evaporate()` te deja sobre el agua
   más cercana (`nearWater`) con el tamaño que te quede (logro "evaporada"). Vencida la Escuadrilla, la avioneta siembranubes
   ya no avisa como peligro: solo sale alguna rezagada, mucho más rara.
@@ -138,9 +138,9 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     hacia abajo; el siguiente en ámbar palpitando ("apaga este"), los apagados tachados y el que va a volver a prender en rojo.
 - **Crecer** (`cre*`, `CRE`, estado `save.crecer` con `stCre()`; va justo antes de "Capítulos (menú de pausa)"): formas de crecer
   además de comer nubes. `grow(1)` = una nube pequeña (vale menos cuanto más grande eres). Vapor (`CRE.vap` por brillo), aire
-  caliente (`CRE.sit`: sitios con carga que se gasta en 25 s y vuelve en 140; `sol:1` solo de día y sin invierno; una línea por
+  caliente (`CRE.sit`: al entrar te levanta; sitios con carga que se gasta en 5 s y vuelve en 110; `sol:1` solo de día y sin invierno; una línea por
   sitio nuevo), mar templado (verano, y otoño a media fuerza, con el depósito lleno y moviéndote), fusión (nubes seguidas valen
-  más, `creFusion`; la ráfaga empuja y junta las de delante, `c.emp`) y premios de misiones y peticiones (`crePremio`). En el
+  más, `creFusion`, con un solo cartel `creCartel`; a menudo llegan en fila; la ráfaga empuja y junta las de delante, `c.emp`) y premios de misiones y peticiones (`crePremio`). En el
   capítulo 1 suman menos (`creK`). La fracción hacia el siguiente tamaño es `P.mf` (se guarda en `save.mf`; hilo `#mfBar` bajo
   "Tamaño"). Ganchos: `creUpdate`, `creSuelo`, `creAire`. Pruebas: `window.__nube.cre`. Si tocas estos números, compara tamaños
   con `BOT_HTML` en varias semillas: el vapor se recoge a unos 30 brillos por minuto.
@@ -163,8 +163,8 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
 ## Molde de jefes (para crear un jefe nuevo)
 
 Cada jefe es una entrada de `JEFES` (sección "Modo historia", junto a `JEFES.gloton`, que sirve de ejemplo completo).
-El molde (`jf*`) se encarga del aviso y la aparición, la barra (`#bossBar`: abajo en ordenador; en el móvil, arriba bajo el
-HUD, y entonces `#game.jefeOn` baja los avisos), las fases, los ataques avisados, el punto
+El molde (`jf*`) se encarga del aviso y la aparición, la barra (`#bossBar`: abajo en ordenador; en el móvil, arriba, justo bajo
+Objetivos (`jfHud` mide su sitio), y entonces `#game.jefeOn` baja los avisos), las fases, los ataques avisados, el punto
 débil, la derrota sin muerte con reintento, la recompensa, la tarjeta y abrir el capítulo siguiente. Pasos:
 
 1. Pon su id en `CAPI[c].jefe` (p. ej. `"escuadrilla"` en el capítulo 2). Mientras no exista `JEFES[id]`, el capítulo se

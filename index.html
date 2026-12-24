@@ -538,7 +538,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 
   <div class="overlay" id="intro">
     <div class="card">
-      <p class="eyebrow">Versión 11 · modo historia</p>
+      <p class="eyebrow">Versión 14 · modo historia</p>
       <h1>Vida de Nube</h1>
       <p>Eres una nube recién nacida sobre el lago de un valle. <b>Toca el mapa o usa el joystick</b> para flotar (se cambia en Ajustes). En <b>Objetivos</b>, arriba a la izquierda, están tus misiones.</p>
       <p><b>Bebe</b> sobre el lago, <b>come</b> otras nubes para crecer y <b>llueve</b> donde haga falta: la sombra en el suelo marca dónde cae tu lluvia. El sol te evapora: sin agua encoges.</p>
@@ -625,7 +625,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
           </dl>
           <ul>
             <li><b>Agua:</b> bebe sobre el lago, el río o el mar. El sol te seca; sin agua encoges.</li>
-            <li><b>Crecer:</b> come nubes blancas (varias seguidas valen más), recoge brillos de vapor, quédate sobre el aire caliente que sube del suelo los días de sol, bebe del mar templado con el depósito lleno y cumple misiones y peticiones.</li>
+            <li><b>Crecer:</b> come nubes blancas (varias seguidas valen más), recoge brillos de vapor, métete en el aire caliente que sube del suelo los días de sol, bebe del mar templado con el depósito lleno y cumple misiones y peticiones.</li>
             <li><b>Capítulos:</b> cumple las misiones, prepárate y vence al jefe para abrir la zona siguiente. Si un jefe te gana, no pasa nada: vuelve a por él.</li>
             <li><b>Rivales:</b> la marca roja ▲ es más grande que tú, huye. La verde ▼ es más pequeña, cómetela.</li>
 
@@ -3988,7 +3988,7 @@ const SKEY="vidanube.cfg";
 const COARSE=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);
 // atajos de teclado ("tecla E", "espacio"…): en pantallas táctiles no se enseñan (bajo los botones y en los textos de misiones)
 const KH=t=>COARSE?"":t;
-const sinTeclas=t=>!COARSE||typeof t!=="string"?t:t.replace(/\s*\(tecla [A-ZÑ]\)/g,"").replace(/(la )?tecla [A-ZÑ] o (el )?/g,(m,a,b)=>b?"el ":"").replace(/\((?:tecla )?[A-ZÑ](?:,| o) /g,"(");
+const sinTeclas=t=>!COARSE||typeof t!=="string"?t:t.replace(/\s*\(tecla [A-ZÑ]\)/g,"").replace(/(la )?tecla [A-ZÑ] o (el )?/g,(m,a,b)=>b?"el ":"").replace(/\((?:tecla )?[A-ZÑ](?:,| o) /g,"(").replace(/Mayús o (el )?/g,(m,b)=>b?"el ":"");
 const cfg={vol:.8,mus:.7,amb:.8,sfx:.8,shake:1,calm:false,cam:.5,notes:true,ctrl:COARSE?"joy":"tap",miniCerca:false};
 try{const c=JSON.parse(localStorage.getItem(SKEY)||"null");if(c)Object.assign(cfg,c);
   else if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){cfg.shake=0;cfg.calm=true}}catch(e){}
@@ -4188,18 +4188,20 @@ function world2(dt,z,Rd,A,C){
   for(let i=motes.length-1;i>=0;i--){const m=motes[i];m.t-=dt;m.x+=WGX*.25*dt;m.y+=WGY*.25*dt;if(m.t<=0){motes.splice(i,1);continue}
     if(Math.abs(m.x-P.x)<mr&&Math.abs(m.y-P.y)<mr&&dist(m.x,m.y,P.x,P.y)<mr){motes.splice(i,1);P.w=Math.min(C,P.w+3);save.motes++;if(dark>.5)cnt("nmote");combo=Math.min(14,combo+1);if(combo>=14)unlock("racha");comboT=2.5;blip(combo);gain(1);creVapor();if(save.motes>=100)unlock("vapor100")}}
   comboT-=dt;if(comboT<=0)combo=0;
-  // nubes rivales: la grande se come a la pequeña
+  // nubes rivales: la grande se come a la pequeña, a bocados: tras cada uno tienes P.salvo s para escapar
+  P.salvo=Math.max(0,(P.salvo||0)-dt);
   rivalT-=dt;if(rivalT<=0){rivalT=8;if(save.lvl>=3&&curCap()>=2&&rivals.length<6){let x,y,k=0;do{x=clamp(P.x+rnd(-W0/2,W0/2),60,W-60);y=clamp(P.y+rnd(-H0/2,H0/2),60,H-60)}while((dist(x,y,P.x,P.y)<1700||seaD(x,y)>150&&seaD(P.x,P.y)<0||!stLibre(x,y))&&k++<20); // modo historia: en el capítulo 1 no hay rivales, y nunca nacen tras una barrera
       const m=Math.max(1,Math.round(P.m*rnd(.5,1.5))+(Math.random()<.5?1:0)),pf=[];for(let i=0;i<7;i++)pf.push({a:Math.random()*TAU,d:Math.random()*.55,s:.45+Math.random()*.3});
       if(stLibre(x,y))rivals.push({x,y,m,r:52+24*Math.sqrt(m),pf,h:Math.random()*TAU,ph:Math.random()*6,stun:0})}}
   for(let i=rivals.length-1;i>=0;i--){const c=rivals[i],d=dist(c.x,c.y,P.x,P.y),big=c.m>P.m;c.stun=Math.max(0,c.stun-dt);
     let vx=WGX*.5,vy=WGY*.5;
     if(c.stun>0){}
-    else if(d<900&&!hid){const s=big?138:-118;vx+=(P.x-c.x)/d*s;vy+=(P.y-c.y)/d*s;c.hunt=big?1:-1}
+    else if(d<900&&!hid){const s=big?(P.salvo>0?-150:138):-118; // tras un bocado se retira unos segundos
+      vx+=(P.x-c.x)/d*s;vy+=(P.y-c.y)/d*s;c.hunt=big?1:-1}
     else{c.h+=(Math.random()-.5)*dt;vx+=Math.cos(c.h)*45;vy+=Math.sin(c.h)*45;c.hunt=0}
     c.x=clamp(c.x+vx*dt,60,W-60);c.y=clamp(c.y+vy*dt,60,H-60);
-    if(d<Rd*.6+c.r*.6&&!hid){
-      if(big){P.steal+=dt*(fm().armor||1);FEEL.trauma=Math.max(FEEL.trauma,.3);hurt(.22*dt,0);if(P.steal>1.6){P.steal=0;zap();if(P.m>1){hurt(0,1);c.m++;c.r=52+24*Math.sqrt(c.m)}else if(P.w<=0)evaporate()}}
+    if(d<Rd*.6+c.r*.6&&!hid&&!(big&&P.salvo>0)){
+      if(big){P.steal+=dt*(fm().armor||1);FEEL.trauma=Math.max(FEEL.trauma,.3);hurt(.22*dt,0);if(P.steal>1.6){P.steal=0;P.salvo=6;zap();if(P.m>1){hurt(0,1);c.m++;c.r=52+24*Math.sqrt(c.m)}else if(P.w<=0)evaporate()}}
       else{const ad=grow(Math.ceil(c.m/2));P.w+=20*c.m;FEEL.pop=1;sMerge();floats.push({x:P.x,y:P.y-A,t:2,txt:growTxt(ad)});cnt("rivE");gain(20+5*c.m,P.x,P.y);unlock("pezgrande");rivals.splice(i,1)}}}
   // avioneta siembranubes: te obliga a soltar agua y te encoge
   // vencida la Escuadrilla (capítulo 2), ya no hay aviso de peligro: solo alguna rezagada de vez en cuando, mucho más rara
@@ -4275,7 +4277,7 @@ function mecFog(){if(!started||!up("neblina")||MEC.fogT>0||MEC.fcd>0)return;cons
   P.w-=c;const l=up("neblina");MEC.fogT=7+3*l;MEC.fcd=MEC.fogT+10-2*l;MEC.fogN=0;FEEL.pop=.6;sFog()}
 function mecSnow(){if(!started||!up("nevada")||MEC.snowT>0||MEC.scd>0)return;if(fm().noRain)return mecFloat("demasiado alta para nevar",1);
   const c=mecSnowCost();if(P.w<c)return mecFloat("te falta agua",1);
-  P.w-=c;const l=up("nevada"),s=Math.max(SNOWK[season],zoneAt(P.x,P.y)==="montana"?1.2:0)*(1+.25*(l-1)),R=rad()*(1.3+.7*Math.min(s,1.6));
+  P.w-=c;const l=up("nevada"),s=Math.max(SNOWK[season],zoneAt(P.x,P.y)==="montana"||REGSNOW[zoneAt(P.x,P.y)]||dist(P.x,P.y,REG.puebloMonte.x,REG.puebloMonte.y)<REG.puebloMonte.r+150?1.2:0)*(1+.25*(l-1)),R=rad()*(1.3+.7*Math.min(s,1.6));
   MEC.snowT=3;MEC.scd=24-4*(l-1);MEC.snowP={x:P.x,y:P.y,r:R*.3,R,s,life:s<.3?7:35+25*s,kids:0,man:0,pf:mkPuffs(7)};MEC.snows.push(MEC.snowP);
   if(MEC.snows.length>6)MEC.snows.shift();sSnow();if(s<.3)mecFloat("aguanieve: en verano se derrite al caer",1)}
 // el rayo apunta a la jefa si está cerca (envuelve a strike sin tocarla)
@@ -4450,7 +4452,9 @@ function mecUpdate(dt,z,Rd,A,C){
 function mecSettle(s){if(s.s<.3)return;let nH=0;
   for(const h of houses)if(dist(h.x,h.y,s.x,s.y)<s.r)nH++;for(const b of blds)if(dist(b.x,b.y,s.x,s.y)<s.r)nH+=.5;
   if(dist(YARD.x+YARD.w/2,YARD.y+YARD.h/2,s.x,s.y)<s.r+60)nH+=4;
+  if(dist(s.x,s.y,REG.puebloMonte.x,REG.puebloMonte.y)<REG.puebloMonte.r+s.r*.5)nH+=6; // el pueblo de montaña también tiene niños
   if(season===3&&zoneAt(s.x,s.y)==="pueblo")cnt("snowV",3);
+  if(nH>=1&&dark>.75)mecFloat("de noche los niños duermen: vuelve de día",0,s.x,s.y);
   if(nH<1||dark>.75)return;const n=clamp(Math.round(2+nH/2),3,7);s.kids=n;
   for(let i=0;i<n;i++){const a=Math.random()*TAU;MEC.sk.push({p:s,x:s.x+Math.cos(a)*s.r*.85,y:s.y+Math.sin(a)*s.r*.7,tx:s.x+rnd(-40,40),ty:s.y+rnd(-30,30),w:rnd(0,1),th:rnd(1,3),a:1,ang:0,uc:ucol[(Math.random()*ucol.length)|0]})}
   if(MEC.sk.length>28)MEC.sk.splice(0,MEC.sk.length-28);
@@ -4528,7 +4532,7 @@ function mecDraw(){const vis=(x,y,m)=>x>X0-m&&x<X0+VW+m&&y>Y0-m&&y<Y0+VH+m,el=(x
 window.__mec={get jefa(){return jefa},jefaSpawn,mecHail,mecFog,mecSnow,MEC,stM,JEFAS};
 /* ---------- Misiones y contadores ---------- */
 function grow(n){const k=8/(11+P.m);P.mf=(P.mf||0)+n*k;const add=Math.floor(P.mf);P.mf-=add;P.m+=add;return add}
-const growTxt=a=>a>0?"+"+a+" tamaño":"+"+Math.round(P.mf*100)+" % hacia tamaño "+(P.m+1);
+const growTxt=a=>a>0?"+"+a+" tamaño":"+"+Math.min(99,Math.floor(P.mf*100))+" % hacia tamaño "+(P.m+1);
 function cnt(k,n){save.c[k]=(save.c[k]||0)+(n===undefined?1:n)}
 const ct=k=>save.c[k]||0,hasA=k=>save.ach[k]?1:0,nUps=()=>Object.values(save.ups).reduce((a,b)=>a+b,0),nForms=()=>Object.keys(save.forms).length;
 let progT=1,rayT=[],misSig="";
@@ -4563,7 +4567,7 @@ const MIS=[
  [5,"k5b","Llega a la alta montaña",()=>save.seen.nieve?1:0,1],
  [5,"k5c","Haz nevar (tecla G o botón Nevada)",()=>ct("snow"),1],
  [5,"k5d","Bebe agua en la nieve",()=>stVj().agua?1:0,1],
- [5,"k5e","Que los niños salgan a jugar con tu nevada",()=>hasA("m_ninos"),1],
+ [5,"k5e","Haz nevar de día en el pueblo de montaña para que jueguen los niños",()=>hasA("m_ninos"),1],
  [6,"k6a","Visita la zona industrial",()=>save.seen.industria?1:0,1],
  [6,"k6b","Deja un rastro de niebla densa (tecla F)",()=>ct("fogUse"),1],
  [6,"k6c","Baja al valle del deshielo",()=>save.seen.deshielo?1:0,1],
@@ -4618,7 +4622,7 @@ function buildMisAll(){const box=$("misAll"),c0=curCap();box.textContent="";
     const h=document.createElement("h3");h.textContent="Capítulo "+c+" · "+CAPS[c];const sm=document.createElement("small");
     sm.textContent=c<c0?"completado":c===c0?done+"/"+ms.length:"cerrado";h.appendChild(sm);box.appendChild(h);
     const p=document.createElement("p");p.className="mis-cap";
-    p.textContent=c>c0?"Se abre al completar el capítulo "+(c-1)+".":(I.poder?"Poder: "+I.pn+" · ":"")+"Jefe: "+I.jn+(c<c0?" (vencido)":"");box.appendChild(p);
+    p.textContent=c>c0?"Se abre al completar el capítulo "+(c-1)+".":(I.poder?"Poder: "+I.pn+" · ":"")+"Jefe: "+I.jn+(JEFES[I.jefe]?(c<c0&&stS().jef[I.jefe]?" (vencido)":""):" (llegará más adelante)");box.appendChild(p);
     if(c>c0)continue;
     const ul=document.createElement("ul");for(const m of ms){const li=document.createElement("li"),ok=!!save.mis[m[1]];li.className=ok?"done":"";
       li.append(document.createElement("i"),Object.assign(document.createElement("span"),{textContent:m[2]+(m[4]>1&&!ok&&c===c0?" ("+Math.min(Math.floor(m[3]()),m[4])+"/"+m[4]+")":"")}));ul.appendChild(li)}box.appendChild(ul)}}
@@ -4667,14 +4671,14 @@ const MIS_WHERE={
  k2a:()=>H_CITY,k2b:()=>hRival(0),k2c:()=>[3600,3700,300],k2d:()=>seedPlane&&[seedPlane.x,seedPlane.y,60],k2e:hField,
  k3b:()=>[FORESTS[0].x,FORESTS[0].y,800],k3c:()=>crows.st==="in"||crows.st==="eat"?[crows.x,crows.y,120]:hField(),k3d:()=>hRival(0),k3e:()=>hXY(hNear(trees,t=>t.st===1),50),
  k4b:()=>[PORT.x,PORT.y,220],k4d:()=>[ISL.x,ISL.y,250],k4e:()=>[ISL.x,ISL.y,120],
- k5a:()=>stPuerta(),k5b:()=>[12650,2900,500],k5d:()=>vjNear(VJ_HOYO),k5e:()=>[VILLAGE.x,VILLAGE.y,250],
+ k5a:()=>stPuerta(),k5b:()=>[12650,2900,500],k5d:()=>vjNear(VJ_HOYO),k5e:()=>[REG.puebloMonte.x,REG.puebloMonte.y,250,dark>.75?"de noche los niños duermen: espera al día":""],
  k6a:()=>[13300,5800,600],k6c:()=>[REG.vlago.x,REG.vlago.y,500],k6d:()=>hRival(0),k6e:()=>vjNear(VJ.act.filter(e=>e.k!=="volcan").map(e=>[e.x,e.y,300])),
  k7a:()=>[REG.oasis.x,REG.oasis.y,200],k7c:()=>[REG.arenales.x,REG.arenales.y,230],k7d:()=>hRival(0),
  k8a:()=>dark<.5?null:BS.luz?[BS.luz.x,BS.luz.y,80]:[REG.oasis.x,REG.oasis.y,700],
  k9a:()=>[REG.islas[0].x,REG.islas[0].y,500],k9c:hCloud,k9d:()=>[VJ_CICLO[0],VJ_CICLO[1],600],
  k10b:hForm,k10c:hCloud};
 function hMisCalc(){const c=curCap();if(c>NCAP)return null;
-  for(const m of misDe(c).filter(m=>!save.mis[m[1]]).slice(0,vw<=560?1:3)){const f=MIS_WHERE[m[1]];if(!f)continue;const p=f();if(p&&stLibre(p[0],p[1]))return p}return null}
+  for(const m of misDe(c).filter(m=>!save.mis[m[1]])){const f=MIS_WHERE[m[1]];if(!f)continue;const p=f();if(p&&stLibre(p[0],p[1]))return p}return null}
 
 // peticiones de los vecinos
 const H_PLAZA=cell(3,5);
@@ -4911,7 +4915,7 @@ function resize(){const g=$("game");vw=g.clientWidth;vh=g.clientHeight;dpr=Math.
 window.addEventListener("resize",resize);resize();zoom=zbase;
 function toWorld(e){const r=cv.getBoundingClientRect();return[cam.x+(e.clientX-r.left-vw/2)/zoom,cam.y+(e.clientY-r.top-vh/2)/zoom]}
 function aim(e){const[wx,wy]=toWorld(e);P.tx=clamp(wx,40,W-40);P.ty=clamp(wy,40,H-40)}
-cv.addEventListener("pointerdown",e=>{if(!started||cfg.ctrl==="joy")return;pointerDown=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}aim(e)});
+cv.addEventListener("pointerdown",e=>{if(!started||joy.on)return;pointerDown=true; /* también con el joystick puesto: tocar el mapa lleva a la nube */try{cv.setPointerCapture(e.pointerId)}catch(_){}aim(e)});
 cv.addEventListener("pointermove",e=>{if(pointerDown)aim(e)});
 cv.addEventListener("pointerup",()=>pointerDown=false);cv.addEventListener("pointercancel",()=>pointerDown=false);
 window.addEventListener("keydown",e=>{if(!started)return;const k=e.key.toLowerCase();keys[k]=1;
@@ -5336,7 +5340,7 @@ const VJE={
   arena:{n:"Tormenta de arena",ic:"sand",c:"amber",pos:()=>DES.ar&&!DES.ar.end?[DES.ar.x,DES.ar.y]:null,av:d=>"Se levanta una tormenta de arena al "+d,cd:240},
   riada:{n:"Riada en el cañón",ic:"water",c:"water",pos:()=>{if(!DES.rd)return null;const p=desAt(DCC,DES.rd.f);return[p[0],p[1]]}},
   ciclo:{n:"Ciclogénesis",ic:"spiral",c:"water",pos:()=>{const c=MAR.cy;return c&&c.ph!=="agua"?[c.x,c.y]:null}}};
-const vjCicloPosible=()=>started&&P.m>=12&&!MAR.cy&&!(stMar().ciclo>0)&&save.lvl>=REG.rutaLvl;
+const vjCicloPosible=()=>started&&stLibre(VJ_CICLO[0],VJ_CICLO[1])&&P.m>=12&&!MAR.cy&&!(stMar().ciclo>0)&&save.lvl>=REG.rutaLvl;
 // cuántos sucesos grandes distintos has atendido (fábrica, cordada, tormenta de arena, lava, ciclogénesis)
 const vjGuardia=()=>(stI().fuegos>0)+(stNv().res>0)+(!!save.ach.des_barro)+(!!save.ach.mar_lava)+(stMar().ciclo>0);
 function vjAviso(txt){const A=alt(),Rd=rad();floats.push({x:P.x,y:P.y-A-Rd*.85,t:4,txt});tone("triangle",494,494,.35,.05,AU.ui);tone("triangle",392,392,.5,.05,AU.ui,.16)}
@@ -5467,7 +5471,8 @@ function vjUpdate(dt,z,Rd,A,C){
   VJ.avT-=dt;VJ.chk-=dt;if(VJ.chk>0)return;VJ.chk=.5;
   // sucesos grandes activos; al empezar uno en otra región, un aviso (como mucho uno cada 40 s, cada tipo con su espera)
   const act=[],now={},zP=vjReg(P.x,P.y),v=stVj();
-  for(const k in VJE){const p=VJE[k].pos();if(!p||!stLibre(p[0],p[1]))continue;now[k]=1; // lo que pasa tras una barrera no se anunciaif(!VJ.prev[k])VJ.t0[k]=time;act.push({k,x:p[0],y:p[1],age:time-VJ.t0[k]});
+  for(const k in VJE){const p=VJE[k].pos();if(!p||!stLibre(p[0],p[1]))continue;now[k]=1; // lo que pasa tras una barrera no se anuncia
+    if(!VJ.prev[k])VJ.t0[k]=time;act.push({k,x:p[0],y:p[1],age:time-VJ.t0[k]});
     if(!VJ.prev[k]&&started&&VJE[k].av&&VJ.avT<=0&&dist(p[0],p[1],P.x,P.y)>3600&&vjReg(p[0],p[1])!==zP&&time>(v.av[k]||0)&&vjAbierto()){
       VJ.avT=40;v.av[k]=time+VJE[k].cd;vjAviso(VJE[k].av(vjDir(p[0],p[1])));
       if(!v.pis.humo&&stH().seen.w_ini){v.pis.humo=1;toast("La vieja nube","Humo en el horizonte","Cuando pasa algo grande en otra región, se ve desde lejos: una columna de humo o de luz, y en el minimapa algo que palpita. Si vas, te lo agradecerán.")}}}
@@ -5858,7 +5863,9 @@ function jfGanar(b){const D=b.D,S=stS();S.jef[D.id]=1;b.out=.001;b.win=1;b.av.le
   if(D.premio)D.premio(b);jfUI();stCompleta(D.cap);persist()}
 // barra del jefe (reutiliza #bossBar de las jefas de estación)
 function jfUI(){const bb=$("bossBar"),b=JF.b;if(jefa)return;bb.hidden=!b||!!b.out;JF.uiK="";if(!b)return;$("bossName").textContent=b.D.n;$("bossTitle").textContent=b.D.t}
-function jfHud(){const b=JF.b,bb=$("bossBar"),gm=$("game");gm.classList.toggle("joyOn",!JE.hidden);gm.classList.toggle("jefeOn",!bb.hidden);if(!b||b.out||bb.hidden||jefa)return;const txt=b.lejos>0?"Te espera en su sitio":b.D.textoFase?b.D.textoFase(b):"Fase "+b.ph;
+function jfHud(){const b=JF.b,bb=$("bossBar"),gm=$("game");gm.classList.toggle("joyOn",!JE.hidden);gm.classList.toggle("jefeOn",!bb.hidden);
+  if(!bb.hidden&&(JF.topN=(JF.topN||0)+1)%20===1)bb.style.top=vw<=560?Math.round($("btnObj").getBoundingClientRect().bottom-gm.getBoundingClientRect().top+6)+"px":""; // en el móvil, justo bajo Objetivos (el marcador crece con números grandes)
+  if(!b||b.out||bb.hidden||jefa)return;const txt=b.lejos>0?"Te espera en su sitio":b.D.textoFase?b.D.textoFase(b):"Fase "+b.ph;
   const k=Math.ceil(b.hp)+"|"+txt+"|"+b.ph+"|"+b.dv;if(JF.uiK===k)return;JF.uiK=k;
   $("bossHpF").style.width=clamp(b.hp,0,100)+"%";$("bossPh").textContent=txt;bb.classList.remove("shield");bb.classList.toggle("weak",b.ph===3||!!b.dv)}
 // dibujo: avisos en el suelo, el jefe en el aire y una flecha en el borde si no se ve
@@ -6719,7 +6726,7 @@ JEFES.escuadrilla={id:"escuadrilla",cap:2,n:"La Escuadrilla Siembranubes",t:"avi
   h:"Esquiva las franjas rojas: por ahí pasan rociando yoduro. Con el rayo, deja sin luz la torre de control.",
   prep:[["Cumple las misiones del capítulo",()=>misHechas(2)],["Ten tamaño 3 para lanzar rayos",()=>P.m>=3,()=>"tienes "+P.m],
     ["Gánate a los tres vigías de la ciudad",()=>escVigN()>=3,()=>escVigN()+"/3"],
-    ["Ve al aeródromo con el depósito a más de la mitad",()=>P.w>=cap()*.5&&dist(P.x,P.y,ESC.TWR.x,ESC.TWR.y)<1400,()=>P.w<cap()*.5?"bebe en el agua más cercana (el estanque del parque está a mano)":"vuela hasta allí"]],
+    ["Ve al aeródromo con el depósito a más de la mitad",()=>P.w>=cap()*.5&&dist(P.x,P.y,ESC.TWR.x,ESC.TWR.y)<1400,()=>P.w<cap()*.5?"bebe en el agua más cercana":"vuela hasta allí"]],
   prepDonde(){if(P.m<3)return hCloud();const S=stEsc();let v=null,vd=1e9;for(const V of ESC.VIG)if(!S.vig[V.id]){const d=dist(V.x,V.y,P.x,P.y);if(d<vd){vd=d;v=V}}
     if(v)return[v.x,v.y,90];if(P.w<cap()*.5)return hXY(hNear(H_WAT,o=>stLibre(o.x,o.y)));return[ESC.TWR.x,ESC.TWR.y,300]},
   fases:{2:"¡La torre tira del generador del hangar! Lo seco aguanta el rayo: mójalo con lluvia y luego, ¡rayo!",
@@ -7171,7 +7178,7 @@ function update(dt){
     if(!c.fixed){const [cwx,cwy]=windAt(c.x,c.y);c.x+=cwx*dt;c.y+=cwy*dt;
       if(c.age>c.life+4||c.x<-260||c.x>W+260||c.y<-260||c.y>H+260||Math.abs(c.x-P.x)>7800||Math.abs(c.y-P.y)>6000){clouds.splice(i,1);continue}}
     if(started&&c.age>1.5&&!(c.emp>0)&&dist(c.x,c.y,P.x,P.y)<(Rd*.8+c.r*.5)*(fm().eat||1)){const fu=creFusion(),ad=grow(c.m*fu.k);P.w+=18*c.m;
-      floats.push({x:P.x,y:P.y-A+30,t:1.8,txt:growTxt(ad)+fu.txt});FEEL.pop=1;sMerge();cnt("eat");gain((8+5*(c.m-1))*(fm().xpEat||1),P.x,P.y-A);unlock("union");if(c.th&&c.age<30)unlock("termica");
+      creCartel(fu.n,ad);FEEL.pop=1;sMerge();cnt("eat");if(fu.n>1)gain((8+5*(c.m-1))*(fm().xpEat||1));else gain((8+5*(c.m-1))*(fm().xpEat||1),P.x,P.y-A);unlock("union");if(c.th&&c.age<30)unlock("termica");
       if(c.fixed){c.fixed.t=55;unlock("gorro")}clouds.splice(i,1);persist()}}
   for(const o of oro)if(o.t>0){o.t-=dt;if(o.t<=0)clouds.push(mkCloud(o.x,o.y,{fixed:o,m:2,r:66}))}
   spawnT-=dt;if(spawnT<=0){spawnT=1.4;if(clouds.length<42){const v=Math.random();let x,y,o={};
@@ -7181,7 +7188,9 @@ function update(dt){
     else if(v<.85){for(let k=0;k<8;k++){const e=(Math.random()*4)|0;x=e===0?bx-150:e===1?bx+W0+150:bx+Math.random()*W0;y=e===2?by-150:e===3?by+H0+150:by+Math.random()*H0;
         const nx=e===0?1:e===1?-1:0,ny=e===2?1:e===3?-1:0;if(nx*WGX+ny*WGY>0)break}}
     else{x=bx+Math.random()*W0;y=by+Math.random()*H0}
-    if(dist(x,y,P.x,P.y)>Rd+160)clouds.push(mkCloud(clamp(x,-200,W+200),clamp(y,-200,H+200),o))}}
+    if(dist(x,y,P.x,P.y)>Rd+160){x=clamp(x,-200,W+200);y=clamp(y,-200,H+200);clouds.push(mkCloud(x,y,o));
+      // a menudo llegan en fila, para encadenar una fusión
+      if(Math.random()<.4){const n=2+(Math.random()*2|0),a=Math.random()*TAU;for(let i=1;i<=n;i++)clouds.push(mkCloud(clamp(x+Math.cos(a)*i*135,-200,W+200),clamp(y+Math.sin(a)*i*135,-200,H+200),Object.assign({gr:1},o,{m:1,r:rnd(44,52)})))}}}}
   creUpdate(dt,z,Rd,A,C); // Crecer: aire caliente, mar templado y nubes empujadas con la ráfaga
   mundoUpdate(dt,z,Rd,A,C);
   // Mundo grande: una línea por región (ver la sección Mundo grande)
@@ -8078,8 +8087,10 @@ function draw(dt){
   for(const b of bolts){ctx.globalAlpha=Math.min(1,b.t*4);ctx.strokeStyle="#fff4c9";ctx.lineWidth=5;ctx.lineJoin="miter";ctx.beginPath();b.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
     ctx.fillStyle="rgba(255,240,180,.6)";ctx.beginPath();ctx.arc(b.x,b.y,26*b.t/.4,0,TAU);ctx.fill()}ctx.globalAlpha=1;
   ctx.textAlign="center";
-  for(const f of floats){ctx.globalAlpha=Math.min(1,f.t);if(f.vap){ctx.fillStyle="#9fd0d8";ctx.beginPath();ctx.arc(f.x,f.y-(1.2-f.t)*A,3,0,TAU);ctx.fill()}
-    else{ctx.font="700 "+Math.round(15/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=f.bad?"#ff8a6a":f.xp?"#9fd0d8":"#e2a94b";ctx.fillText(f.txt,f.x,f.y)}}
+  for(const f of floats){ctx.globalAlpha=Math.min(1,f.vap?f.t:f.t*2.5);if(f.vap){ctx.fillStyle="#9fd0d8";ctx.beginPath();ctx.arc(f.x,f.y-(1.2-f.t)*A,3,0,TAU);ctx.fill()}
+    else{ctx.font="700 "+Math.round((f.big?21:15)/zoom)+"px 'Alegreya Sans',sans-serif";ctx.fillStyle=f.bad?"#ff8a6a":f.xp?"#9fd0d8":"#e2a94b";let fx=f.x;
+      if(fx>X0&&fx<X0+VW){const w=ctx.measureText(f.txt).width/2+8/zoom;if(w*2<VW)fx=clamp(fx,X0+w,X0+VW-w)} // que no se corte por los bordes
+      ctx.lineJoin="round";ctx.lineWidth=3.5/zoom;ctx.strokeStyle="rgba(13,24,28,.8)";ctx.strokeText(f.txt,fx,f.y);ctx.fillText(f.txt,fx,f.y)}}
   ctx.globalAlpha=1;
   if(flash>0){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="rgba(255,248,220,"+flash*(cfg.calm?.1:.5)+")";ctx.fillRect(0,0,vw,vh)}
   drawMini();
@@ -8738,15 +8749,15 @@ if(cfg.edgeAll===undefined)cfg.edgeAll=false;
 /* ---------- Crecer ---------- */
 // Formas de crecer además de comer nubes (cre*, CRE, estado save.crecer con stCre()). grow(1) = una nube pequeña.
 // - Vapor: cada brillo suma una pizca (CRE.vap).
-// - Aire caliente (CRE.sit): sitios que el sol o el fuego calientan. Quieta encima, creces poco a poco. Cada sitio tiene una
-//   carga (q.q, de 1 a 0) que se gasta en CRE.dura s y vuelve en CRE.rec s, para que haya que ir cambiando de sitio. Los de sol
-//   funcionan de día y sin invierno; los de fuego (sol:0), siempre. Si llueves encima, se enfría antes. f = fuerza.
+// - Aire caliente (CRE.sit): sitios que el sol o el fuego calientan. Al entrar, te levantan y creces de golpe. Cada sitio tiene
+//   una carga (q.q, de 1 a 0) que se gasta en CRE.dura s y vuelve en CRE.rec s, para que haya que ir cambiando de sitio. Los de
+//   sol funcionan de día y sin invierno; los de fuego (sol:0), siempre. f = fuerza.
 // - Mar templado: en verano (y a media fuerza en otoño), con el depósito lleno y moviéndote por el mar.
 // - Fusión: comer nubes seguidas (menos de CRE.fusT s entre una y otra) vale cada vez más, hasta el doble. La ráfaga empuja las
 //   nubes que tienes delante y las junta: al acabar, te las comes de golpe.
 // - Misiones y peticiones: crePremio(n).
 // Para un sitio nuevo de aire caliente, añade una línea a CRE.sit: solo sale si está en zona abierta (stLibre).
-const CRE={vap:.012,dura:25,rec:140,ritmo:.06,fusT:2.4,fus:0,fusN:0,ac:0,tx:0,mar:1,marOn:0,on:null,sit:[
+const CRE={vap:.012,dura:5,rec:110,ritmo:.36,fusT:2.4,fus:0,fusN:0,ac:0,tx:0,mar:1,marOn:0,on:null,sit:[
   {n:"los sembrados",x:1960,y:4560,r:230,f:1,sol:1},{n:"la plaza del pueblo",x:VILLAGE.x,y:VILLAGE.y+40,r:200,f:1,sol:1},{n:"la pradera del sur",x:3000,y:6500,r:230,f:1,sol:1},
   {n:"el asfalto de la ciudad",x:CITY.x+980,y:CITY.y+630,r:260,f:1.3,sol:1},{n:"la pista del aeródromo",x:3600,y:3725,r:230,f:1.2,sol:1},
   {n:"el viñedo",x:4725,y:1850,r:230,f:1.3,sol:1},{n:"la arena de la playa",x:5150,y:6150,r:230,f:1.4,sol:1},
@@ -8756,13 +8767,16 @@ for(const q of CRE.sit)q.q=1;
 function stCre(){if(!save.crecer)save.crecer={cal:{},fus:0,mar:0};return save.crecer}
 const creK=()=>curCap()===1?.45:1; // en el capítulo 1 (nube pequeña, jefe ágil) estas formas suman menos de la mitad
 const creSol=()=>dark<.25&&season!==3,creOn=q=>q.q>.04&&!q.frio&&(!q.sol||creSol())&&preHecha();
-const creEstado=q=>q.frio?"Se está calentando otra vez.":q.sol&&dark>=.25?"De noche se enfría: vuelve de día.":q.sol&&season===3?"En invierno el sol no calienta bastante.":"Quédate encima y crecerás poco a poco.";
+const creEstado=q=>q.frio?"Se está calentando otra vez.":q.sol&&dark>=.25?"De noche se enfría: vuelve de día.":q.sol&&season===3?"En invierno el sol no calienta bastante.":"Métete encima: te levanta y creces de golpe.";
 // crece y lo cuenta sin llenar la pantalla: un texto cada pocos segundos o al ganar un tamaño entero
-function creGana(n,txt){const ad=grow(n*creK());if(ad>0||time-CRE.tx>3.5){CRE.tx=time;floats.push({x:P.x,y:P.y-alt()-rad()*.3,t:1.8,txt:growTxt(ad)+(txt?" · "+txt:"")})}if(ad>0){FEEL.pop=1;sMerge();persist()}return ad}
+function creGana(n,txt){const ad=grow(n);if(txt&&(ad>0||time-CRE.tx>3.5)){CRE.tx=time;floats.push({x:P.x,y:P.y-alt()-rad()*.3,t:1.8,txt:growTxt(ad)+(txt?" · "+txt:"")})}if(ad>0){FEEL.pop=1;sMerge();persist()}return ad}
 function creVapor(){if(grow(CRE.vap*creK())>0){floats.push({x:P.x,y:P.y-alt()+30,t:1.8,txt:"+1 tamaño"});FEEL.pop=1;sMerge()}}
 function crePremio(n){const ad=grow(n*creK());if(ad>0){FEEL.pop=1;return "+"+ad+" tamaño."}return "Creces un poco."}
-function creFusion(){const n=CRE.fusN=CRE.fus>0?CRE.fusN+1:1;CRE.fus=CRE.fusT;if(n<2)return{k:1,txt:""};
-  const S=stCre();S.fus=Math.max(S.fus,n);if(n>=5)unlock("cr_fusion");blip(Math.min(14,n*2));return{k:Math.min(2,1+.2*creK()*(n-1)),txt:" · fusión ×"+n}}
+function creFusion(){const n=CRE.fusN=CRE.fus>0?CRE.fusN+1:1;CRE.fus=CRE.fusT;if(n<2)return{k:1,n};
+  const S=stCre();S.fus=Math.max(S.fus,n);if(n>=5)unlock("cr_fusion");blip(Math.min(14,n*2));return{k:Math.min(2,1+.2*creK()*(n-1)),n}}
+// un solo cartel por fusión, que se va actualizando, en vez de un texto por nube
+function creCartel(n,ad){if(n<2){CRE.fad=ad;CRE.fl={x:P.x,y:P.y-alt()+30,t:1.8,txt:growTxt(ad)};floats.push(CRE.fl);return}
+  CRE.fad+=ad;if(CRE.fl)CRE.fl.t=0;CRE.fl={x:P.x,y:P.y-alt()-rad()*.9,t:2.4,big:1,txt:"¡Fusión ×"+n+"!"+(CRE.fad>0?" +"+CRE.fad+(CRE.fad>1?" tamaños":" tamaño"):"")};floats.push(CRE.fl)}
 function creUpdate(dt,z,Rd,A,C){
   CRE.fus=Math.max(0,CRE.fus-dt);
   // la ráfaga empuja y junta las nubes de delante; mientras dura no se comen
@@ -8776,14 +8790,14 @@ function creUpdate(dt,z,Rd,A,C){
   // aire caliente
   let on=null;const rcx=P.x,rcy=P.y;
   for(const q of CRE.sit){const usa=started&&creOn(q)&&dist(rcx,rcy,q.x,q.y)<q.r;
-    if(usa){on=q;q.q=Math.max(0,q.q-dt/CRE.dura*(P.rain?4:1));if(q.q<=.04)q.frio=1;
-      if(!P.rain){creGana(CRE.ritmo*q.f*dt,"aire caliente");const S=stCre();if(!S.cal[q.n]&&(q.uso=(q.uso||0)+dt)>6){S.cal[q.n]=1;gain(10,P.x,P.y);if(Object.keys(S.cal).length>=5)unlock("cr_calor")}}}
-    else{q.q=Math.min(1,q.q+dt/CRE.rec);if(q.q>.6)q.frio=0}}
-  if(CRE.on&&!on&&CRE.on.frio&&dist(rcx,rcy,CRE.on.x,CRE.on.y)<CRE.on.r)floats.push({x:P.x,y:P.y-A-Rd*.6,t:2.4,txt:"ya no sube aire caliente: busca otro sitio"});CRE.on=on;
+    if(usa){on=q;if(!q.dentro&&!P.rain){q.dentro=1;CRE.m0=P.m+P.mf;FEEL.glow=1;whoosh();floats.push({x:P.x,y:P.y-A-Rd*.8,t:1.8,big:1,txt:"¡aire caliente, arriba!"})}q.q=Math.max(0,q.q-dt/CRE.dura);P.x+=(q.x-P.x)*Math.min(1,dt*.5);P.y+=(q.y-P.y)*Math.min(1,dt*.5);FEEL.pop=Math.max(FEEL.pop,.35);if(q.q<=.04){q.frio=1;q.q=0;const su=P.m+P.mf-(CRE.m0||P.m+P.mf);if(su>.05)floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.2,big:1,txt:"+"+su.toFixed(1).replace(".",",")+" de tamaño"})}
+      if(!P.rain){creGana(CRE.ritmo*q.f*dt);const S=stCre();if(!S.cal[q.n]&&(q.uso=(q.uso||0)+dt)>2.5){S.cal[q.n]=1;gain(10,P.x,P.y);if(Object.keys(S.cal).length>=5)unlock("cr_calor")}}}
+    else{q.dentro=0;q.q=Math.min(1,q.q+dt/CRE.rec);if(q.q>.95)q.frio=0}}
+  CRE.on=on;
   // mar templado
   const mk=season===1?1:season===2?.5:0,ma=started&&z==="mar"&&mk>0&&P.w>=C*.97&&!P.rain&&P.gs>25&&CRE.mar>.04&&!CRE.marF;
   if(ma){if(!CRE.marOn&&time-(CRE.marT||-99)>60){CRE.marT=time;floats.push({x:P.x,y:P.y-A-Rd*.6,t:2.6,txt:"el mar está templado: ¡sigue y crecerás!"})}
-    CRE.mar=Math.max(0,CRE.mar-dt/40);if(CRE.mar<=.04)CRE.marF=1;creGana(CRE.ritmo*1.4*mk*dt,"mar templado");const S=stCre();S.mar+=dt;if(S.mar>60)unlock("cr_mar")}
+    CRE.mar=Math.max(0,CRE.mar-dt/40);if(CRE.mar<=.04)CRE.marF=1;creGana(.085*mk*dt,"mar templado");const S=stCre();S.mar+=dt;if(S.mar>60)unlock("cr_mar")}
   else{CRE.mar=Math.min(1,CRE.mar+dt/CRE.rec);if(CRE.mar>.6)CRE.marF=0}CRE.marOn=ma;
   CRE.hud=(CRE.hud||0)-dt;if(CRE.hud<=0){CRE.hud=.3;$("mfBar").style.transform="scaleX("+clamp(P.mf||0,0,1).toFixed(2)+")"}}
 // dibujo: mancha cálida que late y anillos que suben; se apaga según se gasta
@@ -8797,7 +8811,7 @@ function creAire(vis){ctx.lineCap="round";for(const q of CRE.sit){const t=q.al||
   ctx.globalAlpha=1;ctx.lineCap="butt"}
 ACH.push(["cr_calor","Con los pies calientes","Crece con el aire caliente de cinco sitios distintos."],["cr_fusion","Todas a una","Cómete cinco nubes seguidas en una sola fusión."],["cr_mar","Hija del mar templado","Crece durante un minuto con el agua templada del mar, en verano u otoño."]);
 RL_LIST.pasos.push("cr_calor","cr_fusion","cr_mar");
-TIPS.push(["calor",()=>preHecha()&&CRE.sit.some(q=>creOn(q)&&stLibre(q.x,q.y)&&dist(P.x,P.y,q.x,q.y)<q.r+380),()=>"Ese brillo es <b>aire caliente</b> que sube del suelo. Quédate encima y crecerás poco a poco.",()=>!!CRE.on,9]);
+TIPS.push(["calor",()=>preHecha()&&CRE.sit.some(q=>creOn(q)&&stLibre(q.x,q.y)&&dist(P.x,P.y,q.x,q.y)<q.r+380),()=>"Ese brillo es <b>aire caliente</b> que sube del suelo. Métete encima: te levanta y <b>creces de golpe</b>.",()=>!!CRE.on,9]);
 queueMicrotask(()=>{if(window.__nube)window.__nube.cre={CRE,stCre,creOn,creFusion}});
 
 /* ---------- Capítulos (menú de pausa) ---------- */
