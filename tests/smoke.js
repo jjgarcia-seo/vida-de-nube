@@ -22,7 +22,7 @@ const path = require("path");
     const sigue = (s, f) => { for (let i = 0; i < s * 2 && !f(); i++) { const m = H.mis; if (m) { P.tx = m[0]; P.ty = m[1]; } step(.5); } return f(); };
     step(3); out.pre0 = N.tip === "pre_vuela" && document.getElementById("histPanel").hidden;
     P.tx = P.x - 1200; P.ty = P.y + 300; step(8); out.preVuela = pre() >= 1;
-    step(6); out.preNube = !!(ST0.PRQ.c && ST0.stLibre(ST0.PRQ.c.x, ST0.PRQ.c.y)) && sigue(30, () => pre() >= 2);
+    step(6); out.preNube = pre() >= 2 || !!(ST0.PRQ.c && ST0.stLibre(ST0.PRQ.c.x, ST0.PRQ.c.y)) && sigue(30, () => pre() >= 2); // a veces ya la ha atrapado por el camino
     out.drank = sigue(40, () => pre() >= 3) && P.w > 30;
     out.calma = !H.petQ.length && !N.fun.ev; // durante la presentación nadie pide nada ni hay sucesos
     out.granja = sigue(90, () => ST0.PRQ.f && Math.hypot(P.x - ST0.PRQ.f.x - ST0.PRQ.f.w / 2, P.y - ST0.PRQ.f.y - ST0.PRQ.f.h / 2) < 80);

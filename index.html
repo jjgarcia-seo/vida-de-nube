@@ -3343,13 +3343,14 @@ function marCiclo(dt,z,Rd,A,C){const st=stMar();MAR.cyCd-=dt;let c=MAR.cy;
   MAR.deep=deep?MAR.deep+dt:0;
   if(!c){if(!started||!deep)return;
     if(P.m<12){if(MAR.deep>8&&!MAR.hintC&&save.lvl>=4){MAR.hintC=1;floats.push({x:P.x,y:P.y-A-Rd,t:4,txt:"Con tamaño 12 podrías formar aquí una borrasca"})}return}
-    if(MAR.cyCd>0||MAR.deep<4||MAR.reg.st!=="off")return;
+    if(MAR.cyCd>0||MAR.deep<4)return; // si hay regata, marHuye la suspende
     const sp=Math.hypot(P.vx,P.vy)>20,h=Math.atan2(P.vy,P.vx),x=P.x+(sp?Math.cos(h)*520:0),y=P.y+(sp?Math.sin(h)*520:360);if(seaD(x,y)<900)return;
     MAR.cy={x,y,ph:"agua",t:50,sum:0,la:null,prog:0,out:0,mt:0,dir:1,bt:1,xt:2,n0:0,pg:{}};
     if(!st.cyH){st.cyH=1;toast("Alta mar","Agua caliente","Ve hasta ella y da vueltas alrededor: con tres vueltas se abre el ojo de una borrasca.")}
     else floats.push({x,y:y-60,t:3,txt:"agua caliente: da vueltas"});return}
   c.t-=dt;const dx=P.x-c.x,dy=P.y-c.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
-  if(c.ph==="agua"){if(d<200+Rd*.4){c.ph="giro";whoosh();floats.push({x:P.x,y:P.y-A-Rd,t:2.6,txt:"¡Da vueltas alrededor!"})}
+  if(c.ph==="agua"){if(d<900)c.t=Math.max(c.t,12); // cerca no caduca, y rodearla ya cuenta
+    if(d<560+Rd*.4){c.ph="giro";whoosh();floats.push({x:P.x,y:P.y-A-Rd,t:2.6,txt:"¡Da vueltas alrededor!"})}
     else if(c.t<=0||d>3500){MAR.cy=null;MAR.cyCd=20}return}
   if(c.ph==="giro"){
     if(d>120&&d<1100){if(c.la!==null){let da=a-c.la;da=Math.atan2(Math.sin(da),Math.cos(da));c.sum+=da}c.out=0;
@@ -4577,7 +4578,7 @@ const MIS=[
  [7,"k7b","Lanza una granizada (tecla R)",()=>ct("hail"),1],
  [7,"k7c","Llena el pozo de Arenales",()=>stDes().llenos,1],
  [7,"k7d","Rompe la defensa de una rival con granizo",()=>ct("hailRiv"),1],
- [8,"k8a","Sigue las luces del desierto, de noche",()=>stB()?1:0,1],
+ [8,"k8a","Encuentra la base secreta: de noche, unas luces te guían",()=>stB()?1:0,1],
  [8,"k8b","Vuela siendo cirro (cámbiate en Objetivos)",()=>Math.floor(ct("cirroD")/1000),3],
  [8,"k8c","Siendo niebla, moja a gente sin llover",()=>ct("niebP"),3],
  [9,"k9a","Vuela hasta el archipiélago",()=>save.seen.archipielago?1:0,1],
@@ -4674,7 +4675,8 @@ const MIS_WHERE={
  k5a:()=>stPuerta(),k5b:()=>[12650,2900,500],k5d:()=>vjNear(VJ_HOYO),k5e:()=>[REG.puebloMonte.x,REG.puebloMonte.y,250,dark>.75?"de noche los niños duermen: espera al día":""],
  k6a:()=>[13300,5800,600],k6c:()=>[REG.vlago.x,REG.vlago.y,500],k6d:()=>hRival(0),k6e:()=>vjNear(VJ.act.filter(e=>e.k!=="volcan").map(e=>[e.x,e.y,300])),
  k7a:()=>[REG.oasis.x,REG.oasis.y,200],k7c:()=>[REG.arenales.x,REG.arenales.y,230],k7d:()=>hRival(0),
- k8a:()=>dark<.5?null:BS.luz?[BS.luz.x,BS.luz.y,80]:[REG.oasis.x,REG.oasis.y,700],
+ k8a:()=>dark<.5?[REG.oasis.x,REG.oasis.y,700,"espera a la noche: verás unas luces"]:BS.luz?[BS.luz.x,BS.luz.y,80]:[REG.oasis.x,REG.oasis.y,700],
+ k8c:()=>[REG.arenales.x,REG.arenales.y,250,dark<.5?"de día, siendo niebla":"de noche no hay nadie: espera al día"],
  k9a:()=>[REG.islas[0].x,REG.islas[0].y,500],k9c:hCloud,k9d:()=>[VJ_CICLO[0],VJ_CICLO[1],600],
  k10b:hForm,k10c:hCloud};
 function hMisCalc(){const c=curCap();if(c>NCAP)return null;
@@ -7245,7 +7247,8 @@ function update(dt){
   if(plane){plane.x+=Math.cos(plane.a)*360*dt;plane.y+=Math.sin(plane.a)*360*dt;plane.d+=360*dt;
     if(dist(plane.x,plane.y,P.x,P.y-A)<Rd*.8)unlock("avion");if(plane.d>5200){plane=null;planeT=rnd(30,55)}}
   world2(dt,z,Rd,A,C);
-  if(started&&save.form==="niebla"&&dark<.6)for(const p of people)if(Math.abs(p.x-P.x)<Rd&&dist(p.x,p.y,P.x,P.y)<Rd*.9){p.wet=7;if(!p.ever){p.ever=1;save.wetP++;cnt("niebP");gain(3);karma(-1);unlock("paraguas")}}
+  if(started&&save.form==="niebla"&&dark<.6)for(const L of [people,DES.gente,NV.vec])for(const p of L)if(Math.abs(p.x-P.x)<Rd&&dist(p.x,p.y,P.x,P.y)<Rd*.9){p.wet=7; // también en Arenales y el pueblo de montaña
+    if(!p.ever){p.ever=1;save.wetP++;cnt("niebP");gain(3);karma(-1);unlock("paraguas")}}
   progT-=dt;if(progT<=0){progT=.5;checkProg()}
   // isla y náufrago
   if(started&&!save.found&&dist(P.x,P.y,ISL.x,ISL.y)<340){save.found=1;unlock("isla")}
@@ -7906,7 +7909,8 @@ function boat(b,sail){ctx.save();ctx.translate(b.x,b.y+Math.sin(time*1.5+b.x)*2)
   ctx.restore()}
 let rotA=0;
 function draw(dt){
-  genLim=chMiss>3?30:9;genBudget=chMiss>3?8:3;genT=performance.now();chF++;chVis=0;chMiss=0; // si falta mucho suelo (al empezar o tras un viaje largo), pinta más de golperotA+=dt*WSP*.045;
+  genLim=chMiss>3?30:9;genBudget=chMiss>3?8:3;genT=performance.now();chF++;chVis=0;chMiss=0; // si falta mucho suelo (al empezar o tras un viaje largo), pinta más de golpe
+  rotA+=dt*WSP*.045;
   const zz=zoom*(1+.035*Math.sin(FEEL.punch*Math.PI)),vwW=vw/zz,vhW=vh/zz,x0=cam.x-vwW/2+FEEL.ox/zz,y0=cam.y-vhW/2+FEEL.oy/zz,k=dpr*zz;
   ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.fillStyle="#1b3d4b";ctx.fillRect(0,0,cv.width,cv.height);
   for(let cx=Math.max(0,Math.floor(x0/CH));cx<=Math.min(Math.ceil(W/CH)-1,Math.floor((x0+vwW)/CH));cx++)
