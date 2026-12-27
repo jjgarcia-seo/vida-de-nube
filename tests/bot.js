@@ -184,7 +184,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
           if (!H3.stH3().cs && P.w > C * .25) { const c = H3.h3HerdC(), PR = H3.H3_PRADO, l = d(c[0], c[1], PR.x, PR.y) || 1, bx = c[0] + (c[0] - PR.x) / l * 170, by = c[1] + (c[1] - PR.y) / l * 170;
             P.tx = bx; P.ty = by; setRain(false); if (d(P.x, P.y, bx, by) < 70) ST.trueno(); return "mision"; }
           if (H3.stH3().cs && P.w < C * .85) { B.drinking = true; P.tx = 1500; P.ty = 2500; setRain(false); return "beber"; } }
-        if (mis("k4a") && Math.random() < .2) N.dash();
+        if (mis("k4f") && Math.random() < .2) N.dash();
         // capítulo 2: rayos, pararrayos, transformador mojado, susto a la avioneta, vigías y preparación de la Escuadrilla
         if (N.esc && N.curCap() === 2 && !(ST.b && !ST.b.out)) { const E = N.esc.ESC, M = window.__mundo, go = (x, y, rain) => { P.tx = x; P.ty = y; setRain(!!rain); return "mision"; };
           if (!stormy() && P.m >= 3 && P.w < C * .45) { B.drinking = true; return "mision"; }

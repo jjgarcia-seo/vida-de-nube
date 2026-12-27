@@ -538,7 +538,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 
   <div class="overlay" id="intro">
     <div class="card">
-      <p class="eyebrow">Versión 14 · modo historia</p>
+      <p class="eyebrow">Versión 15 · modo historia</p>
       <h1>Vida de Nube</h1>
       <p>Eres una nube recién nacida sobre el lago de un valle. <b>Toca el mapa o usa el joystick</b> para flotar (se cambia en Ajustes). En <b>Objetivos</b>, arriba a la izquierda, están tus misiones.</p>
       <p><b>Bebe</b> sobre el lago, <b>come</b> otras nubes para crecer y <b>llueve</b> donde haga falta: la sombra en el suelo marca dónde cae tu lluvia. El sol te evapora: sin agua encoges.</p>
@@ -6388,6 +6388,229 @@ function h3VientoObj(){const b=JF.b;if(b&&b.D===JEFES.humareda&&!b.out&&dist(P.x
 Object.assign(MIS_WHERE,{k3f:()=>H3E.st==="in"?[H3E.x,H3E.y,160]:[H3_VC.x,H3_VC.y,450],k3h:()=>{const o=hNear(H3.boc,o=>!o.gone);return o?[o.x,o.y,90]:h3EvDonde()},k3i:h3EvDonde,k3g:()=>hRival(0)});
 queueMicrotask(()=>{const N=window.__nube;if(N)N.h3={H3,H3E,HUM,H3_AR,H3_PRADO,stH3,h3HerdC,h3EvNuevo,humBueno,get ev(){return H3.ev}}});
 /* ---------- fin del capítulo 3 ---------- */
+
+/* ---------- Capítulo 4: la Galerna ---------- */
+// Capítulo 4: la costa, el puerto y la isla. Poder: la ráfaga. Jefa: Galerna. Todo vive aquí (H4, h4*).
+// · El molinete (h4Molino): un corro de viento que sopla hacia fuera casi tan fuerte como vuelas tú. Sin ráfaga no llegas al
+//   centro; con ráfaga, sí. Se aprende en las boyas de campana y es la clave del ojo de la Galerna.
+// · Misiones: k4f tres boyas de campana (molinetes), k4g tres barcas a puerto a empujones de ráfaga (h4Empuja), k4d la isla
+//   perdida siguiendo pistas (gaviotas → restos → humo; la flecha solo ayuda si tardas) y k4e el náufrago, como siempre.
+// · La jefa (JEFES.galerna), por ciclos: sopla (franja avisada: te arrastra a lo largo de la costa) → coge aire → abre el ojo
+//   unos segundos → lo cierra. Entrar en el ojo abierto le quita fuerza. Fase 1: el ojo está en su centro. Fase 2: además
+//   arrastra tres barcas mar adentro y el ojo cambia de sitio; cada barca devuelta a la orilla enciende un farol que señala
+//   antes dónde se abrirá. Fase 3: rodea la isla con tres ojos y solo uno respira: el humo de la hoguera del náufrago se va
+//   hacia él. Pierdes si te arrastra seis veces (el muro de viento vale por dos; h4Golpe) o si se lleva las tres barcas.
+// Ganchos (envolturas): stUpdate → h4Update, stSuelo → h4Suelo, stAire → h4Aire, stCielo → h4Luces. Estado en save.c4 (stH4()):
+// boy y bar (bits de boyas y barcas), pis (pista de la isla: 0–2).
+CAPI[4].jefe="galerna";
+HIST.h4=["Sal y viento","La bruma se ha retirado de la costa. En el mar manda el viento, y a veces no te deja llegar adonde quieres: para eso sirve la ráfaga, un acelerón corto que puede con todo. En el puerto hablan de barcas a la deriva y de gaviotas que dan vueltas donde no hay nada. Y de una borrasca con nombre propio."];
+HIST.v4=["Amiga del viento","Ya sabes jugar con el viento. Mira al noreste: la tormenta que cerraba el paso de montaña ha amainado."];
+for(let i=MIS.length-1;i>=0;i--)if(MIS[i][0]===4)MIS.splice(i,1);
+MIS.push([4,"k4f","Haz sonar las tres boyas: el viento no te deja llegar sin la ráfaga",()=>h4Bits(stH4().boy),3],
+ [4,"k4g","Lleva tres barcas a puerto, empujándolas con la ráfaga",()=>h4Bits(stH4().bar),3],
+ [4,"k4d","Sigue las pistas hasta la isla perdida",()=>hasA("isla"),1],
+ [4,"k4e","Rescata al náufrago con agua y con fuego",()=>hasA("rescate"),1]);
+ACH.push(["jf_galerna","En el ojo de la galerna","Entra a contraviento en el ojo de la Galerna y deshazla."],
+ ["jf_flota","Todas a puerto","Vence a la Galerna sin que se lleve ninguna barca."]);
+RL_LIST.estaciones.push("jf_galerna","?jf_flota");RL_HINT.jf_flota="La Galerna arrastra tres barcas. ¿Y si vuelven todas?";
+function stH4(){if(!save.c4)save.c4={v:1,boy:0,bar:0,pis:0};return save.c4}
+const h4Bits=n=>(n&1)+(n>>1&1)+(n>>2&1);
+const H4={sv:null,BOY:[{x:3500,y:6850,t:0},{x:4450,y:7080,t:0},{x:5400,y:6820,t:0}],BR:230,DOCK:{x:2300,y:6440,r:190},bar:[],PIS:[{x:6300,y:6850},{x:7550,y:7120}],
+  pt:0,gav:0,hint:0,uiT:0,OJ:290,AR:{x:7800,y:6920,r:1000}};
+const h4Cap=()=>curCap()===4&&!stS().jef.galerna;
+const h4Jefa=()=>{const b=JF.b;return b&&!b.out&&b.D===JEFES.galerna?b:null};
+// lo que vuelas a tope y sin ráfaga: el viento de los molinetes se mide con esto, así vale igual para todas las formas y tamaños
+const h4V=()=>Math.max(125,186-P.m*.8)*(1+.08*up("ligera"))*(fm().speed||1);
+const h4Seg=(x,y)=>stLibre(x,y)&&seaD(x,y)>-40;
+function h4Mueve(dx,dy){if(stLibre(P.x+dx,P.y+dy)){P.x+=dx;P.y+=dy;return true}return false}
+// el molinete: empuja hacia fuera (y anula el viento del día para que no te cuele por detrás). Devuelve la distancia al centro
+function h4Molino(x,y,R,dt){const dx=P.x-x,dy=P.y-y,d=Math.hypot(dx,dy)||1;
+  // ayuda para el dedo: si la ráfaga va más o menos hacia el centro, te guía hasta él
+  if(H4.imp>0&&d<R*1.35&&d>20){const v=Math.hypot(P.vx,P.vy)||1,hx=P.tx-P.x,hy=P.ty-P.y,h=Math.hypot(hx,hy)||1;if(-(hx*dx+hy*dy)/(h*d)>.55){const k=Math.min(1,dt*7);P.vx+=(-dx/d*v-P.vx)*k;P.vy+=(-dy/d*v-P.vy)*k;h4Mueve(-dx/d*130*dt,-dy/d*130*dt)}}
+  if(d>=R)return d;
+  const q=clamp((R-d)/(R*.2),0,1)*(H4.imp>0?.4:1),w=windAt(P.x,P.y),wk=fm().windImm?0:.65,v=h4V()*.98;
+  h4Mueve((dx/d*v-w[0]*wk)*q*dt,(dy/d*v-w[1]*wk)*q*dt);FEEL.trauma=Math.max(FEEL.trauma,.1*q);return d}
+function h4Lanza(x,y,v){const d=dist(P.x,P.y,x,y)||1;H4.lz={x:(P.x-x)/d*v,y:(P.y-y)/d*v,t:.55};P.dash=0}
+function h4Barca(x,y,i){return{x,y,i,vx:0,vy:0,a:rnd(-.4,.4),ph:Math.random()*6,st:0,t:0,imp:0,fisher:1}}
+// la nube empuja la barca: con la ráfaga sale disparada hacia donde vas; sin ella, apenas se mueve. tx,ty: adónde ayuda a ir
+function h4Empuja(q,dt,Rd,tx,ty){const d=dist(P.x,P.y,q.x,q.y),sp=Math.hypot(P.vx,P.vy);
+  if(d<Rd*.75+40&&sp>30){let ux=P.vx/sp,uy=P.vy/sp;const l=dist(tx,ty,q.x,q.y)||1,hx=(tx-q.x)/l,hy=(ty-q.y)/l;if(ux*hx+uy*hy>.2){ux=ux*.65+hx*.35;uy=uy*.65+hy*.35}
+    if(P.dash>0){q.vx+=(ux*520-q.vx)*Math.min(1,dt*7);q.vy+=(uy*520-q.vy)*Math.min(1,dt*7);if(!(q.imp>0)){floats.push({x:q.x,y:q.y-50,t:1.4,txt:"¡allá va!"});whoosh()}q.imp=1.2}
+    else if(!(q.imp>0)){q.vx+=(ux*42-q.vx)*Math.min(1,dt*2);q.vy+=(uy*42-q.vy)*Math.min(1,dt*2);
+      if(time-H4.hint>14&&P.dashCd<=0){H4.hint=time;floats.push({x:q.x,y:q.y-50,t:2.4,txt:"así va muy despacio: ¡con la ráfaga!"})}}}
+  q.imp=Math.max(0,(q.imp||0)-dt);const f=Math.exp(-dt*1.15);q.vx*=f;q.vy*=f;
+  let nx=q.x+q.vx*dt,ny=q.y+q.vy*dt;if(!stLibre(nx,q.y)){q.vx*=-.4;nx=q.x}if(!stLibre(nx,ny)){q.vy*=-.4;ny=q.y}
+  if(seaD(nx,ny)<25){ny=q.y;if(q.vy<0)q.vy=0;if(seaD(nx,ny)<25)nx=q.x}
+  if(dist(nx,ny,ISL.x,ISL.y)<ISL.r+40){nx=q.x;ny=q.y;q.vx*=-.4;q.vy*=-.4}q.x=nx;q.y=ny;
+  const v=Math.hypot(q.vx,q.vy);if(v>14){let da=Math.atan2(q.vy,q.vx)-q.a;da=Math.atan2(Math.sin(da),Math.cos(da));q.a+=da*Math.min(1,dt*3)}
+  if(v>120&&Math.random()<dt*14)floats.push({x:q.x-q.vx*.08,y:q.y-q.vy*.08,t:1,vap:1})}
+function h4Update(dt,z,Rd,A,C){
+  if(H4.sv!==save){H4.sv=save;H4.bar=[[3250,6830],[3900,7120],[1500,7050]].map((p,i)=>h4Barca(p[0],p[1],i));H4.pt=0;H4.lz=null;for(const o of H4.BOY)o.t=0;
+    if(stS().cap>4)for(const m of misDe(4))save.mis[m[1]]=1} // partidas que ya pasaron el capítulo 4
+  if(H4.lz){const L=H4.lz;L.t-=dt;h4Mueve(L.x*dt,L.y*dt);if(L.t<=0)H4.lz=null}
+  for(const o of H4.BOY)o.t=Math.max(0,o.t-dt);
+  H4.imp=P.dash>0?.45:Math.max(0,(H4.imp||0)-dt); // con la ráfaga (y un instante después) el viento puede mucho menos
+  if(!started||!h4Cap())return;const S=stH4(),b=h4Jefa();
+  if(b||P.y<5900)return;
+  // con las corrientes de por medio no se aprende nada: cerca de una boya no hay
+  for(let i=0;i<3;i++){const o=H4.BOY[i];if(S.boy&1<<i)continue;const d=h4Molino(o.x,o.y,H4.BR,dt);
+    if(d<900)h4SinCorriente(o.x,o.y,H4.BR+120);
+    if(d<92){S.boy|=1<<i;o.t=4;H4.pt=0;const n=h4Bits(S.boy);chime();FEEL.glow=1;gain(20,o.x,o.y);floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.4,big:1,txt:"¡tolón! boya "+n+" de 3"});
+      for(let k=0;k<12;k++){const a=k/12*TAU;sparks.push({x:o.x,y:o.y-20,vx:Math.cos(a)*150,vy:Math.sin(a)*100,t:.7})}misSig="";persist()}
+    else if(d<H4.BR&&time-H4.uiT>12&&P.dashCd<=0){H4.uiT=time;floats.push({x:P.x,y:P.y-A-Rd*.8,t:2.6,txt:"el viento te echa: acércate y suelta la ráfaga"})}}
+  // barcas a la deriva
+  const D=H4.DOCK;for(const q of H4.bar){if(S.bar&1<<q.i){q.t+=dt;const tx=D.x-110+q.i*110,ty=coastY(D.x-110+q.i*110)+34;q.x+=(tx-q.x)*Math.min(1,dt*1.2);q.y+=(ty-q.y)*Math.min(1,dt*1.2);q.a+=(-Math.PI/2-q.a)*Math.min(1,dt*1.5);continue}
+    if(Math.abs(q.x-P.x)<1600)h4Empuja(q,dt,Rd,D.x,D.y);
+    if(dist(q.x,q.y,D.x,D.y)<D.r){S.bar|=1<<q.i;q.t=0;const n=h4Bits(S.bar);karma(2);gain(20,q.x,q.y);sOk();floats.push({x:q.x,y:q.y-60,t:2.6,big:1,txt:"¡a puerto! "+n+" de 3"});misSig="";persist()}}
+  // pistas de la isla
+  if(!hasA("isla")){H4.pt+=dt;H4.gav=(H4.gav+dt)%13;
+    if(S.pis===0&&dist(P.x,P.y,H4.PIS[0].x,H4.PIS[0].y)<330){S.pis=1;H4.pt=0;H4.gav=0;gain(10,P.x,P.y);toast("Pista","Las gaviotas levantan el vuelo","Van y vienen siempre hacia el mismo lado. Fíjate hacia dónde.",chime);persist()}
+    if(S.pis<=1&&dist(P.x,P.y,H4.PIS[1].x,H4.PIS[1].y)<330){S.pis=2;H4.pt=0;gain(10,P.x,P.y);toast("Pista","Tablas, un barril y una botella","El mensaje dice: «Sigo vivo. De noche y de día tengo una brasa encendida: buscad mi humo».",chime);persist()}}}
+function h4SinCorriente(x,y,r){FUN.jetT=Math.max(FUN.jetT,3);for(const j of FUN.jets)if(j.ruta===undefined&&j.t<j.life-.6&&j.pts.some((p,k)=>k%4===0&&dist(p[0],p[1],x,y)<r+300))j.life=j.t+.6}
+Object.assign(MIS_WHERE,{
+  k4f:()=>{const S=stH4(),o=hNear(H4.BOY,o=>!(S.boy&1<<H4.BOY.indexOf(o)));return o?[o.x,o.y,H4.BR*.9,P.dashCd>0||dist(P.x,P.y,o.x,o.y)>700?"":"con la ráfaga"]:null},
+  k4g:()=>{const S=stH4(),q=hNear(H4.bar,q=>!(S.bar&1<<q.i));if(!q)return null;return dist(P.x,P.y,q.x,q.y)<330?[H4.DOCK.x,H4.DOCK.y,120,"empuja la barca hacia el puerto"]:[q.x,q.y,80]},
+  // la isla: la primera pista se señala; las otras dos, solo si llevas un rato perdida
+  k4d:()=>{const p=stH4().pis;if(p===0)return[H4.PIS[0].x,H4.PIS[0].y,260,"¿qué rondan esas gaviotas?"];if(H4.pt<45)return null;return p===1?[H4.PIS[1].x,H4.PIS[1].y,260,"por aquí volaban las gaviotas"]:[ISL.x,ISL.y,250,"¿no es humo aquello?"]}});
+
+/* ----- la jefa: Galerna ----- */
+const H4_CHO=6; // arrastrones que aguantas en un combate; estamparte contra el muro vale por dos
+function h4Golpe(b,n,txt){b.cho=Math.min(H4_CHO,b.cho+n);hurt(.1,n>1||b.cho%2===0?1:0);zap();feedback("medium",P.x,P.y);floats.push({x:P.x,y:P.y-alt()-rad()*1.2,t:2.4,big:1,bad:1,txt:txt+" ("+b.cho+"/"+H4_CHO+")"});if(b.cho>=H4_CHO)b.pierde="te ha llevado a rastras por toda la costa"}
+function h4Ojo(x,y){return{x,y,k:0,real:1}}
+// racha avisada: una franja que sale de ella y te arrastra a lo largo de la costa
+function h4Sopla(b){const s=P.x<b.x?-1:1,lado=b.ph===3?(P.x>ISL.x?1:-1):s;let a=(lado<0?Math.PI:0)+rnd(-.28,.28);
+  if(b.ph>=2&&b.k%3===2)a=(lado<0?Math.PI-.75:.75); // de vez en cuando, hacia el muro de viento
+  const c=Math.cos(a),q=Math.sin(a),w=300;jfAviso(b,{k:"franja",x:P.x-c*420,y:P.y-q*420,a,l:1500,w,t:b.ph===1?2:1.8,golpe:o=>{
+    b.rach.push({k:"franja",x:o.x,y:o.y,a:o.a,l:o.l,w:o.w,t:2.3,T:2.3,toc:0,cer:jfDentro(o,P.x,P.y)});whoosh();whoosh();
+    if(!jfDentro(o,P.x,P.y)&&dist(P.x,P.y,o.x+c*420,o.y+q*420)<700){b.esq++;P.dashCd=Math.max(0,P.dashCd-1.5);floats.push({x:P.x,y:P.y-alt()-rad(),t:1.6,txt:"¡esquivada! recuperas ráfaga"})}}})}
+function h4Racha(b,o,dt,C){o.t-=dt;if(!jfDentro(o,P.x,P.y))return;
+  const k=Math.min(1,(o.T-o.t)*3)*Math.min(1,o.t*3)*(fm().windImm?.5:1),v=(P.dash>0?150:350)*k;FEEL.trauma=Math.max(FEEL.trauma,.25);
+  o.den=(o.den||0)+dt;if(!o.toc&&o.den>.35){o.toc=1;floats.push({x:P.x,y:P.y-alt()-rad(),t:1.4,txt:"¡te arrastra! sal de la franja",bad:1})}
+  if(o.toc===1&&o.den>1.3){o.toc=2;h4Golpe(b,1,"¡arrastrada!")} // si sales enseguida (o con la ráfaga), no pasa nada
+  if(!h4Mueve(Math.cos(o.a)*v*dt,Math.sin(o.a)*v*dt)&&k>.3){o.t=0;H4.lz={x:0,y:-420,t:.6};h4Golpe(b,o.toc===2?1:2,"¡contra el muro!")}}
+// los sitios donde se puede abrir el ojo en cada fase
+function h4Prepara(b){b.ojos.length=0;
+  if(b.ph===1)b.ojos.push(h4Ojo(b.x,b.y));
+  else if(b.ph===2){const L=[[-560,-60],[0,130],[560,-60]].filter((p,i)=>i!==b.ult),p=L[(Math.random()*L.length)|0];b.ult=[-560,0,560].indexOf(p[0]);b.ojos.push(h4Ojo(b.x+p[0],b.y+p[1]))}
+  else{const r=(Math.random()*3)|0,g=rnd(-.12,.12);[Math.PI,-Math.PI/2,0].forEach((a,i)=>{const o=h4Ojo(WOOD.x-55+Math.cos(a+g)*390,WOOD.y-40+Math.sin(a+g)*410);o.real=i===r?1:0;b.ojos.push(o)})}}
+function h4Etapa(b,st){b.st=st;b.et=0;
+  if(st==="sopla"){b.k++;b.ojos.length=0;h4Sopla(b)}
+  if(st==="aire"){h4Prepara(b);b.dA=b.ph===1?1.5:b.ph===2?1.1+b.far*1:3.2;tone("sine",260,520,.9,.06,AU.sfx)}
+  if(st==="abre"){noiseShot(1.2,"lowpass",500,160,.35,AU.sfx);chime()}}
+function h4Entra(b,o){const Rd=rad();
+  if(!o.real){b.mal++;hurt(.12,0);zap();floats.push({x:P.x,y:P.y-alt()-Rd,t:2.2,big:1,bad:1,txt:"¡solo era bruma!"});if(b.mal>=2)H4.grito=5}
+  else{b.hp-=b.ph===1?17.1:b.ph===2?7.3+3*b.far:10.1;b.hitT=.8;b.gol++;P.dashCd=Math.max(0,P.dashCd-2);feedback("large",P.x,P.y);thunder(true);FEEL.glow=1;gain(12,P.x,P.y);
+    floats.push({x:P.x,y:P.y-alt()-Rd,t:2.2,big:1,txt:"¡en todo el ojo!"});for(let i=0;i<22;i++){const a=Math.random()*TAU,v=rnd(100,340);sparks.push({x:o.x,y:o.y-alt(),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7,t:rnd(.5,1.1)})}}
+  h4Lanza(o.x,o.y,o.real?430:620);h4Etapa(b,"cierra")}
+JEFES.galerna={id:"galerna",cap:4,n:"Galerna",t:"la borrasca que se lo lleva todo",col:"95,125,135",r:260,espera:18,exp:320,tam:2,
+  arena:H4.AR,aviso:"Las tres boyas repican solas y el mar se pone oscuro. Algo enorme da vueltas mar adentro.",
+  h:"Sal de las franjas de viento. Cuando coge aire abre el ojo: entra hasta el centro a contraviento, con la ráfaga.",
+  prep:[["Cumple las misiones del capítulo",()=>misHechas(4)],["Sal al mar, entre la ciudad y la isla",()=>seaD(P.x,P.y)>60&&dist(P.x,P.y,H4.AR.x,H4.AR.y)<900]],
+  prepDonde:()=>[H4.AR.x,H4.AR.y,500],
+  fases:{2:"¡Se lleva las barcas de los pescadores! Devuélvelas a la orilla: cada una encenderá un farol. Y ahora el ojo cambia de sitio.",
+    3:"Ha rodeado la isla y abre tres ojos, pero solo uno respira. El náufrago ha vuelto y ha encendido su hoguera."},
+  premioTxt:"El mar se queda en calma y las barcas vuelven a salir.",
+  carta:["Calma en la costa","La Galerna se ha deshecho en brisa. No le has ganado soplando más fuerte: has sabido esperar a que cogiera aire. Y no estabas sola: los que ayudaste te han alumbrado el camino. Al noreste, la tormenta que cerraba el paso de la montaña ha amainado."],
+  ini(b){Object.assign(b,{x:H4.AR.x,y:H4.AR.y,ojos:[],rach:[],bar:[],far:0,per:0,cho:0,esq:0,mal:0,gol:0,k:0,ult:-1,st:"sopla",et:-1.2,dA:1.5,wx:H4.AR.x,wy:H4.AR.y,av0:0,pf:mkPuffs(9)});
+    H4.lz=null;H4.grito=0;rivals=rivals.filter(c=>dist(c.x,c.y,H4.AR.x,H4.AR.y)>2200)},
+  fase(b,ph){b.rach.length=0;b.ojos.length=0;H4.lz=null;b.st="cierra";b.et=-1.5;b.av0=0;
+    if(ph===2){b.x=H4.AR.x;b.y=H4.AR.y;b.bar=[-700,-60,620].map((dx,i)=>{const q=h4Barca(b.x+dx,coastY(b.x+dx)+330+i%2*70,i);q.vy=30;return q})}
+    if(ph===3){b.x=ISL.x;b.y=ISL.y-120;for(const q of b.bar)if(!q.st)q.st=3}}, // las que quedaban en el agua se ponen a salvo solas
+  perder(b){H4.lz=null;b.ojos.length=0;b.rach.length=0},
+  premio(b){unlock("jf_galerna");if(b.bar.length&&!b.per&&b.far+b.bar.filter(q=>q.st===3).length>=3)unlock("jf_flota");H4.lz=null;b.rach.length=0;b.ojos.length=0},
+  update(b,dt,E){const {Rd,A,C}=E;b.et+=dt;h4SinCorriente(b.x,b.y,1500);H4.grito=Math.max(0,(H4.grito||0)-dt);
+    for(let i=b.rach.length-1;i>=0;i--){h4Racha(b,b.rach[i],dt,C);if(!b.rach[i]||b.rach[i].t<=0)b.rach.splice(i,1)}
+    // ronda despacio mientras sopla (fase 1)
+    if(b.ph===1&&b.st==="sopla"){const d=dist(b.x,b.y,b.wx,b.wy);if(d<20){b.wx=H4.AR.x+rnd(-500,500);b.wy=H4.AR.y+rnd(-120,170)}else{b.x+=(b.wx-b.x)/d*45*dt;b.y+=(b.wy-b.y)/d*45*dt}}
+    // el ciclo: sopla → coge aire → abre → cierra
+    if(b.st==="sopla"){if(b.et>=0&&!b.av0){b.av0=1;if(!b.k)h4Etapa(b,"sopla")}if(b.et>(b.ph===1?4.5:4.2))h4Etapa(b,"aire")}
+    else if(b.st==="aire"){if(b.et>b.dA)h4Etapa(b,"abre")}
+    else if(b.st==="abre"){if(b.et>(b.ph===3?5.4:5)){floats.push({x:b.ojos[0]?b.ojos[0].x:b.x,y:b.y-A,t:1.6,txt:"el ojo se cierra",bad:1});h4Etapa(b,"cierra")}}
+    else if(b.et>.9)h4Etapa(b,"sopla");
+    const ab=b.st==="abre";for(const o of b.ojos)o.k+=((ab?1:b.st==="aire"?.12:0)-o.k)*Math.min(1,dt*6);
+    // viento de cada ojo (y del cuerpo, en la fase 1)
+    if(!H4.lz){const L=b.ojos.length?b.ojos:b.ph===1?[b]:[];for(const o of L.slice()){const d=h4Molino(o.x,o.y,H4.OJ,dt);if(ab&&d<95&&b.ojos.includes(o)){h4Entra(b,o);break}}}
+    // barcas a la deriva (fase 2)
+    for(const q of b.bar){q.t+=dt;if(q.st===0){q.vy+=15*1.15*dt;h4Empuja(q,dt,Rd,q.x,coastY(q.x));
+        if(seaD(q.x,q.y)<95){q.st=1;b.far++;karma(2);gain(15,q.x,q.y);sOk();floats.push({x:q.x,y:q.y-60,t:2.6,big:1,txt:"¡a salvo! su farol te alumbra"})}
+        else if(!stLibre(q.x,q.y+70)){q.st=2;q.t=0;b.per++;zap();floats.push({x:q.x,y:q.y-60,t:2.8,bad:1,big:1,txt:"se la lleva el viento ("+b.per+" de 3)"});if(b.per>=3)b.pierde="se ha llevado todas las barcas"}}
+      else if(q.st===1||q.st===3){const ty=coastY(q.x)+38;q.y+=(ty-q.y)*Math.min(1,dt);q.a+=(-Math.PI/2-q.a)*Math.min(1,dt)}
+      else if(q.t<3)q.y+=60*dt}},
+  flecha(b){if(b.ph===3)return[WOOD.x,WOOD.y,120];
+    if(b.ojos.length&&(b.st==="abre"||b.far&&b.ph===2))return[b.ojos[0].x,b.ojos[0].y,90];
+    if(b.ph===2){const q=hNear(b.bar,q=>q.st===0);if(q)return[q.x,q.y,80]}return[b.x,b.y,b.r]},
+  textoFase(b){const F="Fase "+b.ph+" · ",ab=b.st==="abre";
+    if(b.ph===2)return F+"barcas a salvo "+b.far+"/3"+(b.per?" · perdidas "+b.per:"")+(ab?" · ¡ojo abierto!":"");
+    if(b.ph===3)return F+(ab?"¡abiertos! elige bien":"solo uno de los tres respira");
+    return F+(ab?"¡ojo abierto! al centro con la ráfaga":b.st==="aire"?"está cogiendo aire…":b.st==="sopla"?"sal de la franja de viento":"se cierra")},
+  suelo(b,vis){const al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),C=funCol();
+    ctx.globalAlpha=.2*al;ctx.fillStyle="#060c10";ctx.beginPath();ctx.ellipse(b.x,b.y,b.ph===3?620:380,b.ph===3?430:250,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+    // rachas: rayas de viento a toda prisa
+    for(const o of b.rach){const k=Math.min(1,(o.T-o.t)*3,o.t*3);ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.globalAlpha=.16*k;ctx.fillStyle="#dfe9ea";ctx.fillRect(-o.w*.3,-o.w/2,o.l+o.w*.3,o.w);
+      ctx.globalAlpha=.75*k;ctx.strokeStyle="#eef5f5";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();for(let i=0;i<26;i++){const v=((i*.618)%1-.5)*o.w*.92,u=((time*1.1+i*.37)%1)*o.l,l=90+i%4*30;ctx.moveTo(u,v);ctx.lineTo(Math.min(o.l,u+l),v)}ctx.stroke();ctx.restore()}
+    ctx.globalAlpha=1;ctx.lineCap="butt";
+    for(const q of b.bar)if(q.st!==2||q.t<3)if(vis(q.x,q.y,200)){ctx.globalAlpha=q.st===2?1-q.t/3:1;if(q.st===0)escAnillo(q.x,q.y,72,C.amberR,0);h4BarcaDraw(q,q.st===1||q.st===3)}ctx.globalAlpha=1;
+    // la hoguera del náufrago
+    if(b.ph===3&&!b.out&&vis(WOOD.x,WOOD.y,500))h4Hoguera(b)},
+  draw(b,vis){const al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),A=alt();
+    if(b.ph===3){ctx.fillStyle="#aebfc3";for(let i=0;i<8;i++){const a=i*TAU/8+time*.07,x=b.x+Math.cos(a)*560,y=b.y-A*.4+Math.sin(a)*400;if(!vis(x,y,230))continue;ctx.globalAlpha=.3*al;ctx.beginPath();ctx.ellipse(x,y,230,180,a,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+    if(b.ph===1)h4Remolino(b,b.x,b.y-A,H4.OJ,b.ojos[0]?b.ojos[0].k:0,al,b);
+    else if(b.ph===2){h4Remolino(b,b.x,b.y-A-330,200,0,al*.55,b);}
+    if(b.ph>1)for(const o of b.ojos)h4Remolino(b,o.x,o.y-A,H4.OJ*(b.ph===3?.76:.9),o.k,al*Math.min(1,b.st==="aire"?b.et*2:1),o)}};
+// el remolino: jirones de nube que giran y, en medio, un ojo de verdad que se abre
+function h4Remolino(b,x,y,R,k,al,o){if(x<X0-R*1.5||x>X0+VW+R*1.5||y<Y0-R*1.5||y>Y0+VH+R*1.5)return;const g=time*.9,hit=b.hitT>0?Math.min(1,b.hitT*2):0;
+  ctx.lineCap="round";ctx.strokeStyle=hit?"#f3e3c0":"#c3d2d5";for(let s=0;s<4;s++){ctx.globalAlpha=al*.35;ctx.lineWidth=R*.09;ctx.beginPath();for(let i=0;i<=12;i++){const u=i/12,a=g+s*TAU/4+u*2.3,r=R*(1.12-.72*u);ctx[i?"lineTo":"moveTo"](x+Math.cos(a)*r,y+Math.sin(a)*r*.72)}ctx.stroke()}
+  const np=b.ph===3?7:9;for(let q=0;q<2;q++)for(let i=0;i<np;i++){const a=g*(q?1.25:1)+i*TAU/np+q*.35,r=R*(q?.55:.86),px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.72,s=R*(q?.2:.27)*(.78+.5*((i*.618+q*.3)%1));ctx.globalAlpha=al*.94;ctx.fillStyle=q?"#5b6e77":"#3f5059";puffPath(px,py+s*.15,s,b.pf,1);ctx.fill();ctx.fillStyle=hit?"#d9c79c":q?"#8ea1a8":"#6b7f88";puffPath(px-s*.08,py-s*.08,s,b.pf,1,.72);ctx.fill()}
+  // viento hacia fuera: así se ve que empuja
+  ctx.globalAlpha=al*.55;ctx.strokeStyle="#eef5f5";ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<14;i++){const a=i*TAU/14+.3,u=(time*1.3+i*.37)%1,r=R*(.45+.7*u);ctx.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r*.72);ctx.lineTo(x+Math.cos(a)*(r+R*.13),y+Math.sin(a)*(r+R*.13)*.72)}ctx.stroke();
+  // el ojo
+  const ew=R*.36,eh=Math.max(2,ew*.62*k);ctx.globalAlpha=al;ctx.fillStyle="#1a2930";ctx.beginPath();ctx.ellipse(x,y,ew*1.12,ew*.66,0,0,TAU);ctx.fill();
+  if(k>.05){ctx.save();ctx.beginPath();ctx.ellipse(x,y,ew,eh,0,0,TAU);ctx.clip();ctx.fillStyle="#efe6cf";ctx.fillRect(x-ew,y-ew,ew*2,ew*2);const lk=Math.atan2(P.y-alt()-y,P.x-x),ix=x+Math.cos(lk)*ew*.25,iy=y+Math.sin(lk)*ew*.12;
+    ctx.fillStyle="#e2a94b";ctx.beginPath();ctx.arc(ix,iy,ew*.42,0,TAU);ctx.fill();ctx.fillStyle="#1a1410";ctx.beginPath();ctx.ellipse(ix,iy,ew*.14,ew*.3,0,0,TAU);ctx.fill();ctx.restore()}
+  else{ctx.strokeStyle="#8ea1a8";ctx.lineWidth=R*.025;ctx.beginPath();ctx.moveTo(x-ew*.8,y);ctx.quadraticCurveTo(x,y+ew*.3,x+ew*.8,y);ctx.stroke()}
+  if(k>.5){ctx.globalAlpha=al*(.55+.35*Math.sin(time*8));ctx.strokeStyle="#e2a94b";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,ew*1.2,ew*.76,0,0,TAU);ctx.stroke()}
+  ctx.lineCap="butt";ctx.globalAlpha=1}
+function h4BarcaDraw(q,luz){ctx.save();ctx.translate(q.x,q.y);ctx.scale(2.1,2.1);ctx.translate(-q.x,-q.y);boat(q,0);ctx.restore();
+  if(luz){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.75+.2*Math.sin(time*5+q.ph);glow(GF,q.x,q.y-14,70);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;ctx.fillStyle="#ffe2a0";ctx.beginPath();ctx.arc(q.x,q.y-14,5,0,TAU);ctx.fill()}}
+// hacia dónde se va el humo: recto hacia arriba, salvo cuando ella coge aire; entonces lo aspira el ojo de verdad
+function h4HumoDir(b){const o=b.ojos.find(o=>o.real);if(!o||b.st!=="aire"&&b.st!=="abre")return null;return[o.x-WOOD.x,o.y-alt()*.8-WOOD.y]}
+function h4Hoguera(b){const x=WOOD.x,y=WOOD.y;person(castaway,1,"#8a7a5a","#c9a07a");
+  for(let i=0;i<5;i++){const a=time*7+i*1.7,fr=20*(.6+.3*Math.sin(a));ctx.fillStyle=i%2?"#e2a94b":"#d5562f";poly([[x-fr*.6+i*5-10,y+6],[x+i*5-10,y-fr*1.7],[x+fr*.6+i*5-10,y+6]]);ctx.fill()}}
+function h4Humo(b,al){const D=h4HumoDir(b);H4.hk=clamp((H4.hk||0)+(D?.035:-.035),0,1);if(D)H4.hd=D;const d=H4.hd||[0,-1],l=Math.hypot(d[0],d[1])||1,L=Math.min(300,l*.7),k=H4.hk;
+  for(let i=0;i<20;i++){const s=(i/20+time*.42)%1,e=Math.pow(s,1.25),x=WOOD.x+d[0]/l*L*e*k+Math.sin(i*2.4+time)*7*s,y=WOOD.y-14-(150*s*(1-k)+46*Math.sqrt(s)*k)+d[1]/l*L*e*k;
+    ctx.globalAlpha=al*(1-s)*.85;ctx.fillStyle=i%3?"#e9dfca":"#f0b56a";ctx.beginPath();ctx.arc(x,y,7+17*s,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+// ----- dibujo de las misiones -----
+function h4Suelo(vis){if(!h4Cap()||h4Jefa())return;const S=stH4(),C=funCol(),R=H4.BR;
+  H4.BOY.forEach((o,i)=>{if(!vis(o.x,o.y,R+60))return;const ok=S.boy&1<<i,sw=Math.sin(time*(o.t>0?9:1.6)+i)*(o.t>0?.35:.1);
+    if(!ok){ctx.strokeStyle="#eef5f5";ctx.lineCap="round";ctx.lineWidth=3;ctx.globalAlpha=.55;ctx.beginPath();for(let k=0;k<18;k++){const a=k*TAU/18,u=(time*.9+k*.37)%1,r=R*(.3+.65*u);ctx.moveTo(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r);ctx.lineTo(o.x+Math.cos(a+.1)*(r+30),o.y+Math.sin(a+.1)*(r+30))}ctx.stroke();
+      ctx.globalAlpha=.4;ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x,o.y,R,0,TAU);ctx.stroke();ctx.globalAlpha=1;ctx.lineCap="butt"}
+    ctx.save();ctx.translate(o.x,o.y+Math.sin(time*1.5+i)*3);ctx.rotate(sw);escEl(3,6,26,14,"rgba(6,12,16,.3)");escEl(0,0,24,14,"#8a3f33");escEl(0,-4,22,12,ok?C.amber:"#c0573f");ctx.strokeStyle="#2a2f31";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,-6);ctx.lineTo(0,-46);ctx.lineTo(12,-6);ctx.stroke();
+    ctx.fillStyle="#d8c07a";ctx.beginPath();ctx.moveTo(-9,-16);ctx.quadraticCurveTo(-6,-34,0,-34);ctx.quadraticCurveTo(6,-34,9,-16);ctx.closePath();ctx.fill();ctx.restore()});
+  if(!save.mis.k4g){const D=H4.DOCK;if(vis(D.x,D.y,300)){escAnillo(D.x,D.y,D.r,C.amberR,h4Bits(S.bar)/3);escTexto("Puerto",D.x,D.y-D.r*.75-14/zoom,C.amber,12)}}
+  for(const q of H4.bar)if(vis(q.x,q.y,120)&&(!(S.bar&1<<q.i)||!save.mis.k4g)){if(!(S.bar&1<<q.i))escAnillo(q.x,q.y,72,C.amberR,0);h4BarcaDraw(q,0)}
+  if(!hasA("isla")){const B=H4.PIS[1];if(vis(B.x,B.y,200)){for(let i=0;i<6;i++){const a=i*1.1,r=30+i*14,x=B.x+Math.cos(a)*r,y=B.y+Math.sin(a)*r*.6+Math.sin(time*1.4+i)*3;ctx.save();ctx.translate(x,y);ctx.rotate(a*2+Math.sin(time*.7+i)*.2);ctx.fillStyle=i%2?"#8a6a4a":"#6b4f37";ctx.fillRect(-20,-4,40,8);ctx.restore()}
+      escEl(B.x,B.y,15,11,"#7a5a3c");escEl(B.x,B.y-3,11,7,"#9a7650");escEl(B.x+44,B.y+22+Math.sin(time*2)*2,8,4,"#7fb59a")}}}
+function h4Aire(vis){if(!h4Cap()||h4Jefa()||hasA("isla"))return;const S=stH4(),A=H4.PIS[0],B=H4.PIS[1];ctx.lineWidth=2.4;
+  if(S.pis===0){if(vis(A.x,A.y,400))for(let i=0;i<9;i++){const a=time*.8+i*TAU/9,r=90+i%3*34;bird(A.x+Math.cos(a)*r,A.y-90+Math.sin(a)*r*.6,a+Math.PI/2,i,"#f1ece0",1.5)}}
+  else if(S.pis===1){const u=clamp(H4.gav/11,0,1),h=Math.atan2(B.y-A.y,B.x-A.x),x=lerp(A.x,B.x,u),y=lerp(A.y,B.y,u)-90;for(let i=0;i<9;i++){const c=(i+1)>>1,s=i%2?1:-1,bx=x-Math.cos(h)*c*30-Math.sin(h)*s*c*24,by=y-Math.sin(h)*c*30+Math.cos(h)*s*c*24;if(vis(bx,by,40)){ctx.globalAlpha=Math.min(1,u*8,(1-u)*8);bird(bx,by,h,i,"#f1ece0",1.5)}}ctx.globalAlpha=1}
+  // el humo de la isla se ve desde lejos
+  if(S.pis>=1&&vis(ISL.x,ISL.y-300,500))for(let i=0;i<16;i++){const s=(i/16+time*.12)%1;ctx.globalAlpha=(1-s)*.55;ctx.fillStyle="#d9d2c2";ctx.beginPath();ctx.arc(WOOD.x-s*230+Math.sin(i*2+time)*8*s,WOOD.y-20-s*430,8+30*s,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+// encima del velo de la noche: faroles, hoguera, humo y los ojos abiertos
+function h4Luces(vis){const b=JF.b;if(!b||b.D!==JEFES.galerna||b.out)return;const A=alt();
+  if(b.ph===2&&b.ojos.length&&(b.st==="aire"||b.st==="abre")){const o=b.ojos[0],k=b.st==="aire"?Math.min(1,b.et*3):Math.max(0,1-b.et*.5);
+    ctx.globalCompositeOperation="lighter";ctx.strokeStyle="#e2a94b";ctx.lineCap="round";for(const q of b.bar)if(q.st===1){const y=q.y-14;ctx.globalAlpha=.3*k;ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(q.x,y);ctx.lineTo(o.x,o.y-A);ctx.stroke();ctx.globalAlpha=.55*k;ctx.lineWidth=4;ctx.stroke()}ctx.lineCap="butt";ctx.globalCompositeOperation="source-over"}
+  if(b.ph===3){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.4+.4*dark;glow(GF,WOOD.x,WOOD.y-10,130+8*Math.sin(time*9));ctx.globalCompositeOperation="source-over";h4Humo(b,1);
+    if(H4.grito>0)escTexto("El náufrago: ¡mira adónde se va el humo!",WOOD.x,WOOD.y+70/Math.max(.45,zoom),funCol().amber,13)}
+  if(dark>.05)for(const o of b.ojos)if(o.k>.3&&vis(o.x,o.y,300)){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=dark*.5*o.k;glow(GF,o.x,o.y-A,H4.OJ*.6);ctx.globalCompositeOperation="source-over"}
+  ctx.globalAlpha=1}
+{const u0=stUpdate;stUpdate=function(dt,z,Rd,A,C){h4Update(dt,z,Rd,A,C);u0(dt,z,Rd,A,C)}}
+{const s0=stSuelo;stSuelo=function(vis){h4Suelo(vis);s0(vis)}}
+{const a0=stAire;stAire=function(vis){a0(vis);h4Aire(vis)}}
+{const c0=stCielo;stCielo=function(){if(started&&JF.b&&JF.b.D===JEFES.galerna){const zz=zoom*(1+.035*Math.sin(FEEL.punch*Math.PI)),x0=cam.x-vw/2/zz+FEEL.ox/zz,y0=cam.y-vh/2/zz+FEEL.oy/zz,k=dpr*zz,vw2=vw/zz,vh2=vh/zz,
+    vis=(x,y,m)=>x>x0-m&&x<x0+vw2+m&&y>y0-m&&y<y0+vh2+m;ctx.save();ctx.setTransform(k,0,0,k,-x0*k,-y0*k);h4Luces(vis);ctx.restore()}c0()}}
+queueMicrotask(()=>{const N=window.__nube;if(N)N.h4={H4,stH4,h4Etapa,h4V}});
+/* ---------- fin del capítulo 4 ---------- */
+
 
 
 /* capítulo 1: la presentación (pre*). Los primeros minutos de una partida nueva van paso a paso y cada paso espera a que lo
