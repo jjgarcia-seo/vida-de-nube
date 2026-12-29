@@ -47,7 +47,7 @@ const path = require("path");
     out.cap = ST.stS().cap;
     P.tx = 8380; P.ty = 5330; step(40); out.barrera = ST.stLibre(P.x, P.y) && !ST.stLibre(8380, 5330);
     // el Glotón aparece cuando estás preparada y su combate corre sin errores
-    for (const m of N.MIS) if (m[0] === 1) N.save.mis[m[1]] = 1; P.m = 3; P.w = 300; N.save.hist.seen.h1 = 1;
+    for (const m of N.MIS) if (m[0] === 1) N.save.mis[m[1]] = 1; P.m = 3; P.w = 300; N.save.hist.seen.h1 = 1; N.save.c.sen = 1;
     cards(); step(8); out.jefe = !!(ST.b && !ST.b.out);
     step(30); out.jefeSigue = !!ST.b;
     // al vencerlo se abre el capítulo 2 y llega el rayo

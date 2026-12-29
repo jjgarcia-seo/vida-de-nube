@@ -122,7 +122,7 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     y muro animado) y `STB.abre` las disuelve al abrirse un capítulo (después de la tarjeta de la vieja nube).
   - Al abrir un capítulo (`stAbreYa`) se da su poder (`stPoderes`). Las mejoras de nivel no enseñan acciones nuevas
     (`openLv` filtra `act` sin tener), solo las mejoran. Trueno nuevo: `trueno()`, tecla T, `UPS.trueno`, `TRU`.
-  - Capítulos sin jefe todavía (2–10): se completan al cumplir sus misiones (`stMisionesHechas` → `stCompleta`).
+  - Capítulos sin jefe todavía (5–10): se completan al cumplir sus misiones (`stMisionesHechas` → `stCompleta`).
   - Partidas de antes: `stCapViejo()` las coloca en el capítulo más alto que justifiquen sus poderes, sitios vistos o jefas
     vencidas; marca hechas las misiones anteriores, da los poderes y una tarjeta "El cielo por capítulos". No se quita nada.
   - Ganchos: `stUpdate` en `update()` (al final llama a `stLimpia`, `preUpdate` y `stBarrera`); `stSuelo(vis)` tras `natArboles`, `stAire(vis)` tras `mecDraw`, `stMuro()` antes
@@ -136,6 +136,20 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   - Capítulo 3 (`h3*`, `H3`, `JEFES.humareda`; subsección "Capítulo 3: la Humareda"): los focos de los rescoldos y de la
     Humareda llevan su orden en grande (`h3Numeros`, desde `h3Luces`, encima del velo): 1, 2, 3… de donde viene el viento
     hacia abajo; el siguiente en ámbar palpitando ("apaga este"), los apagados tachados y el que va a volver a prender en rojo.
+  - Capítulo 4 (`h4*`, `H4`, estado `save.c4` con `stH4()`, `JEFES.galerna`; subsección "Capítulo 4: la Galerna", tras el 3):
+    `h4Molino(x,y,R,dt)` es un corro de viento que empuja hacia fuera a tu velocidad máxima sin ráfaga (`h4V()`, vale para
+    todas las formas): solo se llega al centro con la ráfaga. Lo usan las boyas (`k4f`) y el ojo de la jefa. `h4Empuja` =
+    empujar barcas con la ráfaga (`k4g` y fase 2). Pistas de la isla (`k4d`, `H4.PIS`): la flecha solo ayuda a los 45 s.
+    Galerna va por ciclos (`h4Etapa`: sopla → aire → abre → cierra); `h4Golpe` cuenta los arrastrones (6 = derrota); en la
+    fase 2 los faroles de las barcas salvadas señalan el ojo y hacen el golpe más fuerte; en la 3 el humo de la hoguera
+    (`h4Humo`) va hacia el ojo bueno. Pruebas: `window.__nube.h4` y `tests/capitulo4.js` (`TORPE=1` = piloto novato).
+- **Nubecita señuelo** (`sen*`, `SEN`, contador `cnt("sen")`; va justo después del capítulo 4): se pone el dedo sobre la nube, se
+  arrastra y se suelta (`senLanza(dx,dy,largo)`; los toques se capturan en `window` antes que los de `cv`). Al apuntar, `senLento`
+  frena el tiempo en `frame()`. Cuesta tamaño (`senCoste`: 1, 2 o 3; la primera, gratis), 12 s de espera, y se recupera al
+  recogerla. Carga (`senCarga`): `cebo`, `agua` (lloviendo) o `rayo` (con el rayo listo). `senCebo(x,y,R)` da el señuelo que atrae a
+  quien esté en ese punto: lo usan las rivales grandes, `seedPlane`, la Escuadrilla (`escPasada`, `escBomba`) y el Glotón (`gloCebo`).
+  Para que un jefe nuevo pique, llama a `senCebo` en su `update` y a `senRompe` cuando se la coma. Se enseña con el consejo `sen_1`
+  antes del Glotón (a los 75 s él llega aunque no la sueltes). Pruebas: `window.__nube.sen` y `tests/nubecita.js`.
 - **Crecer** (`cre*`, `CRE`, estado `save.crecer` con `stCre()`; va justo antes de "Capítulos (menú de pausa)"): formas de crecer
   además de comer nubes. `grow(1)` = una nube pequeña (vale menos cuanto más grande eres). Vapor (`CRE.vap` por brillo), aire
   caliente (`CRE.sit`: al entrar te levanta; sitios con carga que se gasta en 5 s y vuelve en 110; `sol:1` solo de día y sin invierno; una línea por
@@ -212,7 +226,8 @@ quede nada tras las barreras, la barrera, el Glotón, capítulo 2 con el rayo, l
 puede jugar (nubes, vapor, rivales, sucesos, corrientes, peticiones, fuego, avionetas, la flecha) queda tras una barrera. `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
 `VIAJE_HTML=otra/index.html` mide otra versión); úsalo al tocar rutas o corrientes. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
 capítulos, logros por minuto, huecos sin nada que hacer, cuándo llega y cuándo cae el Glotón); úsalo al tocar números de
-equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla; con `BOT_CAP=3`, en el 3 hasta la Humareda). `npm test` encadena `tests/smoke.js` y `tests/capitulo3.js` (el capítulo 3 de principio a fin). El bot juega la presentación y las misiones del capítulo 1, rodea las barreras con `stRumbo`, no sale del valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
+equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla; con `BOT_CAP=3`, en el 3 hasta la Humareda). `npm test` encadena `tests/smoke.js`, `tests/capitulo3.js` y `tests/capitulo4.js` (los capítulos 3 y 4 de principio a fin) y `tests/nubecita.js` (el señuelo).
+El bot suelta nubecitas cuando está en apuros; con `BOT_SEN=0` no las usa, para comparar. El bot juega la presentación y las misiones del capítulo 1, rodea las barreras con `stRumbo`, no sale del valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
 ## Guías disponibles
