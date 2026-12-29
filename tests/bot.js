@@ -25,7 +25,7 @@ const path = require("path");
 const fs = require("fs");
 const HTML = process.env.BOT_HTML || path.resolve(__dirname, "..", "index.html");
 const NEEDS = JSON.parse(fs.readFileSync(HTML, "utf8").match(/const NEED=(\[[^\]]*\])/)[1]);
-const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = process.argv[4] === "novato", CAP0 = +(process.env.BOT_CAP || 1);
+const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = process.argv[4] === "novato", CAP0 = +(process.env.BOT_CAP || 1), SEN_ON = process.env.BOT_SEN !== "0";
 
 (async () => {
   const browser = await chromium.launch();
@@ -46,7 +46,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   if (CAP0 > 1) await page.evaluate(c => { const N = window.__nube, P = N.P; N.story.stSaltar(c); P.m = Math.max(P.m, 3); P.x = P.tx = N.LAKE.x; P.y = P.ty = N.LAKE.y; P.w = 300; }, CAP0);
 
   // estado del bot dentro de la página
-  await page.evaluate(([nov, needs, cap0]) => {
+  await page.evaluate(([nov, needs, cap0, senOn]) => {
     const N = window.__nube;
     // que el bucle real no avance mientras el bot simula (si hay menú de pausa, lo usamos)
     if (N.pause) N.pause(true);
@@ -62,7 +62,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
     };
     // empezar en un capítulo más adelante (como si se hubiera jugado lo anterior)
     if (cap0 > 1 && N.story) { N.story.stSaltar(cap0); N.P.m = Math.max(N.P.m, cap0 + 1); N.P.w = 100 * N.P.m; N.save.lvl = Math.max(N.save.lvl, 2 * cap0 - 1); window.__bot.capSeen = N.curCap(); window.__bot.lvSeen = N.save.lvl; }
-  }, [NOVATO, NEEDS, CAP0]);
+    window.SEN_ON = senOn;
+  }, [NOVATO, NEEDS, CAP0, SEN_ON]);
 
   const result = [];
   for (let minute = 0; minute < MIN; minute++) {
@@ -93,7 +94,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
           for (const c of cards) { const name = c.querySelector("strong").textContent; const k = Object.keys(N.UPS).find(k => N.UPS[k].n === name); const i = PRIO.indexOf(k); if (i >= 0 && i < bi) { bi = i; best = c; } }
           best.click();
         }
-        document.getElementById("lvPanel").hidden = true;
+        document.getElementById("btnLvClose").click(); // cierra el panel y quita la pausa
       }
       // el Glotón: rescatar nubecitas, esquivar los avisos del suelo y, en la fase 3, empujarlo al portillo con la lluvia
       function pilotoJefe(b, C, Rd) {
@@ -111,6 +112,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
           if (tapa) { setRain(false); if (ST.TRU.cd <= 0) { P.tx = b.x; P.ty = b.y; if (cerca < 380) ST.trueno(); } else { const l = cerca || 1; P.tx = b.x + (P.x - b.x) / l * (b.r + Rd + 120); P.ty = b.y + (P.y - b.y) / l * (b.r + Rd + 120); } return "jefe"; }
           P.tx = f.x; P.ty = f.y; const sobre = b.disp <= 0 && cerca < Rd * .8 + b.r * .5 + 40; setRain(d(P.x, P.y, f.x, f.y) < Rd * .5 && !sobre); return "jefe"; }
         if (b.D.id !== "gloton") return null;
+        // la nubecita señuelo: cuando llevas nubecitas (o en general, si va cargado a por una), al lado contrario del campanario
+        if (SEN_ON && b.ph < 3 && N.sen.senLista() && !b.dig && P.m >= 3 && d(b.x, b.y, P.x, P.y) < 700) { N.sen.senLanza(b.x - ST.GLO.ref.x, b.y - ST.GLO.ref.y, 420); B.sen = (B.sen || 0) + 1; }
         const Rf = ST.GLO.ref;
         if (b.ph < 3) { setRain(false);
           const sig = b.nub.filter(n => n.st === "sigue").length, lib = b.nub.filter(n => n.st === "libre");
@@ -145,6 +148,8 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         const sp = N.seedPlane;
         if (sp && stormy() && d(sp.x, sp.y, P.x, P.y) < R * 2.2) N.strike();
         if (threat && N.curCap() === 3 && !S.mis.k3g && td < R * 2.2 && N.story.TRU.cd <= 0 && P.w > C * .15) N.story.trueno(); // aturdirla con el trueno (misión del capítulo 3)
+        if (SEN_ON && threat && !threat.stun && td < 520 && N.sen.senLista()) { const l = td || 1; N.sen.senLanza(-(threat.y - P.y) / l, (threat.x - P.x) / l, 600); B.sen = (B.sen || 0) + 1; }
+        if (N.sen && N.sen.senTut() && N.sen.senLista()) N.sen.senLanza(1, .3, 400); // el truco de la vieja nube antes del Glotón
         if (threat && !threat.stun) { B.bigNear += .5; const l = td || 1; P.tx = P.x + (P.x - threat.x) / l * 600; P.ty = P.y + (P.y - threat.y) / l * 600; setRain(false); return "huir"; }
         if (sp && !sp.hit && !sp.flee && d(sp.x, sp.y, P.x, P.y) < 900) { // esquivar: perpendicular a su rumbo
           const nx = -Math.sin(sp.a), ny = Math.cos(sp.a); P.tx = P.x + nx * 500; P.ty = P.y + ny * 500; return "esquivar"; }
@@ -152,6 +157,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         if (stormy()) for (const c of N.rivals) if (d(c.x, c.y, P.x, P.y) < R * 1.3 + c.r && c.m >= P.m - 1) { N.strike(); break; }
         // 2b) la Escuadrilla avisa en el suelo: esquivar va antes que beber
         const jb0 = ST && ST.b;
+        if (SEN_ON && jb0 && !jb0.out && jb0.D.id === "escuadrilla" && P.m >= 5 && N.sen.senLista() && jb0.atk < 1) { N.sen.senLanza(1, 0, 600); B.sen = (B.sen || 0) + 1; }
         if (jb0 && !jb0.out && jb0.D.id === "escuadrilla") { const m = pilotoJefe(jb0, cap(), R); if (m) return m; }
         // 3) beber
         if (P.w < C * (B.nov ? .15 : .28) || (B.drinking && P.w < C * (B.nov ? .7 : .9))) {
@@ -201,7 +207,6 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
         if (mis("k1g")) { const q = N.hist.petQ.find(q => libre(q.x, q.y) && q.T.mode !== "fire"); if (q && (q.T.mode === "dry" || P.w > C * .25)) { P.tx = q.x; P.ty = q.y; setRain(q.T.mode !== "dry" && d(q.x, q.y, P.x, P.y) < q.r + R * .3); return "mision"; } }
         if (mis("k1f")) { const S2 = ST.stS(); let rb = null, rd = 1e9; ST.RIN.forEach((o, i) => { if ((S2.rin || 0) >> i & 1) return; const k = d(o.x, o.y, P.x, P.y); if (k < rd && k < B.see) { rd = k; rb = o; } }); if (rb) { P.tx = rb.x; P.ty = rb.y; setRain(false); return "mision"; } }
         if (mis("k2a")) spots.push([8380, 5330]);
-        if (mis("k4b")) spots.push([2300, 6000]);
         if (mis("k2c")) spots.push([3600, 3700]);
         if (spots.length && P.w > C * .4) { let best = spots[0], bd = 1e9; for (const q of spots) { const k = d(q[0], q[1], P.x, P.y); if (k < bd) { bd = k; best = q; } }
           if (bd > 200 || !B.spotT) { B.spotT = 0; }
@@ -292,6 +297,7 @@ const MIN = +(process.argv[2] || 25), SEED = +(process.argv[3] || 1), NOVATO = p
   console.log("Logros: " + ach + " en " + MIN + " min (" + (ach / MIN).toFixed(2) + "/min) · a los 5 min: " + (result[4] || {}).ach + " · a los 10 min: " + (result[9] || {}).ach);
   if (avisos) { let mx = 0; for (const a of avisos) mx = Math.max(mx, avisos.filter(b => b[0] >= a[0] && b[0] < a[0] + 60).length);
     console.log("Avisos de logro: " + avisos.length + " (juntan " + avisos.reduce((s, a) => s + a[1], 0) + " logros) · como mucho " + mx + " en 60 s · " + avisos.map(a => fmt(a[0]) + (a[1] > 1 ? "×" + a[1] : "")).join(" ")); }
+  console.log("Nubecitas señuelo: " + (B.sen || 0) + " sueltas en apuros");
   console.log("Evaporaciones: " + B.evap + " · veces que encoge: " + B.shrink + " · tamaño perdido por causa: " + JSON.stringify(B.why || {}) + " · segundos sin agua: " + Math.round(B.dryT));
   console.log("Encuentros con rivales más grandes (a menos de 900): " + (B.enc || 0) + " · tiempo huyendo (s): " + Math.round(B.bigNear) + " · avionetas: " + B.planes + " (le dieron " + B.planeHits + ", esquivadas " + B.dodge + ")");
   console.log("Huecos >20 s sin nada notable: " + B.gaps.length + " " + JSON.stringify(B.gaps) + " · el más largo: " + Math.round(B.longGap) + " s");

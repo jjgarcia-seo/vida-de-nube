@@ -127,3 +127,37 @@ Ideas del dueño para más adelante (probablemente capítulos 9–10 o después 
   Puede ser parte de la Tormenta Perfecta del capítulo 10 o un reto que se desbloquea después del final.
 - Estos logros deberían sentirse como el gran premio de haber llegado lejos: cámara muy alejada, cielo oscurecido
   en medio mundo, la gente de varias regiones reaccionando y un efecto visual memorable.
+
+## Cuaderno de mecánicas
+
+La idea común: que cada mecánica obligue a **decidir** algo, que sirva para defenderse y para atacar, y que el jugador
+descubra solo para qué más vale. Ninguna debe necesitar un botón nuevo si se puede hacer con un gesto o con un poder que ya existe.
+
+### Hecha
+
+- **La nubecita señuelo** (idea del dueño, v16). Dedo sobre la nube, arrastrar y soltar. Se enseña en el capítulo 1.
+  Pican las rivales grandes, las avionetas, la Escuadrilla y el Glotón. La Humareda y Galerna todavía no reaccionan a ella.
+
+### Apuntadas (propuestas, sin hacer ni acordar en detalle)
+
+| Mecánica | Para defenderte | Para atacar o resolver | Capítulo |
+|---|---|---|---|
+| **Helarte**: con frío te vuelves de hielo; pesas más y resbalas, y al sol te derrites | Los vientos no te mueven | Dejarte caer sobre la nieve y soltar un alud | 5 |
+| **Bola de nieve**: con nevada, la nubecita sale helada y rueda cuesta abajo, cada vez mayor | Tapa el paso a quien te sigue | Rompe hielo y arrastra a Cierza | 5 |
+| **Mancharte**: al pasar por humo, ceniza, arena o sal, tu lluvia cambia | La lluvia de barro apaga y ciega a los drones | Barro que tapa chimeneas; sal que derrite hielo | 6 y 7 |
+| **Cargarte de luz**: pasar por las torres de alta tensión te carga; el siguiente rayo salta de una cosa a otra | Escudo eléctrico corto | Encadenar farolas, subestación y drones (lleva al "Apagón total") | 6 |
+| **Tu sombra**: lo que tapas se enfría y descansa | Caravanas y animales te siguen y te ayudan | Enfriar arena o máquinas, despertar flores de noche | 7 |
+| **Espejismos**: oasis y nubes falsas; lo falso no tiene sombra | No malgastar agua ni caer en trampas | Encontrar los núcleos de verdad de Siroca | 7 |
+| **Dejar una parte de ti**: la nubecita se queda pisando un sitio mientras tú vas a otro | Entretiene a los focos | Abrir puertas de la base que piden dos nubes a la vez | 8 |
+| **Hacer de nube normal**: quedarte quieta entre otras nubes para que no te vean | Focos y radares pasan de largo | Colarte y robar energía al Proyecto Nube Cero | 8 |
+| **Remolino con el dedo**: girar en círculos alrededor de algo lo hace girar | Desviar olas y barcos | Crear una tromba y quitarle el calor al Huracán | 9 |
+| **Tu bandada**: las nubecitas que has ayudado te siguen y eliges formación (flecha, escudo o corro) | El escudo recibe el golpe | La flecha empuja; el corro llueve a la vez | 9 y 10 |
+| **Arcoíris**: lluvia y sol a la vez trazan un puente que dura poco | Calma a las rivales que toca | Señala secretos; une regiones para el final | 10, y como secreto antes |
+| **Girar el viento**: elegir de dónde sopla durante unos segundos | Apartar humo, arena y perseguidoras | Juntar todas las nubes para la gran tormenta | 10 |
+
+### Mejoras posibles de la nubecita
+
+- Mejora de nivel: soltar dos a la vez o que aguante más.
+- Que cada jefe reaccione a su manera: a la Humareda le da de comer (mala idea usarla), Galerna se la lleva y enseña hacia
+  dónde soplará, los drones de la Fábrica la persiguen, el Nube Cero se atasca con ella.
+- Que copie la forma de nube que lleves puesta.
