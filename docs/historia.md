@@ -118,6 +118,16 @@ vencidas, se le coloca en el capítulo que corresponda y conserva lo que tiene. 
 3. **Fase C**: probarlo de principio a fin, ajustar la dificultad y ampliar el bot para que juegue
    capítulos.
 
+## Pendiente de arreglar
+
+- **Capítulo 2: demasiadas corrientes durante la Escuadrilla** (lo notó el dueño jugando la v16). Aparecen sin parar mientras
+  esquivas avionetas y estorban el movimiento. Medido: en 3 minutos de combate salen 6, hay una cerca el 86 % del tiempo y te
+  arrastran 13 s; con la Galerna, 1 corriente, el 4 % y 0 s.
+  - Causa: la Humareda, la Galerna y Cierza quitan las corrientes de su zona, pero la Escuadrilla no (y el Glotón tampoco).
+    Además, el director de ritmo toma el combate por un rato tranquilo y a los 12 s adelanta otra (`FUN.quiet`).
+  - Arreglo propuesto: con cualquier jefe en marcha, que no nazcan corrientes sueltas y se deshagan las que crucen su zona
+    (`h4SinCorriente` ya lo hace), mejor en el molde común para que valga también para los jefes que vengan.
+
 ## Ideas guardadas para la parte final del juego
 
 Ideas del dueño para más adelante (probablemente capítulos 9–10 o después del final). No están hechas:
