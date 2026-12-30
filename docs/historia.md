@@ -62,6 +62,9 @@ son necesarias para un jefe concreto.
    contraviento y la deshaces cuando abre el ojo.
 5. **Cierza, la Ventisca** (montaña). Te congela y te frena. Antes llevas a los montañeros al refugio
    para que enciendan hogueras que la debilitan; al final la entierras bajo su propio alud.
+   **Hecha (v17).** Misiones: abrir las pistas de esquí, romper los tapones de hielo con bolas de nieve, soltar las cornisas a
+   tiempo y guiar a la cordada. Combate: les haces de abrigo con la antorcha, le rompes la coraza a bolazos y sueltas la
+   cornisa con un rayo cuando la tienes debajo.
 6. **La Fábrica** (industria). El jefe es el edificio: chimeneas con humo tóxico y drones. Te escondes
    con la niebla, provocas el apagón con el rayo en la subestación, tapas las chimeneas con lluvia y
    la rematas con un tornado sobre la torre central.
@@ -136,14 +139,15 @@ descubra solo para qué más vale. Ninguna debe necesitar un botón nuevo si se 
 ### Hecha
 
 - **La nubecita señuelo** (idea del dueño, v16). Dedo sobre la nube, arrastrar y soltar. Se enseña en el capítulo 1.
-  Pican las rivales grandes, las avionetas, la Escuadrilla y el Glotón. La Humareda y Galerna todavía no reaccionan a ella.
+  Pican las rivales grandes, las avionetas, la Escuadrilla, el Glotón y Cierza. La Humareda y Galerna todavía no reaccionan a ella.
+- **Bola de nieve** (v17, capítulo 5). Nieva en la montaña y suelta la nubecita sobre la nieve fresca: rueda cuesta abajo y
+  crece. Rompe hielo, aplasta rivales y agrieta la coraza de Cierza.
 
 ### Apuntadas (propuestas, sin hacer ni acordar en detalle)
 
 | Mecánica | Para defenderte | Para atacar o resolver | Capítulo |
 |---|---|---|---|
-| **Helarte**: con frío te vuelves de hielo; pesas más y resbalas, y al sol te derrites | Los vientos no te mueven | Dejarte caer sobre la nieve y soltar un alud | 5 |
-| **Bola de nieve**: con nevada, la nubecita sale helada y rueda cuesta abajo, cada vez mayor | Tapa el paso a quien te sigue | Rompe hielo y arrastra a Cierza | 5 |
+| **Helarte**: con frío te vuelves de hielo; pesas más y resbalas, y al sol te derrites | Los vientos no te mueven | Dejarte caer sobre la nieve y soltar un alud | Pendiente de sitio |
 | **Mancharte**: al pasar por humo, ceniza, arena o sal, tu lluvia cambia | La lluvia de barro apaga y ciega a los drones | Barro que tapa chimeneas; sal que derrite hielo | 6 y 7 |
 | **Cargarte de luz**: pasar por las torres de alta tensión te carga; el siguiente rayo salta de una cosa a otra | Escudo eléctrico corto | Encadenar farolas, subestación y drones (lleva al "Apagón total") | 6 |
 | **Tu sombra**: lo que tapas se enfría y descansa | Caravanas y animales te siguen y te ayudan | Enfriar arena o máquinas, despertar flores de noche | 7 |

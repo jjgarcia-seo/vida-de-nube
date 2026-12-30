@@ -538,7 +538,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,52px);lin
 
   <div class="overlay" id="intro">
     <div class="card">
-      <p class="eyebrow">Versión 16 · modo historia</p>
+      <p class="eyebrow">Versión 17 · modo historia</p>
       <h1>Vida de Nube</h1>
       <p>Eres una nube recién nacida sobre el lago de un valle. <b>Toca el mapa o usa el joystick</b> para flotar (se cambia en Ajustes). En <b>Objetivos</b>, arriba a la izquierda, están tus misiones.</p>
       <p><b>Bebe</b> sobre el lago, <b>come</b> otras nubes para crecer y <b>llueve</b> donde haga falta: la sombra en el suelo marca dónde cae tu lluvia. El sol te evapora: sin agua encoges.</p>
@@ -4565,11 +4565,6 @@ const MIS=[
  [4,"k4c","Surfea una corriente de viento",()=>stF().surf,1],
  [4,"k4d","Encuentra la isla perdida, mar adentro",()=>hasA("isla"),1],
  [4,"k4e","Rescata al náufrago con agua y con fuego",()=>hasA("rescate"),1],
- [5,"k5a","Sal del valle en una corriente larga",()=>stVj().rides,1],
- [5,"k5b","Llega a la alta montaña",()=>save.seen.nieve?1:0,1],
- [5,"k5c","Haz nevar (tecla G o botón Nevada)",()=>ct("snow"),1],
- [5,"k5d","Bebe agua en la nieve",()=>stVj().agua?1:0,1],
- [5,"k5e","Haz nevar de día en el pueblo de montaña para que jueguen los niños",()=>hasA("m_ninos"),1],
  [6,"k6a","Visita la zona industrial",()=>save.seen.industria?1:0,1],
  [6,"k6b","Deja un rastro de niebla densa (tecla F)",()=>ct("fogUse"),1],
  [6,"k6c","Baja al valle del deshielo",()=>save.seen.deshielo?1:0,1],
@@ -4673,7 +4668,6 @@ const MIS_WHERE={
  k2a:()=>H_CITY,k2b:()=>hRival(0),k2c:()=>[3600,3700,300],k2d:()=>seedPlane&&[seedPlane.x,seedPlane.y,60],k2e:hField,
  k3b:()=>[FORESTS[0].x,FORESTS[0].y,800],k3c:()=>crows.st==="in"||crows.st==="eat"?[crows.x,crows.y,120]:hField(),k3d:()=>hRival(0),k3e:()=>hXY(hNear(trees,t=>t.st===1),50),
  k4b:()=>[PORT.x,PORT.y,220],k4d:()=>[ISL.x,ISL.y,250],k4e:()=>[ISL.x,ISL.y,120],
- k5a:()=>stPuerta(),k5b:()=>[12650,2900,500],k5d:()=>vjNear(VJ_HOYO),k5e:()=>[REG.puebloMonte.x,REG.puebloMonte.y,250,dark>.75?"de noche los niños duermen: espera al día":""],
  k6a:()=>[13300,5800,600],k6c:()=>[REG.vlago.x,REG.vlago.y,500],k6d:()=>hRival(0),k6e:()=>vjNear(VJ.act.filter(e=>e.k!=="volcan").map(e=>[e.x,e.y,300])),
  k7a:()=>[REG.oasis.x,REG.oasis.y,200],k7c:()=>[REG.arenales.x,REG.arenales.y,230],k7d:()=>hRival(0),
  k8a:()=>dark<.5?[REG.oasis.x,REG.oasis.y,700,"espera a la noche: verás unas luces"]:BS.luz?[BS.luz.x,BS.luz.y,80]:[REG.oasis.x,REG.oasis.y,700],
@@ -6727,7 +6721,7 @@ function senMira(){const a=SEN.a,on=!!(a&&a.on);if(SEN.on!==on){SEN.on=on;TIP.st
     ctx.strokeStyle="rgba("+col+",.95)";ctx.lineWidth=4*u;ctx.setLineDash([2*u,12*u]);ctx.lineDashOffset=-performance.now()*.04*u;ctx.beginPath();ctx.moveTo(P.x,cy);ctx.quadraticCurveTo(mx,my,x,ty);ctx.stroke();ctx.setLineDash([]);
     ctx.lineWidth=3*u;ctx.beginPath();ctx.ellipse(x,y,44,26,0,0,TAU);ctx.stroke();ctx.globalAlpha=.8;ctx.fillStyle="rgba("+col+",1)";puffPath(x,ty,30,SEN.mp||(SEN.mp=mkPuffs(5)),1);ctx.fill();ctx.globalAlpha=1;
     const m=senCoste(),tx=clamp(x,x0+90*u,x0+(vw-90)*u),hu=62*Math.max(1,u*.6),ry=(ty-hu-y0)/u<165?y+50*Math.max(1,u*.6):ty-hu; // si quedaría bajo el marcador de arriba, el rótulo va debajo
-    rot(SEN_TXT[q],tx,ry,"rgba("+col+",1)");rot(m?"−"+m+" tamaño":"gratis",tx,ry+18*u,"#ece6d8")}
+    rot(h5Fresca(x,y)?"nieve fresca: ¡rodará!":SEN_TXT[q],tx,ry,"rgba("+col+",1)");rot(m?"−"+m+" tamaño":"gratis",tx,ry+18*u,"#ece6d8")}
   ctx.restore()}
 {const u0=stUpdate;stUpdate=function(dt,z,Rd,A,C){u0(dt,z,Rd,A,C);if(started)senUpdate(dt)}}
 {const s0=stSuelo;stSuelo=function(vis){s0(vis);senSuelo(vis)}}
@@ -6735,6 +6729,249 @@ function senMira(){const a=SEN.a,on=!!(a&&a.on);if(SEN.on!==on){SEN.on=on;TIP.st
 {const c0=stCielo;stCielo=function(){c0();if(started)senMira()}}
 queueMicrotask(()=>{const N=window.__nube;if(N)N.sen={SEN,centro:()=>[vw/2+(P.x-cam.x)*zoom,vh/2+(P.y-alt()-cam.y)*zoom],senLanza,senLista,senCarga,senCoste,senMax,senTut,senCebo,senLento}});
 /* ---------- fin de la nubecita señuelo ---------- */
+
+/* ---------- Capítulo 5: Cierza, la Ventisca ---------- */
+// Capítulo 5: la alta montaña. Poder: la nevada. Jefa: Cierza. Todo vive aquí (H5, h5*).
+// · Bola de nieve (H5.bol): la nevada deja nieve fresca (MEC.snows). Una nubecita señuelo que cae sobre nieve fresca, en la
+//   montaña, se hace bola y rueda cuesta abajo (siempre hacia el sur). Crece mientras pisa nieve fresca (g: 0–1,4) y se la
+//   lleva por delante; fuera de ella encoge. Si se para sin dar a nada, vuelve a ser nubecita y la puedes recoger.
+// · Misiones: k5f abrir las tres pistas de Pico Blanco, k5g tres tapones de hielo a bolazos (H5.TAP), k5h soltar a tiempo las dos
+//   cornisas (nvAludFin) y k5i guiar a la cordada al refugio (se pierde sola cuando te acercas al glaciar).
+// · La jefa (JEFES.cierza). Su soplo es una franja avisada: te hiela (H5.fr, 0–1; al llenarse te congela: 3 veces = derrota).
+//   Va a por tu nubecita si la tiene cerca. Fase 1: la cordada lleva una antorcha de hoguera en hoguera; si el soplo les da, se
+//   apaga; tú (o la nubecita) les haces de abrigo si estáis delante. Un rayo cerca vuelve a prenderla. Fase 2: coraza de
+//   hielo; solo la rompe una bola de nieve grande. Fase 3: sin coraza, te persigue mientras su nieve carga la gran cornisa
+//   (b.co); un rayo (o un trueno) la suelta: el alud la golpea si está debajo, más cuanto más cargada y más abajo la pille.
+//   Junto a una hoguera se te pasa el frío y se bebe el deshielo, unos 5 s: luego queda en brasas 14 s.
+// Ganchos (envolturas): stUpdate → h5Update, stSuelo → h5Suelo, stAire → h5Aire, stCielo → h5Luces, nvCordada, nvAludFin.
+// Estado en save.c5 (stH5()): pis, tap, cor (bits), r0 (rescates al empezar), gan.
+CAPI[5].jefe="cierza";
+HIST.h5=["Arriba del todo","Detrás de las montañas hay cumbres nevadas todo el año. Allí tu lluvia cae como nieve, y con la nevada dejas un manto de nieve fresca. Un secreto de vieja: una nubecita que cae en nieve fresca, cuesta abajo, no se queda quieta. Bebe en los agujeros del lago helado, que arriba no hay ríos, y ten cuidado con lo que cuelga de las cumbres."];
+HIST.v5=["Deshielo","Las cumbres respiran otra vez. Al sureste, el humo de las fábricas se dispersa."];
+MIS.push([5,"k5f","Abre las tres pistas de Pico Blanco haciendo nevar de arriba abajo",()=>h4Bits(stH5().pis),3],
+ [5,"k5g","Rompe los tres tapones de hielo de la carretera con bolas de nieve",()=>h4Bits(stH5().tap),3],
+ [5,"k5h","Suelta con un rayo las dos cornisas antes de que el alud llegue a las casas",()=>h4Bits(stH5().cor),2],
+ [5,"k5i","Guía a la cordada perdida hasta el refugio del glaciar",()=>ct("nvRes")>(stH5().r0||0)?1:0,1]);
+ACH.push(["jf_cierza","Bajo su propio alud","Entierra a Cierza, la Ventisca, bajo la nieve que ella misma amontonó."],
+ ["jf_abrigo","Abrigo de nube","Vence a Cierza sin que se apague ni una vez la antorcha de los montañeros."],
+ ["h5_bola","¡Ahí va esa!","Aplasta a una nube rival con una bola de nieve."]);
+RL_LIST.estaciones.push("jf_cierza","?jf_abrigo");RL_LIST.tormenta.push("?h5_bola");RL_HINT.jf_abrigo="Alguien lleva una antorcha en plena ventisca. ¿Y si te pones delante?";RL_HINT.h5_bola="Las nubes rivales también suben a la montaña. Y la nieve rueda.";
+function stH5(){if(!save.c5)save.c5={v:1,pis:0,tap:0,cor:0,r0:ct("nvRes"),gan:0};return save.c5}
+const H5={sv:null,fr:0,bol:[],TAP:[{x:13560,y:3500},{x:14900,y:3566},{x:15350,y:3562}],AR:{x:17600,y:2420,r:1100},
+  HOG:[{x:17330,y:2900},{x:17800,y:2790},{x:17600,y:2400}],COR:{x:17560,y:1800,pts:[[17560,1800],[17600,2100],[17580,2450],[17640,2800],[17620,3060]]},uiT:0,calT:0,der:0}; // der: derrotas seguidas; en la fase 1 sopla algo menos a menudo
+H5.COR.P=nvPath(H5.COR.pts,30);H5.sp={x:-9999,y:-9999,hit(){h5Alud(1)}};SPECIAL.push(H5.sp);
+const h5Cap=()=>curCap()===5&&!stS().jef.cierza;
+const h5Jefa=()=>{const b=JF.b;return b&&!b.out&&b.D===JEFES.cierza?b:null};
+// nieve fresca bajo un punto (la que deja la nevada), solo en la montaña
+function h5Fresca(x,y){if(curCap()<5||!REGSNOW[zoneAt(x,y)])return null;for(const s of MEC.snows)if(s.s>=.3&&s.life>1&&dist(s.x,s.y,x,y)<s.r)return s;return null}
+/* ----- la bola de nieve ----- */
+const h5R=o=>14+34*Math.min(1.3,o.g);
+function h5Bolas(dt){
+  for(const q of SEN.l)if(!q.fin&&q.t>.45){const s=h5Fresca(q.x,q.y);if(!s)continue;q.fin=1;H5.bol.push({x:q.x,y:q.y,m:q.m,k:q.k,g:.25,v:60,t:0,l:0,a:0,s:[]});whoosh();floats.push({x:q.x,y:q.y-70,t:1.6,txt:"¡a rodar!"})}
+  const b=h5Jefa(),S=stH5();
+  for(const o of H5.bol){o.t+=dt;o.v=Math.min(380,o.v+dt*300);
+    // un poco de ayuda: se desvía hacia lo que tiene delante
+    let tx=null,td=1e9;const mira=(x,y,m)=>{const d=y-o.y;if(d>-20&&d<750&&Math.abs(x-o.x)<m&&d<td){td=d;tx=x}};
+    if(h5Cap())H5.TAP.forEach((p,i)=>{if(!(S.tap&1<<i))mira(p.x,p.y,150)});if(b&&b.ph===2)mira(b.x,b.y,170);for(const c of rivals)mira(c.x,c.y,120);
+    if(tx!==null)o.x+=clamp(tx-o.x,-1,1)*Math.min(Math.abs(tx-o.x),85*dt);
+    const ny=o.y+o.v*dt;if(!stLibreR(o.x,ny)||!REGSNOW[zoneAt(o.x,ny)]){h5Para(o);continue}
+    const st=o.v*dt,s=h5Fresca(o.x,ny);o.y=ny;o.l+=st;o.a+=st/h5R(o);
+    if(s){o.g=Math.min(1.4,o.g+st/400);if(!o.s.includes(s))o.s.push(s)}else o.g=Math.max(.15,o.g-st/1500);
+    if(Math.random()<dt*30)sparks.push({x:o.x+rnd(-1,1)*h5R(o),y:o.y-6,vx:rnd(-70,70),vy:rnd(-80,-10),t:.4});
+    const R=h5R(o);
+    if(h5Cap())H5.TAP.forEach((p,i)=>{if(o.fin||S.tap&1<<i||dist(o.x,o.y,p.x,p.y)>R+58)return;
+      if(o.g>=.7){S.tap|=1<<i;h5Rota(o,1);feedback("large",p.x,p.y);gain(25,p.x,p.y);karma(2);sOk();for(let k=0;k<20;k++){const a=Math.random()*TAU,v=rnd(90,300);sparks.push({x:p.x,y:p.y-14,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-50,t:rnd(.4,.9)})}
+        floats.push({x:p.x,y:p.y-90,t:2.6,big:1,txt:"¡camino abierto! "+h4Bits(S.tap)+" de 3"});misSig="";persist()}
+      else{h5Rota(o,0);floats.push({x:p.x,y:p.y-90,t:2.6,bad:1,txt:"rebota: necesita rodar más por nieve fresca"})}});
+    if(o.fin)continue;
+    for(const c of rivals)if(dist(o.x,o.y,c.x,c.y)<R+c.r*.6){const n=Math.max(1,Math.ceil(c.m*.55*Math.min(1,o.g)));c.m=Math.max(1,c.m-n);c.r=52+24*Math.sqrt(c.m);c.stun=Math.max(c.stun,4);c.mas=4;c.sen=1;h5Rota(o,1);unlock("h5_bola");gain(10,c.x,c.y);floats.push({x:c.x,y:c.y-c.r-80,t:2,txt:"¡bolazo! −"+n});break}
+    if(o.fin)continue;
+    if(b&&b.ph===2&&dist(o.x,o.y,b.x,b.y)<R+b.r*.62){h5Bolazo(b,o);continue}
+    if(o.l>1150||o.t>6)h5Para(o)}
+  H5.bol=H5.bol.filter(o=>!o.fin)}
+// se deshace al chocar; si ha servido de algo, tu trozo de nube vuelve contigo
+function h5Rota(o,ok){o.fin=1;for(const s of o.s)s.life=Math.min(s.life,2.5);const R=h5R(o);noiseShot(.5,"lowpass",700,120,.4,AU.sfx);
+  for(let i=0;i<8;i++)puff(o.x+rnd(-1,1)*R,o.y-10+rnd(-1,1)*R*.6,rnd(-90,90),rnd(-70,10),R*.5,.9);
+  if(ok&&o.m){P.m+=o.m;floats.push({x:P.x,y:P.y-alt()-rad()*.7,t:1.8,txt:"tu nubecita vuelve: +"+o.m+" tamaño"})}else if(!ok)h5Nub(o)}
+function h5Para(o){o.fin=1;for(const s of o.s)s.life=Math.min(s.life,2.5);h5Nub(o)}
+function h5Nub(o){SEN.l.push({x:o.x,y:o.y,x0:o.x,y0:o.y,z0:0,tx:o.x,ty:o.y,k:"cebo",m:o.m,t:1.3,ph:0,r:32,pf:mkPuffs(5),mio:0});}
+/* ----- misiones ----- */
+{const f0=nvAludFin;nvAludFin=function(a){const ok=!a.hit&&a.ray&&a.k>=.5;f0(a);if(!h5Cap()||!a.ray)return;const S=stH5(),e=nvAt(REG.cornisas[a.i].P,a.reach);
+  if(ok&&!(S.cor&1<<a.i)){S.cor|=1<<a.i;floats.push({x:e[0],y:e[1]+30,t:3,txt:"cuanta más nieve carga, más lejos llega"});misSig="";persist()}
+  else if(!ok&&!a.hit)floats.push({x:e[0],y:e[1]+30,t:3,bad:1,txt:"apenas tenía nieve: deja que se cargue más"})}}
+{const c0=nvCordada;nvCordada=function(dt,rc,Rd){const b=h5Jefa(),K=NV.cl;if(b){K.st="refugio";K.wait=30;for(const m of K.m){m.x=REG.refugio.x;m.y=REG.refugio.y}return}
+  if(h5Cap()&&!save.mis.k5i&&started&&(K.st==="refugio"||K.st==="sube"||K.st==="cima"||K.st==="baja")&&dist(P.x,P.y,REG.glaciar.x,REG.glaciar.y)<1500){K.s=.55*NV_RUTA.tot;K.st="sube";nvPerder("bengala")}
+  // con prisa: en el capítulo 5 van a buen paso detrás de ti
+  const x=K.m[0].x,y=K.m[0].y;c0(dt,rc,Rd);if(h5Cap()&&K.st==="guia"){K.m[0].x+=(K.m[0].x-x)*.8;K.m[0].y+=(K.m[0].y-y)*.8}}}
+const h5Agua=()=>P.w<cap()*.28?[...vjNear(VJ_HOYO).slice(0,2),70,"bebe en los agujeros del lago"]:null;
+Object.assign(MIS_WHERE,{
+  k5f:()=>{const w=h5Agua();if(w)return w;const S=stH5(),L=REG.pistas.map((p,i)=>[p,i]).filter(q=>!(S.pis&1<<q[1])),st=stNv();if(!L.length)return null;
+    // la pista que más nieve tiene, y en ella el tramo que peor está
+    L.sort((a,b)=>st.pi[b[1]].reduce((x,y)=>x+y)-st.pi[a[1]].reduce((x,y)=>x+y));const [p,i]=L[0],k=st.pi[i].findIndex(v=>v<.6),a=nvAt(p.P,p.P.tot*((k<0?0:k)+.5)/4);return[a[0],a[1],90,dist(P.x,P.y,a[0],a[1])<500?"aquí falta nieve":""]},
+  k5g:()=>{const w=h5Agua();if(w)return w;const S=stH5(),o=hNear(H5.TAP,o=>!(S.tap&1<<H5.TAP.indexOf(o)));if(!o)return null;return dist(P.x,P.y,o.x,o.y)>700?[o.x,o.y,90]:h5Fresca(o.x,o.y-260)?[o.x,o.y-420,60,"suelta aquí la nubecita"]:[o.x,o.y-260,60,"nieva aquí, ladera arriba"]},
+  k5h:()=>{const S=stH5(),st=stNv(),i=[1,0].find(i=>!(S.cor&1<<i));if(i===undefined)return null;const c=REG.cornisas[i];if(P.w<cap()*.32)return h5Agua()||[...vjNear(VJ_HOYO).slice(0,2),70,"el rayo pide agua"];return[c.x,c.y,70,st.co[i]<.5?"aún le falta nieve":"ahora, un rayo"]},
+  k5i:()=>{const K=NV.cl;return K&&(K.st==="perdida"||K.st==="guia")?K.st==="guia"&&dist(P.x,P.y,K.m[0].x,K.m[0].y)<rad()+110?[REG.refugio.x,REG.refugio.y,80,"te siguen: despacio"]:[K.m[0].x,K.m[0].y,60]:[REG.glaciar.x-300,REG.glaciar.y+200,400]}});
+/* ----- la jefa ----- */
+const H5_HEL=3,H5_APA=6;
+function h5Frio(b,n,txt){if(MEC.frz>0)return;H5.fr+=n*(fm().armor||1);if(txt)floats.push({x:P.x,y:P.y-alt()-rad(),t:1.6,bad:1,txt});
+  if(H5.fr>=1){H5.fr=.25;MEC.frz=2.4;b.hel++;hurt(.1,0);zap();feedback("large",P.x,P.y);floats.push({x:P.x,y:P.y-alt()-rad()*1.3,t:2.6,big:1,bad:1,txt:"¡congelada! ("+b.hel+"/"+H5_HEL+")"});if(b.hel>=H5_HEL)b.pierde="te ha dejado hecha un témpano"}}
+const h5U=(o,x,y)=>(x-o.x)*Math.cos(o.a)+(y-o.y)*Math.sin(o.a);
+// el soplo: una franja desde ella hacia su objetivo
+function h5Sopla(b,tx,ty){const a=Math.atan2(ty-b.y,tx-b.x),l=Math.max(850,dist(b.x,b.y,tx,ty)+380);tone("sine",700,240,1.4,.05,AU.sfx);
+  return jfAviso(b,{k:"franja",x:b.x,y:b.y,a,l,w:215,t:b.ph===1?1.9:1.6,golpe:o=>{b.sop={x:o.x,y:o.y,a:o.a,l:o.l,w:o.w,t:1};whoosh();whoosh();noiseShot(1.1,"bandpass",1800,500,.3,AU.sfx,.7);
+    const M=b.mo,nub=SEN.l.filter(q=>!q.fin&&jfDentro(o,q.x,q.y)),pd=jfDentro(o,P.x,P.y);
+    if(b.ph===1&&jfDentro(o,M.x,M.y)&&M.ant){const um=h5U(o,M.x,M.y),tapa=(x,y,m)=>{const u=h5U(o,x,y),v=Math.abs((M.x-x)*Math.sin(o.a)-(M.y-y)*Math.cos(o.a));return u<um+15&&um-u<rad()+260&&v<m};
+      if(pd&&tapa(P.x,P.y,rad()*.7+25)){b.abr++;gain(6,P.x,P.y);floats.push({x:M.x,y:M.y-60,t:2,txt:"¡les haces de abrigo!"})}
+      else if(nub.some(q=>tapa(q.x,q.y,85)))floats.push({x:M.x,y:M.y-60,t:2,txt:"¡la nubecita para el soplo!"});
+      else h5Apaga(b)}
+    if(pd)h5Frio(b,.37,"¡te hiela!");else if(dist(P.x,P.y,b.x,b.y)<o.l)b.esq++;
+    for(const q of nub)senRompe(q,"¡helada!",1);
+    if(b.ph>1)for(const h of b.hog)if(h.on&&jfDentro(o,h.x,h.y)){h.off=12;floats.push({x:h.x,y:h.y-60,t:1.8,bad:1,txt:"la hoguera se apaga un rato"})}}})}
+function h5Apaga(b){const M=b.mo;M.ant=0;M.st="helada";M.t=3;b.apa++;zap();floats.push({x:M.x,y:M.y-60,t:2.4,bad:1,big:1,txt:"¡sin antorcha! ("+b.apa+"/"+H5_APA+")"});if(b.apa>=H5_APA)b.pierde="ha obligado a los montañeros a volver al refugio"}
+// la cordada: de hoguera en hoguera con la antorcha; si se apaga, vuelve a por fuego a la última encendida (o al refugio)
+function h5Cordada(b,dt,E){const M=b.mo,R=REG.refugio,H=b.hog[M.i],nv=nvRain(),mal=nv&&dist(nv[0],nv[1],M.x,M.y)<E.Rd+30,v=(M.st==="vuelve"?80:34)*(mal?.35:1);
+  const va=(x,y)=>{const d=dist(x,y,M.x,M.y)||1,s=Math.min(d,v*dt);M.x+=(x-M.x)/d*s;M.y+=(y-M.y)/d*s;M.ang=Math.atan2(y-M.y,x-M.x);return d<14};
+  if(mal&&time-H5.calT>5){H5.calT=time;floats.push({x:M.x,y:M.y-60,t:1.8,bad:1,txt:"¡así no vemos nada!"})}
+  for(const q of bolts)if(!q._h5){q._h5=1;if(!M.ant&&dist(q.x,q.y,M.x,M.y)<230){M.ant=1;M.st="anda";gain(10,M.x,M.y);floats.push({x:M.x,y:M.y-60,t:2.2,big:1,txt:"¡antorcha encendida!"})}
+    else if(H&&!H.on&&dist(q.x,q.y,H.x,H.y)<150)floats.push({x:H.x,y:H.y-60,t:2.4,txt:"la leña está helada: hace falta la antorcha"})}
+  if(!H){va(H5.HOG[1].x-60,H5.HOG[1].y+40);M.quieta=1}
+  else if(M.st==="helada"){M.t-=dt;if(M.t<=0)M.st="vuelve"}
+  else if(M.st==="vuelve"){const q=M.i?b.hog[M.i-1]:R;if(va(q.x+34,q.y+22)){M.ant=1;M.st="anda";floats.push({x:M.x,y:M.y-60,t:1.6,txt:"¡fuego otra vez!"})}}
+  else if(M.st==="anda"){if(va(H.x+34,H.y+22)){M.st="prende";M.t=1.8}}
+  else if(M.st==="prende"){M.t-=dt;if(!M.ant)M.st="vuelve";else if(M.t<=0){H.on=1;M.i++;M.st="anda";b.hp-=11.4;b.hitT=.8;sOk();FEEL.glow=1;feedback("medium",H.x,H.y);gain(15,H.x,H.y);floats.push({x:H.x,y:H.y-80,t:2.6,big:1,txt:"¡hoguera encendida! "+M.i+" de 3"})}}
+  for(let i=0;i<2;i++){const a=i?M.m[0]:M,m=M.m[i],d=dist(a.x,a.y,m.x,m.y)||1;if(d>30){m.x+=(a.x-m.x)*(1-30/d);m.y+=(a.y-m.y)*(1-30/d);m.ang=Math.atan2(a.y-m.y,a.x-m.x)}}}
+// una bola contra la coraza
+function h5Bolazo(b,o){const ok=o.g>=.7;h5Rota(o,ok);
+  if(!ok){floats.push({x:b.x,y:b.y-b.r-90,t:2.4,bad:1,txt:"rebota en el hielo: bola pequeña"});tone("triangle",1400,900,.25,.08,AU.sfx);return}
+  b.gol++;b.hp-=o.g>=1.05?12.2:9.2;b.hitT=1;b.stu=2.2;feedback("large",b.x,b.y);FEEL.glow=1;gain(14,b.x,b.y);noiseShot(.6,"highpass",3400,1200,.4,AU.sfx);
+  for(let i=0;i<26;i++){const a=Math.random()*TAU,v=rnd(120,380);sparks.push({x:b.x,y:b.y-b.r*.6,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.7-40,t:rnd(.5,1.1)})}
+  floats.push({x:b.x,y:b.y-b.r-90,t:2.2,big:1,txt:o.g>=1.05?"¡la coraza se raja!":"¡la coraza se agrieta!"})}
+// el gran alud: ray = lo has soltado tú; si cae solo, hace menos y nunca la remata
+function h5Alud(ray){const b=h5Jefa();if(!b||b.ph!==3||b.al)return;const c=H5.COR,k=b.co;if(k<.3){floats.push({x:c.x,y:c.y-60,t:2,txt:"aún no hay nieve bastante"});return}
+  b.al={s:0,k,reach:c.P.tot*clamp(.2+.95*k,.3,1),w:210+110*k,ray,hit:0,n:0};b.co=.06;nvRumble(c.x,c.y,k>.7);floats.push({x:c.x,y:c.y-70,t:2.2,big:1,txt:ray?"¡alud!":"la cornisa cae sola"})}
+function h5AludUpd(b,dt){const a=b.al;if(!a)return;const c=H5.COR;a.s=Math.min(a.reach,a.s+dt*(260+260*Math.min(1,a.s/300)));const f=nvAt(c.P,a.s),hw=a.w*.5;
+  if(NV.pw.length<70&&Math.random()<dt*40)NV.pw.push({x:f[0]+rnd(-hw,hw),y:f[1]+rnd(-20,20),r:rnd(26,55),t:0,life:rnd(2,3.5)});
+  if(!a.hit&&Math.abs(b.y-f[1])<b.r*.5+50&&Math.abs(b.x-f[0])<hw+b.r*.45){a.hit=1;const u=clamp(a.s/(c.P.tot*.5),.3,1),d=a.ray?30*Math.min(1,a.k/.85)*u:Math.min(12,Math.max(0,b.hp-6));b.hp-=d;b.hitT=1;b.stu=3.2;b.ent=3.2;b.gol++;feedback("large",b.x,b.y);FEEL.glow=1;gain(16,b.x,b.y);
+    floats.push({x:b.x,y:b.y-b.r-90,t:2.6,big:1,txt:b.hp<=0?"¡enterrada!":!a.ray?"le cae un poco de nieve":u<.7?"muy arriba: alud pequeño":"¡le cae encima!"})}
+  if(a.s>=a.reach){if(!a.hit){b.fal++;floats.push({x:b.x,y:b.y-b.r-80,t:2.4,bad:1,txt:"se ha librado: no estaba debajo"});if(b.fal===2)H5.grito=6}b.dep={reach:a.reach,w:a.w,t:16};b.al=null}}
+JEFES.cierza={id:"cierza",cap:5,n:"Cierza",t:"la Ventisca",col:"70,120,175",r:185,espera:18,exp:380,tam:3,
+  arena:H5.AR,aviso:"Los montañeros salen del refugio con una antorcha. El viento del norte trae agujas de hielo.",
+  h:"Su soplo hiela: no te quedes en la franja. Los montañeros quieren encender tres hogueras; ella no les dejará.",
+  prep:[["Cumple las misiones del capítulo",()=>misHechas(5)],["Sube al glaciar con el depósito a más de la mitad",()=>P.w>=cap()*.5&&dist(P.x,P.y,H5.AR.x,H5.AR.y)<950,()=>P.w<cap()*.5?"bebe en el lago helado":"vuela hasta allí"]],
+  prepDonde:()=>P.w<cap()*.5?[...vjNear(VJ_HOYO).slice(0,2),70]:[H5.AR.x,H5.AR.y,400],
+  fases:{2:"¡Las hogueras la han enfurecido! Se cubre de hielo y se planta al pie de la ladera. Ni la lluvia ni el rayo le hacen nada.",
+    3:"¡Coraza rota! Ahora te persigue, y nieva tanto que la cornisa de la cumbre no deja de crecer…"},
+  premioTxt:"La ventisca se deshace y las cumbres brillan al sol.",
+  carta:["Bajo su propio alud","Cierza quiso amontonar toda la nieve del mundo, y toda le cayó encima. Tú solo elegiste el momento. Los montañeros cuentan que una nube les hizo de abrigo, y yo les creo. Al sureste, el humo que tapaba las fábricas empieza a abrirse. Allí el peligro no lo trae el viento: lo hacen las chimeneas."],
+  ini(b){Object.assign(b,{x:H5.AR.x+100,y:H5.AR.y-200,atk:4,k:0,hel:0,apa:0,abr:0,esq:0,gol:0,fal:0,stu:0,ent:0,co:.25,al:null,dep:null,sop:null,wg:0,
+      hog:H5.HOG.map(h=>({x:h.x,y:h.y,on:0,off:0})),mo:{x:REG.refugio.x+30,y:REG.refugio.y+40,i:0,st:"anda",ant:1,t:0,ang:0,m:[{x:REG.refugio.x,y:REG.refugio.y+40,ang:0},{x:REG.refugio.x-30,y:REG.refugio.y+40,ang:0}]}});
+    H5.fr=0;H5.grito=0;H5.bol.length=0;rivals=rivals.filter(c=>dist(c.x,c.y,H5.AR.x,H5.AR.y)>2400)},
+  fase(b,ph){b.atk=3.5;b.sop=null;b.stu=0;H5.fr=Math.min(H5.fr,.3);if(b.hel)b.hel--;
+    if(ph===2){for(const h of b.hog)h.on=1;b.hp=66;MEC.scd=Math.min(MEC.scd,3);SEN.cd=Math.min(SEN.cd,3)}
+    if(ph===3){b.co=.25;b.stu=2;H5.sp.x=H5.COR.x;H5.sp.y=H5.COR.y}},
+  perder(b){H5.der++;H5.fr=0;H5.sp.x=-9999;H5.bol.length=0},
+  premio(b){stH5().gan=1;unlock("jf_cierza");if(!b.apa)unlock("jf_abrigo");H5.fr=0;MEC.frz=0;H5.sp.x=-9999},
+  update(b,dt,E){const {Rd,A,C}=E,ce=senCebo(b.x,b.y,1000);h4SinCorriente(b.x,b.y,1500);H5.grito=Math.max(0,(H5.grito||0)-dt);if(b.ph<3)H5.sp.x=-9999;
+    b.stu=Math.max(0,b.stu-dt);b.ent=Math.max(0,b.ent-dt);if(b.sop){b.sop.t-=dt;if(b.sop.t<=0)b.sop=null}if(b.dep){b.dep.t-=dt;if(b.dep.t<=0)b.dep=null}
+    MEC.scd=Math.min(MEC.scd,8);SEN.cd=Math.min(SEN.cd,7); // arriba, con tanto frío, la nevada y la nubecita vuelven antes
+    // hogueras: quitan el frío y derriten el hielo de alrededor (se puede beber)
+    let cal=0;for(const h of b.hog){h.off=Math.max(0,h.off-dt);if(h.on&&!h.off&&!cal&&dist(P.x,P.y,h.x,h.y)<Rd+90&&(H5.fr>.03||P.w<C*.97)){cal=1;h.gas=(h.gas||0)+dt;if(h.gas>5){h.gas=0;h.off=14;floats.push({x:h.x,y:h.y-60,t:2,txt:"la hoguera se queda en brasas"})}}else if(h.gas>0)h.gas=Math.max(0,h.gas-dt*.3)}
+    H5.fr=Math.max(0,H5.fr-dt*(cal?.3:.025));if(cal&&!P.rain&&P.w<C){P.w=Math.min(C,P.w+dt*26*Math.sqrt(P.m));if(Math.random()<dt*4)floats.push({x:P.x+rnd(-.5,.5)*Rd,y:P.y+rnd(-.3,.3)*Rd,t:1.2,vap:1})}
+    const dP=dist(P.x,P.y,b.x,b.y)||1,busy=b.av.length||b.sop||b.stu>0,ir=(x,y,v)=>{const d=dist(x,y,b.x,b.y)||1,s=Math.min(d,v*dt);b.x+=(x-b.x)/d*s;b.y+=(y-b.y)/d*s};
+    if(dP<Rd*.6+b.r*.6&&!b.ent)h5Frio(b,dt*.3,time-H5.uiT>3?(H5.uiT=time,"¡qué frío!"):"");
+    b.atk-=dt;
+    if(b.ph===1){const M=b.mo;h5Cordada(b,dt,E);if(!busy)ir(M.x+Math.sin(b.t*.33)*430,M.y-400+Math.cos(b.t*.21)*70,125);
+      if(b.atk<=0&&!busy&&dist(b.x,b.y,M.x,M.y)<700){b.k++;if(ce)h5Sopla(b,ce.x,ce.y);else if(b.k%3===0||!M.ant)h5Sopla(b,P.x,P.y);else h5Sopla(b,M.x,M.y);b.atk=4.6+.7*Math.min(3,H5.der)}}
+    else if(b.ph===2){if(!busy)ir(H5.AR.x+Math.sin(b.t*.3)*280,H5.AR.y+500,95);
+      if(b.atk<=0&&!busy){b.k++;if(b.k%3===2){for(let i=0;i<3;i++){const a=i*TAU/3+b.k,r=i?190:0;jfAviso(b,{k:"circulo",x:P.x+Math.cos(a)*r,y:P.y+Math.sin(a)*r,r:105,t:1.5+i*.25,golpe:o=>{b.car=(b.car||[]).filter(q=>time-q.t<1).concat({x:o.x,y:o.y,t:time});noiseShot(.3,"highpass",3000,900,.2,AU.sfx);if(jfDentro(o,P.x,P.y))h5Frio(b,.3,"¡carámbanos!")}})}}
+        else h5Sopla(b,ce?ce.x:P.x,ce?ce.y:P.y);b.atk=5.2}}
+    else{const c=H5.COR,o=b.co,rc=nvRain();if(!b.al)b.co=Math.min(1,b.co+dt*(.019+(rc&&dist(rc[0],rc[1],c.x,c.y)<Rd+110?.06:0)));if(o<.6&&b.co>=.6)floats.push({x:c.x,y:c.y-70,t:2.6,txt:"¡la cornisa cruje!"});if(b.co>=1)h5Alud(0);
+      for(const q of TRU.ondas)if(!q._h5){q._h5=1;if(dist(q.x,q.y,c.x,c.y)<q.R)h5Alud(1)}
+      h5AludUpd(b,dt);
+      if(!busy){if(ce){ir(ce.x,ce.y,125);if(dist(ce.x,ce.y,b.x,b.y)<b.r*.5+30){senRompe(ce,"¡la congela y se queda mirándola!");b.stu=3.5}}else if(dP>240)ir(P.x,P.y,98)}
+      if(b.atk<=0&&!busy&&dP<900){b.k++;h5Sopla(b,ce?ce.x:P.x,ce?ce.y:P.y);b.atk=5.6}}},
+  flecha(b){if(b.ph===1)return[b.mo.x,b.mo.y,70];if(P.w<cap()*.28||H5.fr>.7){const h=hNear(b.hog,h=>h.on&&!h.off);if(h)return[h.x,h.y,90]}return b.ph===3&&b.co>=.6?[H5.COR.x,H5.COR.y,90]:[b.x,b.y,b.r]},
+  textoFase(b){const f="Fase "+b.ph+" · ",y=b.hel?" · congelada "+b.hel+"/"+H5_HEL:"";
+    if(P.w<cap()*.28)return f+"sin agua: junto a las hogueras se derrite el hielo"+y;
+    if(b.ph===1)return f+"hogueras "+b.mo.i+"/3"+(b.mo.ant?b.apa&&!b.abr?" · ¿y si les haces de abrigo?":"":" · ¡sin antorcha!")+y;
+    if(b.ph===2)return f+"coraza de hielo: algo tiene que golpearla con fuerza"+y;
+    return f+"cornisa de la cumbre "+Math.round(b.co*100)+" %"+y},
+  suelo(b,vis){h5SueloJefa(b,vis)},draw(b,vis){h5Cuerpo(b)}};
+function h5Update(dt,z,Rd,A,C){
+  if(H5.sv!==save){H5.sv=save;H5.bol.length=0;H5.fr=0;H5.sp.x=-9999;H5.der=0;const S=stS();
+    if(S.cap===5&&S.jef.cierza&&!(save.c5&&save.c5.gan))delete S.jef.cierza; // vencida como jefa de invierno en una partida de antes: la de la historia es otra
+    if(S.cap>5)for(const m of misDe(5))save.mis[m[1]]=1}
+  if(!started)return;h5Bolas(dt);if(!h5Cap())return;const S=stH5();
+  if(!h5Jefa()&&H5.fr>0)H5.fr=Math.max(0,H5.fr-dt*.2);
+  H5.TAP.forEach((p,i)=>{if(!(S.tap&1<<i)&&dist(P.x,P.y,p.x,p.y)<900)h4SinCorriente(p.x,p.y-200,300)}); // apuntando no hay corrientes de por medio
+  for(let i=0;i<3;i++)if(NV.op[i]&&!(S.pis&1<<i)){S.pis|=1<<i;misSig="";persist()}}
+/* ----- dibujo ----- */
+function h5Hielo(x,y,r,k,sd){ // un bloque de hielo tallado
+  ctx.fillStyle="rgba(40,62,90,.3)";ctx.beginPath();ctx.ellipse(x+10,y+14,r*1.15,r*.8,0,0,TAU);ctx.fill();
+  for(const [q,c,ox,oy] of [[1,"#6fa3c4",0,0],[.82,"#a9d3e6",-3,-4],[.5,"#e4f4fa",-7,-9]]){ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<9;i++){const a=i/9*TAU+sd,l=r*q*(.8+.3*natHash(i,sd*7|0));ctx.lineTo(x+ox+Math.cos(a)*l,y+oy+Math.sin(a)*l*.8)}ctx.closePath();ctx.fill()}
+  ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-r*.5,y-r*.1);ctx.lineTo(x-r*.05,y-r*.4);ctx.lineTo(x+r*.2,y+r*.15);ctx.stroke()}
+function h5BolaDraw(o){const r=h5R(o),y=o.y-r*.5;ctx.fillStyle="rgba(40,62,90,.32)";ctx.beginPath();ctx.ellipse(o.x+r*.35,o.y+r*.35,r*1.05,r*.7,0,0,TAU);ctx.fill();
+  ctx.fillStyle="#8fb0c8";ctx.beginPath();ctx.arc(o.x,y,r,0,TAU);ctx.fill();ctx.fillStyle="#f7fbfd";ctx.beginPath();ctx.arc(o.x-r*.1,y-r*.12,r*.88,0,TAU);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(o.x,y,r*.9,0,TAU);ctx.clip();ctx.strokeStyle="rgba(110,150,185,.6)";ctx.lineWidth=r*.12;for(let i=0;i<3;i++){const u=((o.a*.45+i/3)%1)*2-1;ctx.beginPath();ctx.ellipse(o.x,y+u*r,r*Math.sqrt(Math.max(0,1-u*u)),r*.16,0,0,Math.PI);ctx.stroke()}ctx.restore()}
+function h5Suelo(vis){const C=funCol();
+  // la nieve fresca apenas se distingue sobre la nieve: borde azulado y flechas cuesta abajo
+  if(curCap()>=5)for(const s of MEC.snows)if(s.s>=.3&&vis(s.x,s.y,s.r)&&REGSNOW[zoneAt(s.x,s.y)]){const al=clamp(s.life/4,0,1);ctx.globalAlpha=al*.5;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,TAU);ctx.fill();ctx.globalAlpha=al*.75;ctx.strokeStyle="#5b93b8";ctx.lineWidth=3;ctx.setLineDash([4,12]);ctx.lineCap="round";ctx.stroke();ctx.setLineDash([]);
+    ctx.lineWidth=5;ctx.lineJoin="round";for(let i=0;i<9;i++){const u=((i/9+time*.12)%1),x=s.x+(i%3-1)*s.r*.42,y=s.y-s.r*.75+u*s.r*1.5;if(dist(x,y,s.x,s.y)>s.r*.85)continue;ctx.globalAlpha=al*.55*Math.sin(u*Math.PI);ctx.beginPath();ctx.moveTo(x-15,y-8);ctx.lineTo(x,y+6);ctx.lineTo(x+15,y-8);ctx.stroke()}
+    ctx.globalAlpha=1;ctx.lineCap="butt"}
+  if(h5Cap()&&!h5Jefa()){const S=stH5();H5.TAP.forEach((p,i)=>{if(S.tap&1<<i||!vis(p.x,p.y,160))return;h5Hielo(p.x-34,p.y+6,34,0,1+i);h5Hielo(p.x+36,p.y+2,32,0,3+i);h5Hielo(p.x,p.y-6,46,0,5+i);escAnillo(p.x,p.y,84,C.amberR,0)})}
+  for(const o of H5.bol)if(vis(o.x,o.y,80))h5BolaDraw(o)}
+function h5SueloJefa(b,vis){const C=funCol(),al=b.out?Math.max(0,1-b.out/3):1;
+  // el gran canal y su cornisa: se van viendo desde la fase 2
+  if(b.ph>1){const c=H5.COR,k=b.ph===3?b.co:.25;ctx.lineCap="round";ctx.lineJoin="round";ctx.globalAlpha=.3*al;ctx.strokeStyle="#7fa2bf";ctx.lineWidth=230;ctx.beginPath();for(const q of c.P.c)ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.globalAlpha=.35*al;ctx.strokeStyle="#eef5f9";ctx.lineWidth=196;ctx.stroke();ctx.lineCap="butt";ctx.globalAlpha=1;
+    const len=(a,col)=>{const pt=nvLengua(c,a.s===undefined?a.reach:a.s,a.w*1.5);ctx.fillStyle=col;ctx.beginPath();for(const q of pt)ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.fill()};
+    if(b.dep){ctx.globalAlpha=Math.min(1,b.dep.t/4)*al;len(b.dep,"#dfeaf1");ctx.globalAlpha=1}
+    if(b.al){len(b.al,"#f3f8fb");const f=nvAt(c.P,b.al.s);for(let j=0;j<11;j++){const x=f[0]+(j/10-.5)*b.al.w*1.2,y=f[1]+Math.sin(time*9+j)*10,r=26+10*Math.sin(time*7+j*2);escEl(x+6,y+9,r,r*.9,"rgba(80,115,150,.35)");escEl(x,y,r,r*.9,"#fbfdfe")}}
+    const wb=k>.8?Math.sin(time*28)*2.5:0,rx=80+110*k,ry=22+42*k,x=c.x+wb,y=c.y;escEl(x+8,y+ry,rx*1.03,ry,"rgba(50,78,108,.35)");escEl(x,y+ry*.3,rx,ry,"#a9c4d8");escEl(x-rx*.05,y-ry*.1,rx*.94,ry*.8,"#fbfdfe");
+    if(k>.4){ctx.strokeStyle="rgba(60,95,130,"+clamp((k-.35)*1.5,0,.85)+")";ctx.lineWidth=3;ctx.beginPath();for(let j=0;j<Math.round(k*11);j++){const q=(natHash(j,3)-.5)*rx*1.6;ctx.moveTo(x+q,y+ry*.1);ctx.lineTo(x+q+9,y+ry*.5);ctx.lineTo(x+q+1,y+ry*.95)}ctx.stroke()}}
+  // hogueras (o la leña helada)
+  for(const h of b.hog){if(!vis(h.x,h.y,200))continue;const on=h.on&&!h.off;if(h.on)escEl(h.x,h.y+8,86,50,"rgba(95,150,180,.5)");escEl(h.x+4,h.y+8,34,18,"rgba(40,50,60,.35)");ctx.lineCap="round";ctx.lineWidth=11;for(const [q,c] of [[-.5,"#6b4a30"],[.5,"#7d5a3c"],[1.57,"#5a3d28"]]){ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(h.x-Math.cos(q)*27,h.y-Math.sin(q)*13);ctx.lineTo(h.x+Math.cos(q)*27,h.y+Math.sin(q)*13);ctx.stroke()}ctx.lineCap="butt";
+    if(on)for(let i=0;i<6;i++){const a=time*7+i*1.7,fr=30*(.65+.3*Math.sin(a));ctx.fillStyle=i%2?"#e2a94b":"#d5562f";poly([[h.x-fr*.6+i*7-17,h.y+6],[h.x+i*7-17,h.y-fr*1.8],[h.x+fr*.6+i*7-17,h.y+6]]);ctx.fill()}
+    else{escEl(h.x-8,h.y-5,16,7,"rgba(228,244,250,.9)");if(b.ph===1&&b.hog.indexOf(h)===b.mo.i)escAnillo(h.x,h.y,62,C.amberR,0)}}
+  // la cordada con su antorcha
+  const M=b.mo;if(!b.out&&vis(M.x,M.y,200)){const g=(m,c,i)=>{ctx.save();ctx.translate(m.x,m.y);ctx.scale(1.7,1.7);ctx.translate(-m.x,-m.y);person({x:m.x,y:m.y,ang:m.ang||0,wait:M.st==="anda"||M.st==="vuelve"?0:1,wet:M.st==="helada"?1:0,ph:i*2},1,c,"#ece6d8");ctx.restore()};
+    ctx.strokeStyle="#8a6a3a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M.x,M.y);for(const m of M.m)ctx.lineTo(m.x,m.y);ctx.stroke();g(M.m[1],"#7d8f5a",2);g(M.m[0],"#3f6f9a",1);g(M,"#d5562f",0);
+    if(b.ph===1){escAnillo(M.x,M.y,58,M.ant?C.amberR:C.waterR,0);if(M.ant){const x=M.x+16,y=M.y-22;ctx.strokeStyle="#5a3d28";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M.x+9,M.y-4);ctx.lineTo(x,y);ctx.stroke();for(let i=0;i<3;i++)escEl(x+Math.sin(time*11+i*2)*3,y-5-i*6,7-i*1.8,9-i*2,["#d5562f","#e2a94b","#f7dd9a"][i])}}}
+  // el soplo
+  const o=b.sop;if(o){const k=Math.min(1,o.t*2.5);ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.globalAlpha=.3*k;ctx.fillStyle="#7fb2d6";ctx.fillRect(0,-o.w/2,o.l,o.w);ctx.lineCap="round";ctx.lineWidth=6;for(let i=0;i<30;i++){const v=((i*.618)%1-.5)*o.w*.95,u=((1.6-o.t*1.6+i*.37)%1)*o.l;ctx.globalAlpha=.85*k;ctx.strokeStyle=i%3?"#ffffff":"#4f8fbd";ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(Math.min(o.l,u+100+i%4*35),v);ctx.stroke()}ctx.restore();ctx.lineCap="butt";ctx.globalAlpha=1}
+  for(const q of b.car||[]){const u=(time-q.t);if(u<1){ctx.globalAlpha=1-u;for(let i=0;i<5;i++){const x=q.x+(i-2)*30,y=q.y+(i%2)*26-10;ctx.fillStyle=i%2?"#8fc3e0":"#d8effa";poly([[x-10,y-34],[x+10,y-34],[x,y+16]]);ctx.fill()}ctx.globalAlpha=1}}
+  escEl(b.x+20,b.y+20,b.r*.95,b.r*.5,"rgba(30,52,80,"+.28*al+")")}
+// Cierza: ventisca encapuchada, con corona de carámbanos, ojos rasgados y, en la fase 2, placas de hielo
+function h5Cuerpo(b){const al=b.out?Math.max(0,1-b.out/3):Math.min(1,b.t/1.5),r=b.r,x=b.x+(b.hitT>0?Math.sin(time*50)*6*b.hitT:0),y=b.y-r*.75-60+Math.sin(time*1.6)*9+(b.ent>0?70*Math.min(1,b.ent):0),hit=b.hitT>0,g=time*.8;ctx.globalAlpha=al*(b.ent>0?.75:1);
+  ctx.lineCap="round";for(let s=0;s<6;s++){const a=g*1.4+s*TAU/6;ctx.strokeStyle=s%2?"#ffffff":"#7ea9c8";ctx.lineWidth=7-s%3*2;ctx.beginPath();ctx.ellipse(x,y+r*.1,r*(1.12+.08*(s%3)),r*(.72+.07*(s%3)),0,a,a+.75);ctx.stroke()}
+  // corona
+  for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.32,l=r*(i%2?1.12:1.38)*(b.ph===3?.86:1),c=Math.cos(a),s=Math.sin(a),px=-s*r*.1,py=c*r*.1,bx=x+c*r*.6,by=y+s*r*.55;ctx.fillStyle="#5f97bd";poly([[bx-px,by-py],[bx+px,by+py],[x+c*l,y+s*l*.9]]);ctx.fill();ctx.fillStyle="#dff2fb";poly([[bx-px,by-py],[bx,by],[x+c*l,y+s*l*.9]]);ctx.fill()}
+  ctx.fillStyle="#3f6283";puffPath(x,y+r*.13,r,b.pf,1);ctx.fill();ctx.fillStyle=hit?"#cfe6f3":"#6f9abb";puffPath(x,y,r,b.pf,1);ctx.fill();ctx.fillStyle=hit?"#ffffff":"#b5d3e6";puffPath(x-r*.08,y-r*.13,r,b.pf,1,.66);ctx.fill();
+  // capucha y cara
+  escEl(x,y+r*.08,r*.52,r*.4,"#22394f");const sp=b.av.length||b.sop,aj=b.ph===3?"#e2a94b":"#bdeaff",dx=clamp((P.x-x)/500,-1,1)*r*.05;
+  for(const s of [-1,1]){ctx.fillStyle=aj;poly([[x+dx+s*r*.1,y+r*.06],[x+dx+s*r*.36,y-r*.09],[x+dx+s*r*.33,y+r*.07],[x+dx+s*r*.17,y+r*.12]]);ctx.fill();escEl(x+dx+s*r*.24,y+r*.035,r*.03,r*.045,"#10202e")}
+  if(sp)escEl(x+dx,y+r*.26,r*.12,r*.1+r*.03*Math.sin(time*20),"#d8f2ff");else{ctx.strokeStyle="#bdeaff";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+dx-r*.13,y+r*.28);ctx.quadraticCurveTo(x+dx,y+r*.2,x+dx+r*.13,y+r*.28);ctx.stroke()}
+  // coraza
+  if(b.ph===2&&!b.out){const n=b.hp>54?8:b.hp>42?6:4;for(let i=0;i<n;i++){const a=i*TAU/8+(i>3?.2:0),px=x+Math.cos(a)*r*.8,py=y+Math.sin(a)*r*.62,q=r*.3;ctx.globalAlpha=al*.92;ctx.fillStyle="#7fb7d8";hex(px+3,py+5,q,a);ctx.fill();ctx.fillStyle="#cdeaf7";hex(px,py,q*.92,a);ctx.fill();ctx.fillStyle="#f4fcff";hex(px-q*.18,py-q*.2,q*.45,a);ctx.fill();
+      if(b.hp<60){ctx.strokeStyle="#4b7fa5";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px-q*.5,py-q*.3);ctx.lineTo(px,py+q*.1);ctx.lineTo(px+q*.2,py+q*.6);ctx.stroke()}}}
+  if(b.ent>0){ctx.globalAlpha=Math.min(1,b.ent);ctx.fillStyle="#f7fbfd";for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(x+(i-3)*r*.32,y+r*.55+Math.sin(i*2)*10,r*.32,0,TAU);ctx.fill()}}
+  ctx.lineCap="butt";ctx.globalAlpha=1}
+// encima del velo de la noche: fuego, ojos, frío y la cornisa a punto
+function h5Luces(vis){const b=JF.b;if(!b||b.D!==JEFES.cierza)return;const C=funCol(),u=1/Math.max(.45,zoom);if(b.out)return;
+  ctx.globalCompositeOperation="lighter";const lz=.25+.5*dark;
+  for(const h of b.hog)if(h.on&&!h.off&&vis(h.x,h.y,200)){ctx.globalAlpha=lz;glow(GF,h.x,h.y-12,170+10*Math.sin(time*9+h.x))}
+  if(b.ph===1&&b.mo.ant){ctx.globalAlpha=lz;glow(GF,b.mo.x+16,b.mo.y-26,80+8*Math.sin(time*11))}ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+  if(b.ph===3&&!b.al){const c=H5.COR,k=b.co;if(k>=.6){ctx.globalAlpha=.55+.4*Math.sin(time*6);ctx.strokeStyle=C.amber;ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(c.x,c.y+14,120+110*k,44+44*k,0,0,TAU);ctx.stroke();ctx.globalAlpha=1}
+    if(H5.grito>0)escTexto("Los montañeros: ¡que se ponga debajo!",c.x,c.y+120,C.amber,13)}
+  // el frío: un aro alrededor de la nube que se va cerrando
+  if(H5.fr>.04){const x=P.x,y=P.y-alt(),r=rad()*1.18+8*u;ctx.lineWidth=6*u;ctx.strokeStyle="rgba(20,40,60,.35)";ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.stroke();ctx.strokeStyle=H5.fr>.62?C.rust:C.water;ctx.lineCap="round";ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,H5.fr));ctx.stroke();ctx.lineCap="butt"}
+  // ventisca: agujas de nieve que cruzan la pantalla
+  if(!cfg.calm){const n=b.ph===2?36:52;ctx.strokeStyle="#ffffff";ctx.lineWidth=2*u;ctx.globalAlpha=.55;ctx.beginPath();for(let i=0;i<n;i++){const sp=520+300*natHash(i,3),x=X0+((natHash(i,1)*VW+time*sp*.35)%VW+VW)%VW,y=Y0+((natHash(1,i)*VH+time*sp)%VH);ctx.moveTo(x,y);ctx.lineTo(x-9*u,y-26*u)}ctx.stroke();ctx.globalAlpha=1}}
+{const u0=stUpdate;stUpdate=function(dt,z,Rd,A,C){h5Update(dt,z,Rd,A,C);u0(dt,z,Rd,A,C)}}
+{const s0=stSuelo;stSuelo=function(vis){h5Suelo(vis);s0(vis)}}
+{const c0=stCielo;stCielo=function(){if(started&&JF.b&&JF.b.D===JEFES.cierza){const zz=zoom*(1+.035*Math.sin(FEEL.punch*Math.PI)),x0=cam.x-vw/2/zz+FEEL.ox/zz,y0=cam.y-vh/2/zz+FEEL.oy/zz,k=dpr*zz,vw2=vw/zz,vh2=vh/zz,
+    vis=(x,y,m)=>x>x0-m&&x<x0+vw2+m&&y>y0-m&&y<y0+vh2+m;ctx.save();ctx.setTransform(k,0,0,k,-x0*k,-y0*k);h5Luces(vis);ctx.restore()}c0()}}
+queueMicrotask(()=>{const N=window.__nube;if(N)N.h5={H5,stH5,h5Fresca,h5Alud,mecSnow:()=>mecSnow(),MEC}});
+/* ---------- fin del capítulo 5 ---------- */
 
 
 

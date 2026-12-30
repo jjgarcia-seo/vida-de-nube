@@ -122,7 +122,7 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
     y muro animado) y `STB.abre` las disuelve al abrirse un capítulo (después de la tarjeta de la vieja nube).
   - Al abrir un capítulo (`stAbreYa`) se da su poder (`stPoderes`). Las mejoras de nivel no enseñan acciones nuevas
     (`openLv` filtra `act` sin tener), solo las mejoran. Trueno nuevo: `trueno()`, tecla T, `UPS.trueno`, `TRU`.
-  - Capítulos sin jefe todavía (5–10): se completan al cumplir sus misiones (`stMisionesHechas` → `stCompleta`).
+  - Capítulos sin jefe todavía (6–10): se completan al cumplir sus misiones (`stMisionesHechas` → `stCompleta`).
   - Partidas de antes: `stCapViejo()` las coloca en el capítulo más alto que justifiquen sus poderes, sitios vistos o jefas
     vencidas; marca hechas las misiones anteriores, da los poderes y una tarjeta "El cielo por capítulos". No se quita nada.
   - Ganchos: `stUpdate` en `update()` (al final llama a `stLimpia`, `preUpdate` y `stBarrera`); `stSuelo(vis)` tras `natArboles`, `stAire(vis)` tras `mecDraw`, `stMuro()` antes
@@ -150,6 +150,16 @@ Busca estos comentarios `/* ---------- … ---------- */` dentro del `<script>`:
   quien esté en ese punto: lo usan las rivales grandes, `seedPlane`, la Escuadrilla (`escPasada`, `escBomba`) y el Glotón (`gloCebo`).
   Para que un jefe nuevo pique, llama a `senCebo` en su `update` y a `senRompe` cuando se la coma. Se enseña con el consejo `sen_1`
   antes del Glotón (a los 75 s él llega aunque no la sueltes). Pruebas: `window.__nube.sen` y `tests/nubecita.js`.
+- **Capítulo 5: Cierza** (`h5*`, `H5`, estado `save.c5` con `stH5()`, `JEFES.cierza`; va justo después de la nubecita):
+  - Bola de nieve (`H5.bol`, `h5Bolas`): una nubecita que cae sobre nieve fresca (`h5Fresca`: la que deja la nevada, en la montaña y
+    desde el capítulo 5) rueda hacia el sur y crece mientras la pisa (`g`; con 0,7 o más rompe cosas). Aplasta rivales.
+  - Misiones: `k5f` tres pistas, `k5g` tapones de hielo (`H5.TAP`), `k5h` las dos cornisas a tiempo (envuelve `nvAludFin`), `k5i` la
+    cordada (envuelve `nvCordada`; se pierde sola al acercarte al glaciar).
+  - Cierza: su soplo (`h5Sopla`) llena el frío (`H5.fr`; al completarse te congela, `H5_HEL` = 3 veces y pierdes). Fase 1: hacer de
+    abrigo a la cordada, que enciende las hogueras (`H5.HOG`; si se apaga la antorcha `H5_APA` = 6 veces, pierdes). Fase 2: coraza que
+    solo rompen las bolas. Fase 3: `b.co` carga la gran cornisa (`H5.COR`) y un rayo o un trueno la suelta (`h5Alud`); si cae sola,
+    nunca la remata. Junto a una hoguera se quita el frío y se bebe unos 5 s, y luego se queda en brasas. Tras cada derrota sopla
+    algo menos a menudo en la fase 1 (`H5.der`). Pica con la nubecita. Pruebas: `window.__nube.h5` y `tests/capitulo5.js`.
 - **Crecer** (`cre*`, `CRE`, estado `save.crecer` con `stCre()`; va justo antes de "Capítulos (menú de pausa)"): formas de crecer
   además de comer nubes. `grow(1)` = una nube pequeña (vale menos cuanto más grande eres). Vapor (`CRE.vap` por brillo), aire
   caliente (`CRE.sit`: al entrar te levanta; sitios con carga que se gasta en 5 s y vuelve en 110; `sol:1` solo de día y sin invierno; una línea por
@@ -226,7 +236,7 @@ quede nada tras las barreras, la barrera, el Glotón, capítulo 2 con el rayo, l
 puede jugar (nubes, vapor, rivales, sucesos, corrientes, peticiones, fuego, avionetas, la flecha) queda tras una barrera. `node tests/viajes.js` mide cuánto se tarda del valle viejo a los sitios del mundo grande (con
 `VIAJE_HTML=otra/index.html` mide otra versión); úsalo al tocar rutas o corrientes. `npm run bot` juega una partida de 25 minutos y mide el ritmo (niveles,
 capítulos, logros por minuto, huecos sin nada que hacer, cuándo llega y cuándo cae el Glotón); úsalo al tocar números de
-equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla; con `BOT_CAP=3`, en el 3 hasta la Humareda). `npm test` encadena `tests/smoke.js`, `tests/capitulo3.js` y `tests/capitulo4.js` (los capítulos 3 y 4 de principio a fin) y `tests/nubecita.js` (el señuelo).
+equilibrio (con `BOT_CAP=2` empieza en el capítulo 2 y juega hasta la Escuadrilla; con `BOT_CAP=3`, en el 3 hasta la Humareda). `npm test` encadena `tests/smoke.js`, `tests/capitulo3.js`, `tests/capitulo4.js` y `tests/capitulo5.js` (los capítulos 3, 4 y 5 de principio a fin) y `tests/nubecita.js` (el señuelo).
 El bot suelta nubecitas cuando está en apuros; con `BOT_SEN=0` no las usa, para comparar. El bot juega la presentación y las misiones del capítulo 1, rodea las barreras con `stRumbo`, no sale del valle viejo (mide el principio del juego) y da resultados bastante distintos de una vez a otra: compara varias semillas. Pásalo siempre antes de subir cambios. Si el cambio es visual, haz además
 una captura con Playwright a 1280×760 y a 400×780 y revísala.
 
